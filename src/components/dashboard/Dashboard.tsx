@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
+import { BagIcon, FilterIcon, GlobeIcon, ShopIcon, UserIcon } from "@/components/ui/Icons";
+import { Coin } from "@/components/ui/Logo";
+import { Customers } from "./Customers";
 import { Orders } from "./Orders";
+import { Posters } from "./Posters";
 import { Sarees } from "./Sarees";
 import { SettingsView } from "./Settings";
 import { SignIn } from "./SignIn";
@@ -13,11 +17,15 @@ import { button } from "./ui";
 import { Website } from "./Website";
 
 const TABS = [
-  { id: "orders", label: "Orders" },
-  { id: "sarees", label: "Sarees" },
-  { id: "website", label: "Website" },
-  { id: "settings", label: "Settings" },
+  { id: "orders", label: "Orders", icon: BagIcon },
+  { id: "sarees", label: "Sarees", icon: ShopIcon },
+  { id: "customers", label: "Customers", icon: UserIcon },
+  { id: "website", label: "Website", icon: GlobeIcon },
+  // On phones Posters is reached from Website, so five tabs fit the bar.
+  { id: "posters", label: "Posters", icon: null },
+  { id: "settings", label: "Settings", icon: FilterIcon },
 ] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 /** Moves around the dashboard by changing the address, so Back and shared links work. */
 export function go(params: Record<string, string | null>, replace = false) {
@@ -95,36 +103,35 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
     document.title = waiting ? `(${waiting}) SAAJ dashboard` : "SAAJ dashboard";
   }, [waiting]);
 
-  const tabs = (className: string, item: (active: boolean) => string) => (
-    <nav aria-label="Dashboard" className={className}>
-      {TABS.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          aria-current={tab === t.id ? "page" : undefined}
-          onClick={() => go({ tab: t.id === "orders" ? null : t.id, order: null, saree: null, add: null })}
-          className={item(tab === t.id)}
-        >
-          {t.label}
-          {t.id === "orders" && waiting > 0 && (
-            <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-rose-600 px-1.5 text-xs leading-5 text-white">
-              {waiting}
-              <span className="sr-only"> new</span>
-            </span>
-          )}
-        </button>
-      ))}
-    </nav>
+  /** A fresh tab, without what was open in the one before. */
+  const open = (id: Tab) => {
+    for (const k of [...new URLSearchParams(window.location.search).keys()]) if (k !== "tab") go({ [k]: null }, true);
+    go({ tab: id === "orders" ? null : id });
+    window.scrollTo(0, 0);
+  };
+  const badge = (
+    <span className="grid min-w-5 place-items-center rounded-full bg-rose-600 px-1.5 text-xs leading-5 text-white">
+      {waiting}
+      <span className="sr-only"> new</span>
+    </span>
   );
 
   return (
-    <div className="min-h-dvh bg-ivory-50 pb-6">
-      <header className="sticky top-0 z-30 border-b border-navy-950 bg-navy-800 text-ivory-50">
-        <div className="mx-auto flex max-w-[1500px] items-center gap-6 px-4 sm:px-6">
-          <p className="py-3 font-display text-2xl">SAAJ</p>
-          {tabs("hidden self-stretch lg:flex", (active) => `px-4 text-[0.95rem] ${active ? "bg-navy-950 text-white" : "text-ivory-100/80 hover:text-white"}`)}
-          <p className="ml-auto text-sm text-ivory-100/80">{staff.name}</p>
-          <Link href="/" className="text-sm text-ivory-50 underline underline-offset-4">
+    <div className="min-h-dvh bg-ivory-100 pb-8 max-lg:-mb-16 max-lg:pb-24">
+      <header className="sticky top-0 z-30 border-b border-sand-300 bg-white">
+        <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4 sm:px-6">
+          <Coin className="size-10" />
+          <p className="font-display text-[1.6rem] leading-none text-navy-800">SAAJ</p>
+          <nav aria-label="Dashboard" className="ml-6 hidden gap-1 lg:flex">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 transition-colors ${tab === t.id ? "bg-navy-800 text-white" : "text-navy-800 hover:bg-navy-100"}`}>
+                {t.label}
+                {t.id === "orders" && waiting > 0 && badge}
+              </button>
+            ))}
+          </nav>
+          <p className="ml-auto truncate text-ink-soft max-sm:hidden">{staff.name}</p>
+          <Link href="/" className="flex min-h-11 shrink-0 items-center rounded-full border border-sand-300 px-4 text-[0.95rem] text-navy-800 hover:border-navy-800 max-sm:ml-auto">
             View shop
           </Link>
         </div>
@@ -132,13 +139,24 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
       <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6">
         {tab === "orders" && <Orders summary={summary} version={version} changed={changed} />}
         {tab === "sarees" && <Sarees version={version} changed={changed} isOwner={staff.role === "owner"} />}
+        {tab === "customers" && <Customers version={version} />}
+        {tab === "posters" && <Posters />}
         {tab === "website" && <Website isOwner={staff.role === "owner"} />}
         {tab === "settings" && <SettingsView staff={staff} onSignedOut={onSignedOut} />}
       </main>
-      {tabs(
-        "fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-sand-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden",
-        (active) => `min-h-15 text-[0.95rem] ${active ? "font-medium text-navy-800 shadow-[inset_0_2px_0_var(--color-navy-800)]" : "text-ink-soft"}`,
-      )}
+      <nav aria-label="Dashboard tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-sand-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {TABS.map((t) => {
+          if (!t.icon) return null;
+          const on = tab === t.id || (t.id === "website" && tab === "posters");
+          return (
+            <button key={t.id} type="button" aria-current={on ? "page" : undefined} onClick={() => open(t.id)} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.8rem] font-medium ${on ? "text-rose-600" : "text-navy-800"}`}>
+              <t.icon size={23} />
+              {t.label}
+              {t.id === "orders" && waiting > 0 && <span className="absolute top-1.5 left-1/2 ml-1.5">{badge}</span>}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

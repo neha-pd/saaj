@@ -5,6 +5,7 @@
  * rule (for example "don't sell more than we have") is written once and holds everywhere.
  */
 import { z } from "zod";
+import { personFor, useOffer } from "./customers";
 import { ShopError, now, randomId, rupees, sha256, slugify } from "./util";
 
 /** Whoever is making a change. `label` is what the order history shows. */
@@ -23,7 +24,7 @@ export const MAX_QTY = 10;
 /* ------------------------------------------------------------------ sarees */
 
 type SareeRow = {
-  slug: string; name: string; code: string | null; price: number | null; stock: number | null;
+  slug: string; name: string; code: string | null; price: number | null; mrp: number | null; stock: number | null;
   description: string; fabric: string; weave: string; length: string; blouse_piece: string; care: string;
   badge: string; instagram_url: string; collections: string; colours: string; photos: string;
   rank: number; hidden: number; name_is_placeholder: number; added: string; updated_at: string;
@@ -36,6 +37,7 @@ const toSaree = (r: SareeRow) => ({
   name: r.name,
   code: r.code,
   price: r.price,
+  mrp: r.mrp,
   stock: r.stock,
   description: r.description,
   fabric: r.fabric,
@@ -62,6 +64,8 @@ export const sareeFields = {
   name: text(120).min(1, "Give the saree a name."),
   code: text(40).nullable(),
   price: z.number().int().positive("The price must be more than zero.").max(10_000_000).nullable(),
+  /** The usual price, shown crossed out. Only meaningful when it is above the selling price. */
+  mrp: z.number().int().positive().max(10_000_000).nullable(),
   stock: z.number().int().min(0, "Stock can't be below zero.").max(10_000).nullable(),
   description: text(3000),
   fabric: text(120),
@@ -82,7 +86,7 @@ const sareeChanges = z.object(sareeFields).partial();
 export type SareeChanges = z.infer<typeof sareeChanges>;
 
 const COLUMN: Record<keyof SareeChanges, string> = {
-  name: "name", code: "code", price: "price", stock: "stock", description: "description", fabric: "fabric", weave: "weave",
+  name: "name", code: "code", price: "price", mrp: "mrp", stock: "stock", description: "description", fabric: "fabric", weave: "weave",
   length: "length", blousePiece: "blouse_piece", care: "care", badge: "badge", instagramUrl: "instagram_url",
   collections: "collections", colours: "colours", photos: "photos", rank: "rank", hidden: "hidden", nameIsPlaceholder: "name_is_placeholder",
 };
@@ -191,6 +195,7 @@ export async function publicCatalogue(env: Env) {
       name: s.name,
       nameIsPlaceholder: s.nameIsPlaceholder,
       price: s.price,
+      ...(s.mrp != null && s.price != null && s.mrp > s.price && { mrp: s.mrp }),
       left: s.stock == null ? null : Math.min(s.stock, MAX_QTY),
       images: s.photos,
       colours: s.colours,
@@ -245,7 +250,7 @@ export async function addPhoto(env: Env, slug: string, photo: Photo) {
 type OrderRow = {
   id: string; number: number; source: string; status: Status; customer_name: string; phone: string; email: string; address: string;
   city: string; state: string; pincode: string; customer_note: string; shipping: number | null; discount: number; courier: string;
-  tracking: string; alert: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
+  tracking: string; alert: string; offer_code: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
 };
 
 /** Indian mobile numbers only: accepts +91, 0 and spaces, keeps the 10 digits. */
@@ -269,6 +274,9 @@ export const websiteOrder = z.object({
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter the 6-digit PIN code."),
   note: text(600).default(""),
   key: z.uuid(),
+  offer: z.string().trim().max(30).default(""),
+  /** They said yes to news and offers. */
+  wantsOffers: z.boolean().default(false),
   /** The total the customer saw. If our price differs, we ask them to look again instead of charging a surprise. */
   expectedTotal: z.number().int().nullable(),
 });
@@ -289,10 +297,10 @@ export const staffOrder = z.object({
 
 const CUSTOMER: Actor = { id: "customer", label: "Customer", role: "staff" };
 
-export async function placeWebsiteOrder(env: Env, input: unknown, alert = false) {
+export async function placeWebsiteOrder(env: Env, input: unknown, alert = false, account: { id: string; phone: string | null } | null = null) {
   const data = parse(websiteOrder, input);
   if (!(await getSettings(env)).ordersOpen) throw new ShopError(503, "We've paused website orders for now. Please message us on WhatsApp.", "closed");
-  return createOrder(env, data, "website", CUSTOMER, { visibleOnly: true, expectedTotal: data.expectedTotal, alert });
+  return createOrder(env, data, "website", CUSTOMER, { visibleOnly: true, expectedTotal: data.expectedTotal, alert, account, offer: data.offer, wantsOffers: data.wantsOffers });
 }
 
 export async function placeStaffOrder(env: Env, input: unknown, actor: Actor) {
@@ -304,7 +312,7 @@ async function createOrder(
   data: Omit<z.infer<typeof staffOrder>, "items"> & { items: { slug: string; colour?: string; qty: number; price?: number }[] },
   source: "website" | "staff",
   actor: Actor,
-  opts: { visibleOnly: boolean; expectedTotal?: number | null; alert?: boolean },
+  opts: { visibleOnly: boolean; expectedTotal?: number | null; alert?: boolean; account?: { id: string; phone: string | null } | null; offer?: string; wantsOffers?: boolean },
 ) {
   if (data.key) {
     const existing = await env.DB.prepare("SELECT id FROM orders WHERE idempotency_key = ?").bind(data.key).first<{ id: string }>();
@@ -322,18 +330,25 @@ async function createOrder(
   }
 
   const priced = lines.map(({ item, saree }) => ({ item, saree: saree!, price: item.price ?? saree!.price }));
+  const itemsTotal = priced.every((l) => l.price != null) ? priced.reduce((sum, l) => sum + l.price! * l.item.qty, 0) : null;
+  const offer = opts.offer ? await useOffer(env, opts.offer, itemsTotal, data.phone, opts.account?.id) : null;
   if (opts.expectedTotal !== undefined) {
-    const total = priced.every((l) => l.price != null) ? priced.reduce((sum, l) => sum + l.price! * l.item.qty, 0) : null;
+    const total = itemsTotal == null ? null : itemsTotal - (offer?.discount ?? 0);
     if (total !== opts.expectedTotal) throw new ShopError(409, "A price has changed since you opened this page. Please check the new total.", "price_changed");
   }
 
+  // Whoever is signed in owns the order, even a gift to another number. Otherwise it belongs to the person behind the number.
+  const customerId = opts.account?.id ?? (await personFor(env, data));
+  if (opts.account && !opts.account.phone) {
+    await env.DB.prepare("UPDATE customers SET phone = ?1 WHERE id = ?2 AND phone IS NULL AND NOT EXISTS (SELECT 1 FROM customers WHERE phone = ?1)").bind(data.phone, customerId).run();
+  }
   const id = randomId(18);
   const at = now();
   const statements = [
     env.DB.prepare(
-      `INSERT INTO orders (id, number, source, customer_name, phone, email, address, city, state, pincode, customer_note, idempotency_key, created_at, updated_at, alert)
-       SELECT ?1, COALESCE(MAX(number), 1000) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13 FROM orders`,
-    ).bind(id, source, data.name, data.phone, data.email, data.address, data.city, data.state, data.pincode, data.note, data.key ?? null, at, opts.alert ? "waiting" : ""),
+      `INSERT INTO orders (id, number, source, customer_name, phone, email, address, city, state, pincode, customer_note, idempotency_key, created_at, updated_at, alert, customer_id, in_account, discount, offer_code)
+       SELECT ?1, COALESCE(MAX(number), 1000) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13, ?14, ?15, ?16, ?17 FROM orders`,
+    ).bind(id, source, data.name, data.phone, data.email, data.address, data.city, data.state, data.pincode, data.note, data.key ?? null, at, opts.alert ? "waiting" : "", customerId, Number(Boolean(opts.account)), offer?.discount ?? 0, offer?.code ?? ""),
     ...priced.flatMap(({ item, saree, price }) => [
       env.DB.prepare(
         `INSERT INTO order_items (order_id, slug, name, colour, photo, qty, price, held)
@@ -342,7 +357,8 @@ async function createOrder(
       // The database refuses stock below zero, which cancels this whole group of writes.
       env.DB.prepare("UPDATE sarees SET stock = stock - ?1, updated_at = ?2 WHERE slug = ?3 AND stock IS NOT NULL").bind(item.qty, at, saree.slug),
     ]),
-    event(env, id, actor, source === "website" ? "Placed the order on the website" : "Added the order"),
+    event(env, id, actor, source === "website" ? `Placed the order on the website${offer ? ` with the code ${offer.code} (${rupees(offer.discount)} off)` : ""}` : "Added the order"),
+    ...(opts.wantsOffers ? [env.DB.prepare("UPDATE customers SET wants_offers = 1, offers_at = CASE WHEN offers_at = '' THEN ?1 ELSE offers_at END, email = CASE WHEN email = '' THEN ?2 ELSE email END WHERE id = ?3").bind(at, data.email, customerId)] : []),
   ];
 
   try {
@@ -419,6 +435,8 @@ export async function getOrder(env: Env, ref: string) {
   return {
     ...toOrder(row),
     alert: row.alert,
+    offerCode: row.offer_code,
+    pastOrders: (await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE customer_id = (SELECT customer_id FROM orders WHERE id = ?1) AND id <> ?1 AND status <> 'cancelled'").bind(row.id).first<{ n: number }>())!.n,
     items: items.results as { id: number; slug: string; name: string; colour: string; photo: string; qty: number; price: number | null }[],
     payments: payments.results as { id: number; amount: number; method: string; reference: string; receivedAt: string; recordedBy: string }[],
     events: events.results as { at: string; who: string; what: string }[],
@@ -644,13 +662,4 @@ export async function saveSettings(env: Env, input: unknown) {
   ];
   if (statements.length) await env.DB.batch(statements);
   return getSettings(env);
-}
-
-export async function subscribe(env: Env, input: unknown) {
-  const { email } = parse(z.object({ email: z.email("Please enter a valid email address.") }), input);
-  await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email, created_at) VALUES (?, ?)").bind(email.toLowerCase(), now()).run();
-}
-
-export async function listSubscribers(env: Env) {
-  return (await env.DB.prepare("SELECT email, created_at AS createdAt FROM subscribers ORDER BY created_at DESC").all<{ email: string; createdAt: string }>()).results;
 }

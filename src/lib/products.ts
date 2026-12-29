@@ -26,6 +26,8 @@ export type Product = {
   nameIsPlaceholder: boolean;
   /** INR. null = price not yet published ("Price on request"). */
   price: number | null;
+  /** The usual price, crossed out beside the selling price. Only sent when it is higher. */
+  mrp?: number;
   images: ProductImage[];
   colours: Colour[];
   /** What can be seen in the photograph — no claims about material or origin. */

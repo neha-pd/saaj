@@ -59,6 +59,8 @@ How it works: each saree is a file in `content/products/<slug>.json`. Before eve
 | `src/components/store/StoreProvider.tsx` | Bag and wishlist (stored in localStorage) |
 | `src/lib/live-catalogue.ts` | Live prices and stock from the backend |
 | `src/components/dashboard/` | The staff dashboard |
+| `src/lib/poster.ts` | Draws the posters (dashboard → Posters) |
+| `src/components/tryon/` | "See it on you" |
 | `public/ig/`, `public/brand/` | Real photos and the logo from @saaj_threadsoftradition |
 
 ## Look

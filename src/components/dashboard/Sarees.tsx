@@ -56,9 +56,9 @@ export function Sarees({ version, changed, isOwner }: { version: number; changed
       {!shown ? (
         !problem && <p className="py-10 text-center text-ink-soft" role="status">Loading sarees…</p>
       ) : shown.length === 0 ? (
-        <p className="border border-dashed border-sand-300 px-4 py-14 text-center text-ink-soft">{search ? `Nothing matches “${search}”.` : "No sarees yet. Add the first one."}</p>
+        <p className="rounded-2xl border border-dashed border-sand-300 px-4 py-14 text-center text-ink-soft">{search ? `Nothing matches “${search}”.` : "No sarees yet. Add the first one."}</p>
       ) : (
-        <ul className="divide-y divide-sand-300/70 border border-sand-300 bg-white">
+        <ul className="divide-y divide-sand-300/70 overflow-hidden rounded-2xl border border-sand-300 bg-white">
           {shown.map((s) => (
             <SareeRow key={s.slug} saree={s} onChange={replace} />
           ))}
@@ -76,7 +76,7 @@ function SareeRow({ saree: s, onChange }: { saree: Saree; onChange: (s: Saree) =
     <li className="p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
         <button type="button" className="flex min-w-0 flex-1 basis-full items-center gap-3 text-left sm:basis-auto sm:gap-4" onClick={() => go({ saree: s.slug })}>
-          <span className="relative h-18 w-14 shrink-0 overflow-hidden bg-ivory-200">{s.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="56px" className="object-cover" />}</span>
+          <span className="relative h-18 w-14 shrink-0 overflow-hidden rounded-lg bg-ivory-200">{s.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="56px" className="object-cover" />}</span>
           <span className="min-w-0">
             <span className="block font-medium text-navy-800">{s.name}</span>
             <span className="block text-[0.95rem] text-ink-soft">
@@ -91,7 +91,7 @@ function SareeRow({ saree: s, onChange }: { saree: Saree; onChange: (s: Saree) =
             Count stock
           </button>
         ) : (
-          <div className="flex items-center border border-sand-300 max-sm:ml-17" role="group" aria-label={`Stock of ${s.name}`}>
+          <div className="flex items-center overflow-hidden rounded-full border border-sand-300 max-sm:ml-17" role="group" aria-label={`Stock of ${s.name}`}>
             <button type="button" className={step} disabled={busy || s.stock === 0} onClick={() => change(-1)} aria-label="One less">
               −
             </button>

@@ -62,8 +62,9 @@ export async function productPage(request: Request, env: Env, url: URL) {
  * built-in photo flash up first. The page's script reads the same values from #saaj-site.
  */
 export async function homePage(request: Request, env: Env) {
-  const [page, { hero, pictures }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
-  const changed = Object.entries(hero).some(([k, v]) => (k === "words" ? v !== "light" : v !== "")) || Object.keys(pictures).length > 0;
+  const [page, { slides, pictures }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
+  const [hero] = slides;
+  const changed = Object.entries(hero).some(([k, v]) => (k === "words" ? v !== "light" : v !== "")) || slides.length > 1 || Object.keys(pictures).length > 0;
   if (page.status !== 200 || !changed || !page.headers.get("content-type")?.startsWith("text/html")) return page;
 
   const words = (value: string) => ({ element: (e: Element) => void (value && e.setInnerContent(value)) });
@@ -76,7 +77,7 @@ export async function homePage(request: Request, env: Env) {
     .on("[data-hero=section]", { element: (e) => void e.setAttribute("data-words", hero.words) })
     .on("[data-hero=computer]", { element: (e) => void (hero.photoComputer && e.setAttribute("srcset", srcset(hero.photoComputer))) })
     .on("[data-hero=phone]", { element: (e) => { if (hero.photoPhone) { e.setAttribute("srcset", srcset(hero.photoPhone)); e.setAttribute("src", `${hero.photoPhone}?w=1200`); e.setAttribute("alt", ""); } } })
-    .on("head", { element: (e) => void e.append(`<script id="saaj-site" type="application/json">${scriptJson({ hero, pictures })}</script>`, { html: true }) })
+    .on("head", { element: (e) => void e.append(`<script id="saaj-site" type="application/json">${scriptJson({ slides, pictures })}</script>`, { html: true }) })
     .transform(page);
   const headers = new Headers(html.headers);
   headers.delete("etag"); // the file's own tag would hide a changed first screen
@@ -106,7 +107,7 @@ export function redirectAllowed(env: Env, uri: string) {
 const shell = (title: string, inner: string) => `<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#fcf9f3;color:#1a2238;font:16px/1.6 system-ui,sans-serif}
 main{width:100%;max-width:26rem;background:#fff;border:1px solid #dccfb7;padding:28px}h1{margin:0 0 12px;font:500 1.7rem/1.2 Georgia,serif;color:#1d2a4f}p{margin:0 0 14px;color:#4a5068}strong{color:#1a2238}ul{margin:0 0 18px;padding-left:20px;color:#4a5068}
-label{display:block;font-size:.9rem;margin-bottom:6px;color:#1d2a4f}input[type=password]{width:100%;min-height:48px;padding:0 14px;border:1px solid #b9ab8e;font:inherit;background:#fff}
+label{display:block;font-size:.9rem;margin-bottom:6px;color:#1d2a4f}input[type=password],input[type=email]{width:100%;min-height:48px;padding:0 14px;border:1px solid #b9ab8e;font:inherit;background:#fff}
 .row{display:flex;gap:10px;margin-top:18px}button{flex:1;min-height:48px;border:1px solid #1d2a4f;background:#1d2a4f;color:#fcf9f3;font:500 1rem system-ui;cursor:pointer}button.quiet{background:none;color:#1d2a4f}.bad{color:#8a1d4b}
 :focus-visible{outline:2px solid #a8265d;outline-offset:2px}</style></head><body><main>${inner}</main></body></html>`;
 
@@ -132,7 +133,7 @@ export async function authorizePage(request: Request, env: Env & { OAUTH_PROVIDE
       let staff = await auth.currentStaff(env, request);
       if (!staff) {
         await auth.limitLogin(env, request);
-        staff = await auth.staffByPasscode(env, String(form.get("passcode") ?? ""));
+        staff = await auth.staffBySecret(env, String(form.get("email") ?? ""), String(form.get("passcode") ?? ""));
       }
       const approved = await oauth.approveConsent(request, handle, { scope: ["shop", "offline_access"] });
       const { redirectTo } = await oauth.completeAuthorization({
@@ -153,7 +154,7 @@ export async function authorizePage(request: Request, env: Env & { OAUTH_PROVIDE
 <p>Access goes to <strong>${escapeHtml(app.redirectHost)}</strong>. Continue only if you just started this yourself.</p>
 <ul><li>See sarees, orders and customers' addresses</li><li>Change stock, prices and orders</li><li>Record payments</li></ul>
 <form method="post"><input type="hidden" name="handle" value="${escapeHtml(consent.handle)}">
-${staff ? `<p>Signed in as <strong>${escapeHtml(staff.name)}</strong>.</p>` : `<label for="passcode">Your staff passcode</label><input id="passcode" name="passcode" type="password" autocomplete="current-password" autocapitalize="characters" autofocus>`}
+${staff ? `<p>Signed in as <strong>${escapeHtml(staff.name)}</strong>.</p>` : `<label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="username" autofocus><label for="passcode" style="margin-top:14px">Password</label><input id="passcode" name="passcode" type="password" autocomplete="current-password"><p style="margin:10px 0 0;font-size:.9rem">With a passcode instead, leave the email empty.</p>`}
 <div class="row"><button class="quiet" name="decision" value="deny">Cancel</button><button name="decision" value="approve">Allow</button></div></form>`,
       200,
       consent.headers,

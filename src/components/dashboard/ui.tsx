@@ -9,14 +9,19 @@ export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const clock = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 export const when = (iso: string) => clock.format(new Date(iso));
 
-export const input = "w-full min-h-11 border border-sand-300 bg-white px-3 py-2 text-base text-ink placeholder:text-ink-soft/70 focus:border-navy-800 focus:outline-none";
-const base = "inline-flex min-h-11 items-center justify-center gap-2 px-4 text-[0.95rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+export const input = "w-full min-h-11 rounded-xl border border-sand-300 bg-white px-3 py-2 text-base text-ink placeholder:text-ink-soft/70 focus:border-navy-800 focus:outline-none";
+const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 export const button = {
   primary: `${base} bg-navy-800 text-ivory-50 hover:bg-navy-950`,
   quiet: `${base} border border-sand-300 bg-white text-navy-800 hover:border-navy-800`,
   whatsapp: `${base} bg-[#1f7a4d] text-white hover:bg-[#17603c]`,
   danger: `${base} text-rose-700 hover:bg-rose-50`,
 };
+
+/** A chip that is on or off. */
+export const choice = (on: boolean) =>
+  `min-h-11 rounded-xl border px-3 py-2 text-[0.95rem] transition-colors disabled:opacity-50 ${on ? "border-navy-800 bg-navy-100 font-medium text-navy-800" : "border-sand-300 bg-white text-ink hover:border-navy-800"}`;
+export const wa = (phone: string, text: string) => `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => React.ReactNode }) {
   const id = useId();
@@ -33,15 +38,15 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export const Problem = ({ children }: { children: React.ReactNode }) =>
   children ? (
-    <p role="alert" className="border border-rose-600/40 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+    <p role="alert" className="rounded-xl border border-rose-600/40 bg-rose-50 px-3 py-2 text-sm text-rose-700">
       {children}
     </p>
   ) : null;
 
 export const Panel = ({ title, action, children }: { title?: string; action?: React.ReactNode; children: React.ReactNode }) => (
-  <section className="border border-sand-300 bg-white p-4 sm:p-5">
+  <section className="rounded-2xl border border-sand-300 bg-white p-4 sm:p-5">
     {title && (
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3 className="!font-sans text-base !font-medium">{title}</h3>
         {action}
       </div>
@@ -86,7 +91,7 @@ export function ConfirmButton({ label, ask, yes, onYes, disabled }: { label: str
     );
   }
   return (
-    <div className="border border-rose-600/40 bg-rose-50 p-3" role="group" aria-label={ask}>
+    <div className="rounded-2xl border border-rose-600/40 bg-rose-50 p-3" role="group" aria-label={ask}>
       <p className="text-sm text-ink">{ask}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button ref={first} type="button" className={button.quiet} onClick={() => setAsking(false)}>
@@ -138,7 +143,7 @@ export function standing(o: Pick<OrderRow, "status" | "payment" | "due" | "paid"
 
 export function Standing({ order }: { order: Parameters<typeof standing>[0] }) {
   const { text, tone } = standing(order);
-  return <span className={`inline-block px-2 py-0.5 text-sm whitespace-nowrap ${TONE[tone]}`}>{text}</span>;
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-sm whitespace-nowrap ${TONE[tone]}`}>{text}</span>;
 }
 
 /** Saves a list as a file Excel and Google Sheets open. */

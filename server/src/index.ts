@@ -7,6 +7,7 @@ import { syncReels } from "./instagram";
 import { handleMcp } from "./mcp";
 import { authorizePage, homePage, productPage, redirectAllowed, sitemap } from "./pages";
 import { servePhoto } from "./photos";
+import { sendWaiting } from "./outreach";
 import { ShopError, json } from "./util";
 
 /** Gemini's requests, after the access token has been checked. */
@@ -64,6 +65,6 @@ export default {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
   /** Every hour: look for new Instagram reels, and send order emails that didn't get through. */
   async scheduled(_event, env) {
-    await Promise.all([syncReels(env), retryAlerts(env)]);
+    await Promise.all([syncReels(env), retryAlerts(env).then(() => sendWaiting(env))]);
   },
 } satisfies ExportedHandler<AppEnv>;

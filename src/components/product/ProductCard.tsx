@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { Product } from "@/lib/products";
 import { useStore } from "@/components/store/StoreProvider";
 import { BagIcon } from "@/components/ui/Icons";
-import { Availability, Price, ProductLink, isSoldOut } from "./ProductBits";
+import { Availability, PriceLine, ProductLink, isSoldOut } from "./ProductBits";
 import { WishlistButton } from "./WishlistButton";
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
@@ -55,7 +55,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         </ProductLink>
       </h3>
       <p className="mt-1 text-base text-ink">
-        <Price product={product} />
+        <PriceLine product={product} />
       </p>
       {!soldOut && <Availability product={product} className="mt-0.5" />}
     </article>

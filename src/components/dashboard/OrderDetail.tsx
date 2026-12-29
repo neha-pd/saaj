@@ -6,7 +6,7 @@ import { STATES } from "@/lib/india";
 import { api, messageOf } from "@/lib/shop-api";
 import { go } from "./Dashboard";
 import type { Customer, OrderFull, Settings } from "./types";
-import { ConfirmButton, CopyButton, Field, Panel, Problem, Standing, button, input, inr, useAction, when } from "./ui";
+import { ConfirmButton, CopyButton, Field, Panel, Problem, Standing, button, input, inr, useAction, wa, when } from "./ui";
 
 const METHODS = [
   { id: "upi", label: "UPI" },
@@ -15,7 +15,6 @@ const METHODS = [
   { id: "other", label: "Other" },
 ];
 const methodName = (id: string) => METHODS.find((m) => m.id === id)?.label ?? id;
-const wa = (phone: string, text: string) => `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
 const whole = (v: FormDataEntryValue | null) => (v == null || String(v).trim() === "" ? null : Math.round(Number(v)));
 
 type Send = (action: string, body: unknown) => Promise<void>;
@@ -60,7 +59,10 @@ export function OrderDetail({ number, version, changed }: { number: string; vers
         <p className="text-ink-soft">
           {order.number} · {order.source === "website" ? "from the website" : "added by staff"} · {when(order.createdAt)}
         </p>
-        <Standing order={order} />
+        <p className="flex flex-wrap items-center gap-2">
+          <Standing order={order} />
+          <span className="text-ink-soft">{order.pastOrders === 0 ? "First order" : `Ordered ${order.pastOrders === 1 ? "once" : `${order.pastOrders} times`} before`}</span>
+        </p>
       </header>
 
       <NextStep order={order} settings={settings} link={link} send={send} />
@@ -259,7 +261,7 @@ function PaymentForm({ order, refund = false, send }: { order: OrderFull; refund
           <legend className="mb-1 text-sm text-navy-800">{refund ? "Sent by" : "Received by"}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {METHODS.map((m, i) => (
-              <label key={m.id} className="flex min-h-11 cursor-pointer items-center justify-center border border-sand-300 px-2 text-center text-[0.95rem] has-checked:border-navy-800 has-checked:bg-navy-100 has-focus-visible:outline-2 has-focus-visible:outline-rose-600">
+              <label key={m.id} className="flex min-h-11 cursor-pointer items-center rounded-xl justify-center border border-sand-300 px-2 text-center text-[0.95rem] has-checked:border-navy-800 has-checked:bg-navy-100 has-focus-visible:outline-2 has-focus-visible:outline-rose-600">
                 <input type="radio" name="method" value={m.id} defaultChecked={i === 0} className="sr-only" />
                 {m.label}
               </label>
@@ -314,7 +316,7 @@ function Items({ order, send }: { order: OrderFull; send: Send }) {
         <ul className="divide-y divide-sand-300/70">
           {order.items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 py-3 first:pt-0">
-              <span className="relative h-18 w-14 shrink-0 overflow-hidden bg-ivory-200">{i.photo && <Image src={i.photo} alt="" fill sizes="56px" className="object-cover" />}</span>
+              <span className="relative h-18 w-14 shrink-0 overflow-hidden rounded-lg bg-ivory-200">{i.photo && <Image src={i.photo} alt="" fill sizes="56px" className="object-cover" />}</span>
               <span className="min-w-0 flex-1">
                 {i.name}
                 <span className="block text-sm text-ink-soft">
@@ -349,7 +351,7 @@ function Items({ order, send }: { order: OrderFull; send: Send }) {
         ) : (
           <dl className="space-y-1.5 border-t border-sand-300 pt-3">
             <Line label="Shipping" value={order.shipping == null ? "Not set" : order.shipping === 0 ? "Free" : inr(order.shipping)} />
-            {order.discount > 0 && <Line label="Discount" value={`− ${inr(order.discount)}`} />}
+            {order.discount > 0 && <Line label={order.offerCode ? `Discount (${order.offerCode})` : "Discount"} value={`− ${inr(order.discount)}`} />}
             <Line label="Total" value={order.total == null ? "Needs a price" : inr(order.total)} strong />
             {order.paid !== 0 && <Line label="Paid" value={inr(order.paid)} />}
             {order.due != null && order.due < 0 && order.status !== "cancelled" && <Line label="Paid too much" value={inr(-order.due)} strong />}

@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { JoinForm } from "@/components/account/JoinForm";
 import { WhatsAppIcon } from "@/components/ui/Icons";
+import { setMe, useAccount, type Me } from "@/lib/account";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { api, messageOf } from "@/lib/shop-api";
 
@@ -124,10 +126,42 @@ export function OrderStatus() {
         {order.paid > 0 && <Row label="Paid" value={formatPrice(order.paid)} />}
         {order.payment === "part_paid" && !cancelled && <Row label="Still to pay" value={formatPrice(order.due)} strong />}
       </dl>
-      <Link href="/shop" className="btn-outline mt-12">
+      <KeepOrder id={id} />
+      <Link href="/shop" className="btn-outline mt-10">
         See all sarees
       </Link>
     </div>
+  );
+}
+
+/** Guests can keep this order: its private link proves it is theirs. */
+function KeepOrder({ id }: { id: string }) {
+  const { me, status } = useAccount();
+  const [open, setOpen] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  if (status === "loading" || me?.orders.some((o) => o.id === id)) return null;
+  const keep = () => api<Me>("me/orders", { body: { id } }).then(setMe, (e) => setProblem(messageOf(e)));
+  return (
+    <section className="mt-12 rounded-3xl bg-rose-50 p-5 md:p-9" aria-labelledby="keep-heading">
+      <h2 id="keep-heading" className="text-[1.75rem] leading-tight">
+        Keep this order <em className="text-rose-600">in your account</em>
+      </h2>
+      <p className="mt-2 max-w-lg leading-relaxed text-ink-soft">Track it any time, order faster next time, and get offers made for you.</p>
+      {problem && <p role="alert" className="mt-3 text-rose-700">{problem}</p>}
+      {me ? (
+        <button type="button" className="btn-primary mt-5" onClick={() => void keep()}>
+          Save it to my account
+        </button>
+      ) : open ? (
+        <div className="mt-5 max-w-lg">
+          <JoinForm onDone={() => void keep()} />
+        </div>
+      ) : (
+        <button type="button" className="btn-primary mt-5" onClick={() => setOpen(true)}>
+          Create my account
+        </button>
+      )}
+    </section>
   );
 }
 

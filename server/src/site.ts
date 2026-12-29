@@ -16,6 +16,7 @@ const hero = z.object({
   words: z.enum(["light", "dark"]),
 });
 export type Hero = z.infer<typeof hero>;
+const MAX_SLIDES = 6;
 const EMPTY_HERO: Hero = { title: "", accent: "", text: "", button: "", buttonLink: "", photoPhone: "", photoComputer: "", words: "light" };
 
 const SLOTS = [...COLLECTIONS, "ordering"] as const;
@@ -23,14 +24,14 @@ const pictures = z.partialRecord(z.enum(SLOTS), picture);
 
 async function stored(env: Env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'site'").first<{ value: string }>();
-  const site = row ? (JSON.parse(row.value) as { hero?: Partial<Hero>; pictures?: Record<string, string> }) : {};
-  return { hero: { ...EMPTY_HERO, ...site.hero }, pictures: site.pictures ?? {} };
+  const site = row ? (JSON.parse(row.value) as { slides?: Partial<Hero>[]; pictures?: Record<string, string> }) : {};
+  return { slides: (site.slides?.length ? site.slides : [{}]).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: site.pictures ?? {} };
 }
 
 export async function saveSite(env: Env, input: unknown) {
-  const change = parse(z.object({ hero: hero.partial().optional(), pictures: pictures.optional() }), input);
+  const change = parse(z.object({ slides: z.array(hero.partial()).min(1, "Keep at least one slide.").max(MAX_SLIDES, `At most ${MAX_SLIDES} slides.`).optional(), pictures: pictures.optional() }), input);
   const site = await stored(env);
-  const next = { hero: { ...site.hero, ...change.hero }, pictures: Object.fromEntries(Object.entries({ ...site.pictures, ...change.pictures }).filter(([, src]) => src)) };
+  const next = { slides: (change.slides ?? site.slides).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: Object.fromEntries(Object.entries({ ...site.pictures, ...change.pictures }).filter(([, src]) => src)) };
   await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('site', ?1) ON CONFLICT (key) DO UPDATE SET value = ?1").bind(JSON.stringify(next)).run();
   return next;
 }
@@ -41,18 +42,18 @@ const day = z.union([z.literal(""), z.iso.date("Choose a date.")]);
 const notice = z
   .object({
     title: line(80).min(1, "Give it a title."), message: line(400), place: line(160), timing: line(80), startsOn: day, endsOn: day, photo: picture,
-    buttonLabel: line(30), buttonLink: link, inPopup: z.boolean(), inBar: z.boolean(), inHome: z.boolean(), active: z.boolean(),
+    buttonLabel: line(30), buttonLink: link, inPopup: z.boolean(), inBar: z.boolean(), inHome: z.boolean(), active: z.boolean(), isPoster: z.boolean(),
   })
   .partial();
 type Notice = Required<z.infer<typeof notice>> & { id: string };
 
 const COLUMN = {
   title: "title", message: "message", place: "place", timing: "timing", startsOn: "starts_on", endsOn: "ends_on", photo: "photo", buttonLabel: "button_label",
-  buttonLink: "button_link", inPopup: "in_popup", inBar: "in_bar", inHome: "in_home", active: "active",
+  buttonLink: "button_link", inPopup: "in_popup", inBar: "in_bar", inHome: "in_home", active: "active", isPoster: "is_poster",
 } as const;
 
 const toNotice = (r: Record<string, string | number>): Notice =>
-  ({ id: r.id, ...Object.fromEntries(Object.entries(COLUMN).map(([k, c]) => [k, /^(in_|active)/.test(c) ? r[c] === 1 : r[c]])) }) as Notice;
+  ({ id: r.id, ...Object.fromEntries(Object.entries(COLUMN).map(([k, c]) => [k, /^(in_|is_|active)/.test(c) ? r[c] === 1 : r[c]])) }) as Notice;
 
 /** Today's date in India. */
 export const indiaToday = (date = new Date()) => new Date(date.getTime() + 330 * 60_000).toISOString().slice(0, 10);

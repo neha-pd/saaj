@@ -14,6 +14,27 @@ export function Price({ product }: { product: Product }) {
   return formatPrice(product.price);
 }
 
+/** Selling price, with the usual price crossed out and the saving, when the team has set one. */
+export function PriceLine({ product, large = false }: { product: Product; large?: boolean }) {
+  const { status } = useCatalogue();
+  const { price, mrp } = product;
+  const saving = status !== "loading" && price != null && mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
+  return (
+    <span className={`flex flex-wrap items-baseline ${large ? "gap-x-3" : "gap-x-2"}`}>
+      <Price product={product} />
+      {mrp && saving > 0 && (
+        <>
+          <span className={`text-ink-soft line-through ${large ? "text-lg" : "text-[0.95rem]"}`}>
+            <span className="sr-only">Usual price </span>
+            {formatPrice(mrp)}
+          </span>
+          <span className={`text-rose-700 ${large ? "text-lg" : "text-[0.95rem]"}`}>{saving}% off</span>
+        </>
+      )}
+    </span>
+  );
+}
+
 export const isSoldOut = (product: Product) => product.left === 0;
 
 export function Availability({ product, className = "" }: { product: Product; className?: string }) {

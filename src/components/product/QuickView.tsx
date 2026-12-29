@@ -6,7 +6,7 @@ import { getProduct } from "@/lib/products";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { useStore } from "@/components/store/StoreProvider";
 import { Overlay } from "@/components/ui/Overlay";
-import { Availability, Price, ProductLink } from "./ProductBits";
+import { Availability, PriceLine, ProductLink } from "./ProductBits";
 import { ProductPurchase } from "./ProductPurchase";
 
 export function QuickView() {
@@ -26,7 +26,7 @@ export function QuickView() {
             <div>
               <h2 className="pr-10 text-3xl leading-tight">{product.name}</h2>
               <p className="mt-2 text-xl">
-                <Price product={product} />
+                <PriceLine product={product} />
               </p>
               <Availability product={product} className="mt-1" />
             </div>

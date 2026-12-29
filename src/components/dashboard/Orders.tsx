@@ -27,8 +27,9 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
   const queue = QUEUES.find((q) => q.id === params.get("queue"))?.id ?? "all";
   const open = params.get("order");
   const adding = params.get("add") === "order";
-  const [typed, setTyped] = useState("");
-  const [search, setSearch] = useState("");
+  // ?q= comes from a customer's "See their orders".
+  const [typed, setTyped] = useState(params.get("q") ?? "");
+  const [search, setSearch] = useState(typed);
   const [page, setPage] = useState<(Page & { key: string }) | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const more = useAction();
@@ -101,7 +102,7 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
                   type="button"
                   aria-pressed={queue === q.id}
                   onClick={() => go({ queue: q.id === "all" ? null : q.id }, true)}
-                  className={`min-h-11 border px-3.5 text-[0.95rem] whitespace-nowrap ${queue === q.id ? "border-navy-800 bg-navy-800 text-ivory-50" : "border-sand-300 bg-white text-navy-800 hover:border-navy-800"}`}
+                  className={`min-h-11 rounded-full border px-4 text-[0.95rem] whitespace-nowrap ${queue === q.id ? "border-navy-800 bg-navy-800 text-ivory-50" : "border-sand-300 bg-white text-navy-800 hover:border-navy-800"}`}
                 >
                   {q.label}
                   {n != null && n > 0 && <span className={`ml-1.5 font-medium ${queue === q.id ? "text-gold-300" : "text-rose-700"}`}>{n}</span>}
@@ -122,9 +123,9 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
         {!list ? (
           !problem && <p className="py-10 text-center text-ink-soft" role="status">Loading orders…</p>
         ) : list.orders.length === 0 ? (
-          <p className="border border-dashed border-sand-300 px-4 py-14 text-center text-ink-soft">{search ? `Nothing matches “${search}”.` : QUEUES.find((q) => q.id === queue)!.empty}</p>
+          <p className="rounded-2xl border border-dashed border-sand-300 px-4 py-14 text-center text-ink-soft">{search ? `Nothing matches “${search}”.` : QUEUES.find((q) => q.id === queue)!.empty}</p>
         ) : (
-          <ul className="divide-y divide-sand-300/70 border border-sand-300 bg-white">
+          <ul className="divide-y divide-sand-300/70 overflow-hidden rounded-2xl border border-sand-300 bg-white">
             {list.orders.map((o) => (
               <li key={o.id}>
                 <button
@@ -133,7 +134,7 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
                   aria-current={open === o.number ? "true" : undefined}
                   className={`flex w-full gap-3 p-3 text-left sm:gap-4 sm:p-4 ${open === o.number ? "bg-ivory-100" : "hover:bg-ivory-50"}`}
                 >
-                  <span className="relative h-18 w-14 shrink-0 overflow-hidden bg-ivory-200">{o.photo && <Image src={o.photo} alt="" fill sizes="56px" className="object-cover" />}</span>
+                  <span className="relative h-18 w-14 shrink-0 overflow-hidden rounded-lg bg-ivory-200">{o.photo && <Image src={o.photo} alt="" fill sizes="56px" className="object-cover" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="truncate font-medium text-navy-800">{o.customer.name}</span>

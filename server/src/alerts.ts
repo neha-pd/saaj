@@ -16,10 +16,13 @@ const put = (env: Env, key: string, value: string) => env.DB.prepare("INSERT INT
 
 type Result = { ok: true } | { ok: false; again: boolean; reason: string };
 
-async function send(env: Env, key: string, mail: { from: string; to: string[]; subject: string; html: string; text: string; reply_to?: string }, idempotencyKey: string): Promise<Result> {
+type Mail = { from: string; to: string[]; subject: string; html: string; text: string; reply_to?: string; headers?: Record<string, string> };
+const send = (env: Env, key: string, mail: Mail, idempotencyKey: string) => resend(env, key, "/emails", mail, idempotencyKey);
+
+export async function resend(env: Env, key: string, path: "/emails" | "/emails/batch", mail: Mail | Mail[], idempotencyKey: string): Promise<Result> {
   let res: Response;
   try {
-    res = await fetch(`${env.RESEND_API}/emails`, {
+    res = await fetch(`${env.RESEND_API}${path}`, {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "idempotency-key": idempotencyKey },
       body: JSON.stringify(mail),
@@ -30,7 +33,7 @@ async function send(env: Env, key: string, mail: { from: string; to: string[]; s
   }
   if (res.ok) return { ok: true };
   const said = ((await res.json().catch(() => null)) as { message?: string } | null)?.message ?? "";
-  console.error(JSON.stringify({ at: "order email", status: res.status, said }));
+  console.error(JSON.stringify({ at: `resend ${path}`, status: res.status, said }));
   // 409: Resend already accepted this order's email earlier.
   if (res.status === 409) return { ok: true };
   if (res.status === 401) return { ok: false, again: false, reason: "Resend didn't accept the key. Make a new one and paste it again." };
@@ -136,4 +139,10 @@ export async function saveAlerts(env: Env, input: unknown) {
 export async function stopAlerts(env: Env) {
   await env.DB.batch([env.DB.prepare("DELETE FROM settings WHERE key IN ('resend_key','alert_to','alert_from','alert_error')"), env.DB.prepare("UPDATE orders SET alert = '' WHERE alert = 'waiting'")]);
   return alertStatus(env);
+}
+
+/** For news and offers: they need SAAJ's own domain, because the test sender only reaches SAAJ itself. */
+export async function mailSetup(env: Env) {
+  const { key, from } = await config(env);
+  return { key, from, ownDomain: from !== TEST_SENDER };
 }

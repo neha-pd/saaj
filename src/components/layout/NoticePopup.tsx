@@ -43,15 +43,17 @@ export function NoticePopup() {
   return (
     <Overlay open={open === notice.id && !quiet} onClose={close} label={notice.title} className="sm:!max-w-md">
       {notice.photo && (
-        <div className="relative aspect-[5/4] bg-ivory-200">
+        <div className={`relative bg-ivory-200 ${notice.isPoster ? "mx-auto aspect-[4/5] max-h-[62dvh]" : "aspect-[5/4]"}`}>
           <Image src={notice.photo} alt="" fill sizes="(min-width: 640px) 28rem, 100vw" className="object-cover" />
         </div>
       )}
-      <div className={`p-6 text-center md:p-8 ${notice.photo ? "" : "pt-14"}`}>
-        {dateRange(notice) && <p className="text-lg text-rose-600">{dateRange(notice)}</p>}
-        <h2 className="mt-1 text-[1.9rem] leading-tight">{notice.title}</h2>
-        {(notice.place || notice.timing) && <p className="mt-2 text-lg leading-relaxed text-ink">{[notice.place, notice.timing].filter(Boolean).join(", ")}</p>}
-        {notice.message && <p className="mt-2 leading-relaxed whitespace-pre-line text-ink-soft">{notice.message}</p>}
+      <div className={`p-6 text-center ${notice.isPoster ? "pt-0 md:pb-8" : "md:p-8"} ${notice.photo ? "" : "pt-14"}`}>
+        <div className={notice.isPoster ? "sr-only" : undefined}>
+          {dateRange(notice) && <p className="text-lg text-rose-600">{dateRange(notice)}</p>}
+          <h2 className="mt-1 text-[1.9rem] leading-tight">{notice.title}</h2>
+          {(notice.place || notice.timing) && <p className="mt-2 text-lg leading-relaxed text-ink">{[notice.place, notice.timing].filter(Boolean).join(", ")}</p>}
+          {notice.message && <p className="mt-2 leading-relaxed whitespace-pre-line text-ink-soft">{notice.message}</p>}
+        </div>
         <div className="mt-6 grid gap-2.5">
           {notice.buttonLabel && notice.buttonLink && (
             <SmartLink href={notice.buttonLink} onClick={close} className="btn-primary">

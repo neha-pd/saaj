@@ -133,7 +133,7 @@ function ReelRow({ reel: r, groups, onChange }: { reel: Reel; groups: Status["gr
   return (
     <li className="py-3">
       <div className="flex gap-3">
-        <span className="relative h-20 w-12 shrink-0 overflow-hidden bg-ivory-200">
+        <span className="relative h-20 w-12 shrink-0 overflow-hidden rounded-lg bg-ivory-200">
           <Image src={r.poster} alt="" fill sizes="48px" className="object-cover" />
         </span>
         <div className="min-w-0 flex-1">

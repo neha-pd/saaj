@@ -15,7 +15,7 @@
     "run_worker_first": ["/", "/api/*", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*", "/photos/*", "/products/*", "/admin", "/admin/*", "/sitemap.xml"]
   },
   // PUBLIC_URL must be the exact address people use. Change it when a custom domain is added.
-  "vars": { "PUBLIC_URL": "http://localhost:8787", "INSTAGRAM_API": "https://graph.instagram.com", "RESEND_API": "https://api.resend.com" },
+  "vars": { "PUBLIC_URL": "http://localhost:8787", "INSTAGRAM_API": "https://graph.instagram.com", "RESEND_API": "https://api.resend.com", "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs" },
   // Every hour: new Instagram reels, and order emails that need another try.
   "triggers": { "crons": ["17 * * * *"] },
   "d1_databases": [
@@ -29,6 +29,9 @@
     { "name": "ORDER_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
     { "name": "LOGIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 8, "period": 60 } }
   ],
-  // Set with `wrangler secret put SETUP_CODE`: used once, to create the first owner.
-  "secrets": { "required": ["SETUP_CODE"] }
+  // "See it on you" needs Cloudflare's AI. Add this line when going live (it can't run offline):
+  // "ai": { "binding": "AI" },
+
+  // SETUP_CODE is used once, to create the first owner. APP_KEY protects customers' PINs: set it once and never change it.
+  "secrets": { "required": ["SETUP_CODE", "APP_KEY"] }
 }

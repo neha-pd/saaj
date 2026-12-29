@@ -44,6 +44,7 @@
   --animate-slide-in-left: slide-in-left 0.45s var(--ease-silk) both;
   --animate-kenburns: kenburns 9s ease-in-out infinite alternate;
   --animate-fill: fill linear both;
+  --animate-coin: coin 9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(18px); }
@@ -56,6 +57,12 @@
   @keyframes kenburns {
     from { transform: scale(1) translate(0, 0); }
     to { transform: scale(1.14) translate(-2%, -3%); }
+  }
+  /* Two calm turns, then a long rest. */
+  @keyframes coin {
+    0%, 12% { transform: rotateY(0); }
+    32% { transform: rotateY(360deg); }
+    52%, 100% { transform: rotateY(720deg); }
   }
   @keyframes fill {
     from { transform: scaleX(0); }
@@ -113,6 +120,13 @@
 /* Section heading: one plain part, one italic word in the accent (see SectionHeading). */
 @utility h-section {
   @apply font-display text-[1.95rem] leading-[1.1] text-navy-800 md:text-[2.75rem];
+}
+/* A woven zari border: the thin gold band that runs under SAAJ's top bar. */
+@utility zari {
+  height: 7px;
+  background-color: var(--color-navy-800);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='7'%3E%3Cg fill='none' stroke='%23c5a059'%3E%3Cpath d='M0 .5h28M0 6.5h28' stroke-width='.8'/%3E%3Cpath d='M7 1.4 11 3.5 7 5.6 3 3.5z' fill='%23c5a059' stroke='none'/%3E%3Cpath d='m14 5.4 3.5-3.6L21 5.4l3.5-3.6L28 5.4' stroke-width='.9'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
 }
 @utility btn {
   @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;

@@ -52,7 +52,7 @@ export function PhotoPicker({
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {photos.map((p, i) => (
             <li key={p.src}>
-              <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-ivory-200">
                 <Image src={p.src} alt={`Photo ${i + 1}`} fill sizes="180px" className="object-cover" />
                 {i < 2 && <span className={`absolute bottom-0 left-0 px-1.5 py-1 text-[0.8rem] whitespace-nowrap ${i === 0 ? "bg-navy-800 text-white" : "bg-white text-navy-800"}`}>{i === 0 ? "Main photo" : "Second photo"}</span>}
               </div>

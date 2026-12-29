@@ -7,11 +7,14 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | --- | --- |
 | `src/shop.ts` | The shop's rules: stock, orders, payments. The website, dashboard and Gemini all use these. |
 | `src/api.ts` | `/api/…` for the website, `/api/admin/…` for the dashboard |
-| `src/auth.ts` | Staff passcodes and sign-in |
+| `src/auth.ts` | Staff sign-in: email and password, reset links, passcodes |
+| `src/customers.ts` | Customer accounts, first-time / second-time / regular groups, offers |
+| `src/outreach.ts` | Offers and news by email, only to customers who said yes |
+| `src/tryon.ts` | "See it on you" and model photos, with Cloudflare's free AI |
 | `src/mcp.ts` | The tools Gemini gets |
 | `src/pages.ts` | Live product pages, sitemap, the "Let Gemini run the shop?" page |
 | `src/photos.ts` | Photo and video storage |
-| `src/site.ts` | First screen, collection pictures, exhibitions and popups (dashboard → Website) |
+| `src/site.ts` | First screen slides, collection pictures, exhibitions and popups (dashboard → Website) |
 | `src/alerts.ts` | The email the team gets for each website order, through Resend |
 | `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag |
 | `migrations/` | The database's structure |
@@ -24,9 +27,9 @@ Once everything below has been done, `npm run local` in the folder above starts 
 npm install                                   # here and in the folder above
 npm run db:local && npm run seed:local        # a local database with the four starter sarees
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
-echo 'SETUP_CODE=local-setup-code' > .dev.vars
+printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 23 checks, with their own throwaway database
+npm test                                      # 32 checks, with their own throwaway database
 ```
 
 ## Put it live (first time)
@@ -41,16 +44,19 @@ npx wrangler kv namespace create OAUTH_KV     # same
 npx wrangler kv namespace create PHOTOS       # same
 ```
 
-Set `PUBLIC_URL` in `wrangler.jsonc` to the shop's address, with no slash at the end. Then:
+In `wrangler.jsonc`, set `PUBLIC_URL` to the shop's address, with no slash at the end, and uncomment the `"ai"` line, which
+switches on the saree preview. Then:
 
 ```bash
 npm run db:live && npm run seed:live
 (cd .. && NEXT_PUBLIC_SITE_URL=<the same address> npm run build:live)
 npx wrangler secret put SETUP_CODE            # a long random code; say yes when it offers to create the Worker
+openssl rand -base64 48 | npx wrangler secret put APP_KEY   # never change it later: every password and PIN depends on it
 npx wrangler deploy
 ```
 
-Open `/dashboard`, enter the setup code and create the owner. Save the passcode it shows: it appears once.
+Open `/dashboard`, enter the setup code and create the owner with an email and password. Save the spare passcode it shows: it
+appears once.
 
 ## Later updates
 
@@ -65,6 +71,21 @@ Run `npm run db:live` first if `migrations/` has a new file. Never edit a migrat
 The owner pastes a Resend key in Settings, and a test email proves it works. Resend's free plan allows 100 emails a day.
 Without a domain of its own, it only delivers to the address the Resend account was opened with. If Resend is down, the
 hourly job tries again for a day; the order is always in the dashboard.
+
+## Customers, offers and messages
+
+- Everyone who orders is saved by mobile number, with or without an account. An account adds a 6-digit PIN or Google sign-in.
+- Email to customers needs a domain of SAAJ's own, verified in Resend and set as the sender in Settings. It goes out at 80 a day at
+  most, so order emails always fit in the free 100. Without a domain, staff write on WhatsApp one by one from the dashboard.
+- "Continue with Google" needs a free client ID from Google (steps in Settings).
+- "Forgot password" and "Forgot PIN" send links through Resend. Without a domain only the Resend account's own address gets them,
+  so other staff use their spare passcode, and staff make customers a new PIN.
+
+## Saree previews
+
+Each preview uses about 150 of the 10,000 AI units Cloudflare gives away each day. The limits in `src/tryon.ts` (60 a day in all, 3 for
+each customer, 25 for each member of staff) keep it free. Photos are never saved. When the day's previews run out, the page offers the same instructions
+for the customer's own Gemini app.
 
 ## Instagram reels
 
@@ -83,5 +104,5 @@ business or creator account.
 - **Stock can't go below zero.** The database refuses it, so two people can't buy the same last piece.
 - **Empty stock means "not counted".** The saree can always be ordered, and staff confirm it.
 - **A new address** (custom domain) means changing `PUBLIC_URL`, rebuilding, and connecting Gemini again.
-- **Lost owner passcode:** another owner can make a new one in Settings. With no owner left, run
+- **Lost owner password:** use "Forgot password", or the spare passcode. Another owner can also make a new passcode in Settings. With no owner left, run
   `UPDATE staff SET active = 0 WHERE role = 'owner'` on the database, and `/dashboard` asks for the setup code again.

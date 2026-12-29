@@ -4,6 +4,8 @@ import { useState } from "react";
 import { api } from "@/lib/shop-api";
 import { collections } from "@/lib/products";
 import { go } from "./Dashboard";
+import { TryOnForm, useTryOnStatus } from "@/components/tryon/TryOnForm";
+import { photoForm } from "@/lib/resize-photo";
 import { PhotoPicker } from "./PhotoPicker";
 import type { Saree } from "./types";
 import { ConfirmButton, CopyButton, Field, Panel, Problem, button, input, useAction } from "./ui";
@@ -66,6 +68,7 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
           <Problem>{quick.problem}</Problem>
         </Panel>
       )}
+      {s && s.photos.length > 0 && <ModelPhoto saree={s} add={async (form) => update(await api<Saree>(`${path}/photos`, { form }))} />}
 
       <form
         className="space-y-4"
@@ -78,7 +81,7 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
           const body = {
             // Only when edited: a sale made while this form was open must not be undone by saving something else.
             ...(stock !== (s?.stock ?? null) && { stock }),
-            name: str("name"), code: str("code") || null, price: number(f.get("price")), description: str("description"),
+            name: str("name"), code: str("code") || null, price: number(f.get("price")), mrp: number(f.get("mrp")), description: str("description"),
             fabric: str("fabric"), weave: str("weave"), length: str("length"), blousePiece: str("blousePiece"), care: str("care"), badge: str("badge"), instagramUrl: str("instagramUrl"),
             collections: f.getAll("collections"), colours: colours.filter((c) => c.name.trim()), rank: number(f.get("rank")) ?? 99, nameIsPlaceholder: false,
           };
@@ -98,9 +101,12 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
         <Panel title="Price and stock">
           <div className="space-y-3">
             <Field label="Saree name">{(id) => <input id={id} name="name" required maxLength={120} defaultValue={s?.name} className={input} />}</Field>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Price (₹)" hint="Empty shows “Price on request”.">
                 {(id) => <input id={id} name="price" type="number" inputMode="numeric" min={1} step={1} defaultValue={s?.price ?? ""} className={input} />}
+              </Field>
+              <Field label="Usual price (₹, optional)" hint="Shown crossed out next to the price. Use only a price you really charged before.">
+                {(id) => <input id={id} name="mrp" type="number" inputMode="numeric" min={1} step={1} defaultValue={s?.mrp ?? ""} className={input} />}
               </Field>
               <Field label="Pieces in stock" hint="Empty means not counted.">
                 {(id) => <input id={id} key={s?.stock} name="stock" type="number" inputMode="numeric" min={0} step={1} defaultValue={s?.stock ?? ""} className={input} />}
@@ -123,7 +129,7 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
               <legend className="mb-1 text-sm text-navy-800">Collections</legend>
               <div className="flex flex-wrap gap-2">
                 {collections.map((c) => (
-                  <label key={c.slug} className="flex min-h-11 cursor-pointer items-center border border-sand-300 px-3 text-[0.95rem] has-checked:border-navy-800 has-checked:bg-navy-100 has-focus-visible:outline-2 has-focus-visible:outline-rose-600">
+                  <label key={c.slug} className="flex min-h-11 cursor-pointer items-center rounded-xl border border-sand-300 px-3 text-[0.95rem] has-checked:border-navy-800 has-checked:bg-navy-100 has-focus-visible:outline-2 has-focus-visible:outline-rose-600">
                     <input type="checkbox" name="collections" value={c.slug} defaultChecked={s?.collections.includes(c.slug)} className="sr-only" />
                     {c.name}
                   </label>
@@ -135,7 +141,7 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
               <div className="space-y-2">
                 {colours.map((c, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <input type="color" aria-label={`Swatch ${i + 1}`} value={c.hex} onChange={(e) => setColours((all) => all.map((x, n) => (n === i ? { ...x, hex: e.target.value } : x)))} className="size-11 shrink-0 border border-sand-300 bg-white p-1" />
+                    <input type="color" aria-label={`Swatch ${i + 1}`} value={c.hex} onChange={(e) => setColours((all) => all.map((x, n) => (n === i ? { ...x, hex: e.target.value } : x)))} className="size-11 shrink-0 rounded-xl border border-sand-300 bg-white p-1" />
                     <input aria-label={`Colour ${i + 1} name`} value={c.name} maxLength={40} placeholder="Colour name" onChange={(e) => setColours((all) => all.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} className={input} />
                     <button type="button" className={button.danger} onClick={() => setColours((all) => all.filter((_, n) => n !== i))}>
                       Remove
@@ -159,7 +165,7 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
           </div>
         </Panel>
         <Problem>{save.problem}</Problem>
-        <div className="sticky bottom-16 z-10 border border-sand-300 bg-white p-3 lg:bottom-3">
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 rounded-full border border-sand-300 bg-white p-1.5 shadow-lg shadow-navy-950/10 lg:bottom-4">
           <button className={`${button.primary} w-full`} disabled={save.busy}>
             {save.busy ? "Saving…" : saved ? "Saved" : s ? "Save changes" : "Save and add photos"}
           </button>
@@ -182,5 +188,47 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
         />
       )}
     </div>
+  );
+}
+
+/** Models from the site's own pictures, to drape a saree on. */
+const MODELS = ["/site/p-navy.webp", "/site/p-rani.webp", "/site/p-lilac.webp", "/site/p-peacock.webp"];
+
+function ModelPhoto({ saree, add }: { saree: Saree; add: (form: FormData) => Promise<unknown> }) {
+  const [open, setOpen] = useState(false);
+  const [made, setMade] = useState(0);
+  const [added, setAdded] = useState<string | null>(null);
+  const status = useTryOnStatus("admin/try-on", open, made);
+  const { busy, problem, run } = useAction();
+  return (
+    <Panel
+      title="Model photo"
+      action={
+        <button type="button" className={button.quiet} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Close" : "Make one"}
+        </button>
+      }
+    >
+      <p className="text-ink-soft">Shows this saree on a model, from its own photo. Check the colour and border against the real saree before you use it.</p>
+      {open && status && (
+        <div className="mt-4 max-w-md">
+          <TryOnForm status={status} path="admin/try-on" name={saree.name} sareePhotos={saree.photos} people={MODELS} personLabel="The model" agree="If I add someone's photo, they are 18 or older and said yes." onResult={() => setMade((n) => n + 1)}>
+            {(picture) => (
+              <>
+                <button
+                  type="button"
+                  className={`${button.primary} sm:col-span-2`}
+                  disabled={busy || added === picture.url}
+                  onClick={() => run(async () => (await add(await photoForm(new File([picture.blob], "model.jpg", { type: picture.blob.type }), `${saree.name}, worn`)), setAdded(picture.url)))}
+                >
+                  {added === picture.url ? "Added to this saree" : busy ? "Adding…" : "Add to this saree"}
+                </button>
+                <div className="empty:hidden sm:col-span-2"><Problem>{problem}</Problem></div>
+              </>
+            )}
+          </TryOnForm>
+        </div>
+      )}
+    </Panel>
   );
 }

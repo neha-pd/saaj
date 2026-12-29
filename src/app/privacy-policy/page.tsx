@@ -30,9 +30,21 @@ export default function PrivacyPage() {
             We use these to confirm, deliver and keep a record of your order. Only SAAJ&rsquo;s own staff can see them, and we share your name,
             address and phone number with the courier so your parcel can reach you. We don&rsquo;t sell your details.
           </p>
-          <p>Orders are stored with Cloudflare, the company that hosts this website. Staff may use Google&rsquo;s Gemini assistant to look up and update orders.</p>
-          <h2>Newsletter</h2>
-          <p>If you subscribe, we save your email address to tell you about new sarees and exhibitions. Write to us at any time and we&rsquo;ll remove it.</p>
+          <p>Orders are stored with Cloudflare, the company that hosts this website. Staff may use Google&rsquo;s Gemini assistant to look up and update orders and customer details.</p>
+          <h2>Your account</h2>
+          <p>
+            An account is optional. It keeps your name, mobile number, delivery address and past orders together, so you can see them and order faster.
+            Your PIN is stored scrambled, so nobody at SAAJ can read it. If you choose Continue with Google, Google gives us your name and email address, nothing else.
+          </p>
+          <h2>Offers and news</h2>
+          <p>
+            We send these by email or WhatsApp only if you said yes. You can stop them at any time in your account, with the link at the bottom of every email, or by telling us on WhatsApp.
+          </p>
+          <h2>Seeing a saree on yourself</h2>
+          <p>
+            If you use the preview on a saree&rsquo;s page, your photo is sent to Cloudflare&rsquo;s AI service to make the picture. We don&rsquo;t save your photo or the picture. Use only
+            your own photo, and only if you are 18 or older. If you choose to make the picture in your own Gemini app instead, Google&rsquo;s privacy policy applies.
+          </p>
           <h2>Seeing or removing your details</h2>
           <p>
             Email <a href={`mailto:${site.email}`} className="text-navy-800 underline underline-offset-4">{site.email}</a> to see, correct or delete what we hold about you.

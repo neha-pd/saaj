@@ -4,16 +4,27 @@ import Link from "next/link";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { collections, getProduct, relatedProducts } from "@/lib/products";
 import { site } from "@/lib/site";
-import { ChevronDownIcon, InstagramIcon } from "@/components/ui/Icons";
+import { CameraIcon, ChevronDownIcon, InstagramIcon, ShareIcon, TruckIcon } from "@/components/ui/Icons";
+import { SeeItOnYou } from "@/components/tryon/SeeItOnYou";
+import { whatsappLink } from "@/lib/format";
+import { SHOP_ON } from "@/lib/shop-api";
 import { Placeholder, SectionHeading } from "@/components/ui/SectionHeading";
-import { Availability, Price } from "./ProductBits";
+import { Availability, PriceLine, isSoldOut } from "./ProductBits";
 import { ProductCard } from "./ProductCard";
 import { ProductGallery } from "./ProductGallery";
 import { ProductPurchase } from "./ProductPurchase";
 
+/** The phone's own share sheet (WhatsApp, Messages…), or a WhatsApp message where there isn't one. */
+async function share(name: string) {
+  const url = window.location.href.split("?")[0];
+  const text = `What do you think of this saree? ${name}`;
+  if (navigator.share) await navigator.share({ title: name, text, url }).catch(() => {});
+  else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, "_blank", "noopener,noreferrer");
+}
+
 /** Everything on a saree's page. Shows the built copy first, then the live details. */
 export function ProductView({ slug }: { slug: string }) {
-  const { products, status } = useCatalogue();
+  const { products, status, offers } = useCatalogue();
   const product = getProduct(slug, products);
 
   if (!product) {
@@ -44,6 +55,8 @@ export function ProductView({ slug }: { slug: string }) {
     { label: "Length", value: product.length },
     { label: "Blouse piece", value: product.blousePiece },
   ];
+  // "fabric, weave and length": one line to ask, instead of a row of blanks.
+  const unknown = specs.filter((s) => !s.value).map((s) => s.label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1");
 
   const details = [
     {
@@ -68,7 +81,7 @@ export function ProductView({ slug }: { slug: string }) {
       <div className="container-saaj pb-14 md:pb-24 lg:grid lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:pt-8">
         <ProductGallery key={product.slug} images={product.images} name={product.name} />
 
-        <div className="pt-6 lg:sticky lg:top-24 lg:self-start lg:pt-2">
+        <div className="pt-6 lg:sticky lg:top-28 lg:self-start lg:pt-2">
           <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
             <Link href="/shop" className="hover:text-navy-800">
               Sarees
@@ -85,24 +98,63 @@ export function ProductView({ slug }: { slug: string }) {
           <h1 className="mt-2 text-[2rem] leading-[1.08] md:text-[2.75rem]">{product.name}</h1>
           {site.showPlaceholderNotes && product.nameIsPlaceholder && <Placeholder>Working title: replace with SAAJ&rsquo;s product name</Placeholder>}
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <p className="text-[1.6rem] leading-tight text-ink">
-              <Price product={product} />
+            <p className="text-[1.75rem] leading-tight text-ink">
+              <PriceLine product={product} large />
             </p>
             <Availability product={product} />
           </div>
+          {product.price != null && !isSoldOut(product) && offers.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {offers.map((o) => (
+                <li key={o.code} className="flex items-center gap-2 rounded-full border border-dashed border-rose-600 py-1.5 pr-1.5 pl-4">
+                  {o.title}
+                  <span className="rounded-full bg-rose-50 px-3 py-1 font-medium text-rose-700 select-all">{o.code}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <div className="mt-6">
             <ProductPurchase product={product} bar />
           </div>
 
+          {SHOP_ON && (
+            <div className="mt-4">
+              <SeeItOnYou product={product} />
+            </div>
+          )}
+
+          <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[0.95rem] leading-snug text-navy-800">
+            <li className="grid justify-items-center gap-1.5 rounded-2xl bg-ivory-100 px-2 py-4">
+              <TruckIcon size={26} /> Ships across India
+            </li>
+            <li>
+              <a href={whatsappLink(`Hello SAAJ! Can you show me the ${product.name} on a video call?`)} target="_blank" rel="noopener noreferrer" className="grid h-full justify-items-center gap-1.5 rounded-2xl bg-ivory-100 px-2 py-4 transition-colors hover:bg-rose-50">
+                <CameraIcon size={26} /> See it on a video call
+              </a>
+            </li>
+            <li>
+              <button type="button" onClick={() => void share(product.name)} className="grid h-full w-full justify-items-center gap-1.5 rounded-2xl bg-ivory-100 px-2 py-4 transition-colors hover:bg-rose-50">
+                <ShareIcon size={26} /> Ask your family
+              </button>
+            </li>
+          </ul>
+
           {product.description && <p className="mt-8 leading-[1.7] text-ink">{product.description}</p>}
           <dl className="mt-6 border-t border-sand-300">
-            {[...(product.colours.length ? [{ label: "Colour", value: product.colours.map((c) => c.name).join(", ") }] : []), ...specs].map((s) => (
+            {[...(product.colours.length ? [{ label: "Colour", value: product.colours.map((c) => c.name).join(", ") }] : []), ...specs.filter((s) => s.value)].map((s) => (
               <div key={s.label} className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-sand-300 py-3.5">
                 <dt className="text-ink-soft">{s.label}</dt>
-                <dd>{s.value ?? <span className="text-ink-soft">Ask us</span>}</dd>
+                <dd>{s.value}</dd>
               </div>
             ))}
+            {specs.some((s) => !s.value) && (
+              <div className="border-b border-sand-300 py-3.5">
+                <a href={whatsappLink(`Hello SAAJ! Can you tell me the ${unknown} of the ${product.name}?`)} target="_blank" rel="noopener noreferrer" className="link">
+                  Ask about {unknown}
+                </a>
+              </div>
+            )}
           </dl>
           {details.map((d) => (
             <details key={d.title} className="group border-b border-sand-300">

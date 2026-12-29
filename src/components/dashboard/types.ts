@@ -11,10 +11,11 @@ export type OrderFull = Omit<OrderRow, "summary" | "photo"> & {
   items: { id: number; slug: string; name: string; colour: string; photo: string; qty: number; price: number | null }[];
   payments: { id: number; amount: number; method: string; reference: string; receivedAt: string; recordedBy: string }[];
   events: { at: string; who: string; what: string }[];
+  offerCode: string; pastOrders: number;
 };
 export type Photo = { src: string; alt: string; width: number; height: number };
 export type Saree = {
-  slug: string; name: string; code: string | null; price: number | null; stock: number | null; description: string; fabric: string; weave: string; length: string;
+  slug: string; name: string; code: string | null; price: number | null; mrp: number | null; stock: number | null; description: string; fabric: string; weave: string; length: string;
   blousePiece: string; care: string; badge: string; instagramUrl: string; collections: string[]; colours: { name: string; hex: string }[]; photos: Photo[];
   rank: number; hidden: boolean; nameIsPlaceholder: boolean; added: string; updatedAt: string;
 };
@@ -24,3 +25,8 @@ export type Summary = {
 };
 export type Settings = { paymentNote: string; payDetails: string; ordersOpen: boolean; geminiUrl: string };
 export type Staff = { id: string; name: string; role: "owner" | "staff" };
+
+export type Group = "new" | "first" | "second" | "regular";
+export type Person = { id: string; phone: string; name: string; email: string; wantsOffers: boolean; note: string; joinedAt: string; hasAccount: boolean; orders: number; spent: number; lastOrder: string | null; group: Group };
+export type OfferRow = { code: string; title: string; percent: number | null; amount: number | null; minTotal: number; audience: "everyone" | "first" | "second" | "regular"; endsOn: string; active: boolean; over: boolean; used: number };
+export type MessageRow = { id: string; audience: "everyone" | Group; subject: string; createdBy: string; createdAt: string; sent: number; waiting: number; failed: number };

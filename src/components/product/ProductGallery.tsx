@@ -28,7 +28,7 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
         >
           {images.map((img, i) => (
             <li key={img.src} className="w-full shrink-0 snap-start">
-              <button type="button" onClick={() => setLarge(true)} aria-label={`Open photo ${i + 1} of ${images.length} full screen`} className="relative block aspect-[4/5] w-full cursor-zoom-in bg-ivory-200 lg:aspect-[3/4]">
+              <button type="button" onClick={() => setLarge(true)} aria-label={`Open photo ${i + 1} of ${images.length} full screen`} className="relative block aspect-[4/5] max-h-[52svh] w-full cursor-zoom-in bg-ivory-200 lg:aspect-[3/4] lg:max-h-none">
                 <Image src={img.src} alt={img.alt || name} fill priority={i === 0} sizes="(min-width: 1024px) 46vw, 100vw" className="object-cover object-top" />
               </button>
             </li>

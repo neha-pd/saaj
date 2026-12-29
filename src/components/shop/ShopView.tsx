@@ -234,7 +234,7 @@ export function ShopView() {
         </aside>
 
         <div>
-          <div className="sticky top-15 z-30 -mx-5 mb-4 bg-ivory-50 px-5 py-2.5 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mb-6 lg:p-0">
+          <div className="sticky top-[4.1rem] z-30 -mx-5 mb-4 bg-ivory-50 px-5 py-2.5 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mb-6 lg:p-0">
             <div className="flex items-center gap-2.5">
               <p className="hidden flex-1 text-ink-soft lg:block" aria-live="polite">
                 {resultLabel}

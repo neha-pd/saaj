@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { products as built, type Product } from "./products";
 import { SHOP_ON, api } from "./shop-api";
+import type { Offer } from "./account";
 import type { SiteContent } from "./site-content";
 
 type Catalogue = {
@@ -16,9 +17,10 @@ type Catalogue = {
   ordersOpen: boolean;
   /** What the team set in the dashboard. Missing until the live answer arrives. */
   site?: SiteContent;
+  offers: Offer[];
 };
 
-const initial: Catalogue = { products: built, status: SHOP_ON ? "loading" : "live", ordersOpen: true };
+const initial: Catalogue = { products: built, status: SHOP_ON ? "loading" : "live", ordersOpen: true, offers: [] };
 let current = initial;
 let started = false;
 const listeners = new Set<() => void>();
@@ -31,8 +33,8 @@ const publish = (next: Catalogue) => {
 export async function refreshCatalogue() {
   if (!SHOP_ON) return;
   try {
-    const data = await api<{ products: Product[]; ordersOpen: boolean; site?: SiteContent }>("catalogue");
-    publish({ products: data.products, ordersOpen: data.ordersOpen, site: data.site, status: "live" });
+    const data = await api<{ products: Product[]; ordersOpen: boolean; site?: SiteContent; offers?: Offer[] }>("catalogue");
+    publish({ products: data.products, ordersOpen: data.ordersOpen, site: data.site, offers: data.offers ?? [], status: "live" });
   } catch {
     if (current.status === "loading") publish({ ...current, status: "failed" });
   }
