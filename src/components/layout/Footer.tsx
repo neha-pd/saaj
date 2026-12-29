@@ -1,75 +1,72 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
-import { collections } from "@/lib/products";
-import { whatsappLink } from "@/lib/format";
 import { Logo } from "@/components/ui/Logo";
 import { InstagramIcon, WhatsAppIcon } from "@/components/ui/Icons";
+import { whatsappLink } from "@/lib/format";
+import { collections } from "@/lib/products";
+import { site } from "@/lib/site";
 
 const columns = [
+  { title: "Shop", links: [{ label: "All sarees", href: "/shop" }, ...collections.map((c) => ({ label: c.name, href: `/shop?collection=${c.slug}` }))] },
   {
-    title: "Shop",
+    title: "SAAJ",
     links: [
-      { label: "Shop All", href: "/shop" },
-      ...collections.slice(0, 4).map((c) => ({ label: c.name, href: `/shop?collection=${c.slug}` })),
-      { label: "Wishlist", href: "/wishlist" },
-    ],
-  },
-  {
-    title: "About SAAJ",
-    links: [
-      { label: "Our Story", href: "/our-story" },
-      { label: "Handloom & Craft", href: "/handloom-craft" },
+      { label: "Our story", href: "/our-story" },
+      { label: "About handloom", href: "/handloom-craft" },
       { label: "Contact", href: "/contact" },
-      { label: "FAQs", href: "/contact#faq" },
+      { label: "Questions", href: "/contact#faq" },
     ],
   },
   {
-    title: "Policies",
+    title: "Help",
     links: [
-      { label: "Shipping & Returns", href: "/shipping-returns" },
-      { label: "Privacy Policy", href: "/privacy-policy" },
-      { label: "Terms & Conditions", href: "/terms" },
+      { label: "Shipping and returns", href: "/shipping-returns" },
+      { label: "Privacy", href: "/privacy-policy" },
+      { label: "Terms", href: "/terms" },
     ],
   },
 ];
 
 export function Footer() {
+  const line = "flex min-h-10 items-center text-white/85 transition-colors hover:text-white";
   return (
-    <footer className="bg-navy-900 text-ivory-100">
-      <div className="container-saaj grid gap-12 py-16 md:py-20 lg:grid-cols-[1.3fr_2fr]">
-        <div className="max-w-sm">
+    <footer className="bg-navy-800 text-white">
+      <div className="container-saaj grid gap-12 py-14 lg:grid-cols-[1.2fr_2fr] lg:gap-20 lg:py-20">
+        <div>
           <Logo tone="light" />
-          <p className="mt-6 font-display text-2xl leading-snug text-ivory-50 italic">“{site.bioLine}”</p>
-          <div className="mt-7 flex gap-3">
-            <a
-              href={site.instagram.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="SAAJ on Instagram"
-              className="grid size-11 place-items-center rounded-full border border-ivory-50/25 transition hover:border-gold-400 hover:text-gold-400"
-            >
-              <InstagramIcon size={19} />
-            </a>
-            <a
-              href={whatsappLink("Hello SAAJ!")}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Chat with SAAJ on WhatsApp"
-              className="grid size-11 place-items-center rounded-full border border-ivory-50/25 transition hover:border-gold-400 hover:text-gold-400"
-            >
-              <WhatsAppIcon size={19} />
-            </a>
+          <p className="mt-5 max-w-xs leading-relaxed text-white/85">
+            {site.bioLine}. {site.address}.
+          </p>
+          <ul className="mt-4">
+            <li>
+              <a href={`tel:+${site.whatsappNumber}`} className={line}>
+                {site.phoneDisplay}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${site.email}`} className={`${line} break-all`}>
+                {site.email}
+              </a>
+            </li>
+          </ul>
+          <div className="mt-5 flex gap-3">
+            {[
+              { href: site.instagram.url, label: "SAAJ on Instagram", Icon: InstagramIcon },
+              { href: whatsappLink("Hello SAAJ!"), label: "Chat with SAAJ on WhatsApp", Icon: WhatsAppIcon },
+            ].map(({ href, label, Icon }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="grid size-12 place-items-center rounded-full border border-white/30 transition-colors hover:bg-white hover:text-navy-800">
+                <Icon size={21} />
+              </a>
+            ))}
           </div>
         </div>
-
-        <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="eyebrow mb-5 font-sans !text-gold-400">{col.title}</h2>
-              <ul className="space-y-3 text-sm">
+              <h2 className="mb-2 !font-sans text-base !font-medium !tracking-normal !text-white">{col.title}</h2>
+              <ul>
                 {col.links.map((l) => (
-                  <li key={l.href + l.label}>
-                    <Link href={l.href} className="text-ivory-100/80 transition hover:text-ivory-50">
+                  <li key={l.label}>
+                    <Link href={l.href} className={line}>
                       {l.label}
                     </Link>
                   </li>
@@ -77,32 +74,11 @@ export function Footer() {
               </ul>
             </nav>
           ))}
-          <div>
-            <h2 className="eyebrow mb-5 font-sans !text-gold-400">Contact</h2>
-            <ul className="space-y-3 text-sm text-ivory-100/80">
-              <li>
-                <a href={`tel:+${site.whatsappNumber}`} className="hover:text-ivory-50">
-                  {site.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${site.email}`} className="break-all hover:text-ivory-50">
-                  {site.email}
-                </a>
-                {site.emailIsPlaceholder && <span className="block text-[0.7rem] text-gold-400/80">(placeholder)</span>}
-              </li>
-              <li>{site.address}</li>
-              <li>{site.policies.shipping}</li>
-            </ul>
-          </div>
         </div>
       </div>
-      <div className="border-t border-ivory-50/10">
-        <div className="container-saaj flex flex-col gap-2 py-6 text-[0.72rem] tracking-wide text-ivory-100/60 sm:flex-row sm:justify-between">
-          <p>© 2026 {site.fullName}. All rights reserved.</p>
-          <p>Handloom · Made with love in India</p>
-        </div>
-      </div>
+      <p className="container-saaj border-t border-white/15 py-6 text-sm text-white/75">
+        © 2026 {site.fullName}. {site.policies.shipping}.
+      </p>
     </footer>
   );
 }

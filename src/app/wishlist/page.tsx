@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function WishlistPage() {
   return (
     <>
-      <PageHeader eyebrow="Saved for later" title="Your Wishlist" crumbs={[{ label: "Wishlist" }]} compact />
+      <PageHeader title={<>Saved <em className="text-rose-600">for later</em></>} />
       <WishlistView />
     </>
   );

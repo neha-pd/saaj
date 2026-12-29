@@ -1,13 +1,11 @@
 @import "tailwindcss";
 
 /*
- * SAAJ palette — sampled from the official logo:
- *   navy roundel  → navy-800 (primary brand colour)
- *   line-art gold → gold-500 (accents, rules, icons on navy)
- *   saree magenta → rose-600 (highlights, sale/badge, focus)
- *   wordmark      → ivory
- * Gold is decorative only on light backgrounds (fails AA as text);
- * use gold-700 when gold-toned text must sit on ivory.
+ * SAAJ palette, sampled from the official logo:
+ *   navy roundel  → navy-800 (ink, footer, the hero's wall)
+ *   saree magenta → rose-600 (the one accent: main buttons, active states, focus)
+ *   line-art gold → gold-* (only on navy, sparingly)
+ * Grounds are near-white with one blush band, so the sarees bring the colour.
  */
 @theme {
   --color-navy-950: #0e1630;
@@ -24,18 +22,19 @@
   --color-rose-500: #c2346f;
   --color-rose-600: #a8265d;
   --color-rose-700: #8a1d4b;
-  --color-rose-50: #f8ebf0;
+  --color-rose-200: #f7c9da;
+  --color-rose-50: #fdf0f5;
 
-  --color-ivory-50: #fcf9f3;
-  --color-ivory-100: #f7f1e6;
-  --color-ivory-200: #eee4d2;
-  --color-sand-300: #dccfb7;
+  --color-ivory-50: #fffefd;
+  --color-ivory-100: #fbf6f7;
+  --color-ivory-200: #f1ebed;
+  --color-sand-300: #e3dbdf;
 
   --color-ink: #1a2238;
   --color-ink-soft: #4a5068;
 
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-sans: var(--font-jost), "Jost", system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
 
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -44,8 +43,7 @@
   --animate-slide-in-right: slide-in-right 0.45s var(--ease-silk) both;
   --animate-slide-in-left: slide-in-left 0.45s var(--ease-silk) both;
   --animate-kenburns: kenburns 9s ease-in-out infinite alternate;
-  --animate-marquee: marquee 38s linear infinite;
-  --animate-float: float 6s ease-in-out infinite;
+  --animate-fill: fill linear both;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(18px); }
@@ -59,13 +57,9 @@
     from { transform: scale(1) translate(0, 0); }
     to { transform: scale(1.14) translate(-2%, -3%); }
   }
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+  @keyframes fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
   }
   @keyframes slide-in-left {
     from { transform: translateX(-100%); }
@@ -88,8 +82,9 @@
   }
   h1, h2, h3, h4 {
     @apply font-display text-navy-800;
-    font-weight: 500;
-    letter-spacing: -0.005em;
+    font-weight: 400;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
   }
   ::selection {
     @apply bg-rose-600 text-ivory-50;
@@ -109,58 +104,61 @@
 }
 
 @utility container-saaj {
-  @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12;
+  @apply mx-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-10;
 }
+/* Small label. Sentence case, never tracked capitals. */
 @utility eyebrow {
-  @apply font-sans text-[0.7rem] font-medium tracking-[0.32em] uppercase;
+  @apply font-sans text-sm font-medium tracking-normal;
+}
+/* Section heading: one plain part, one italic word in the accent (see SectionHeading). */
+@utility h-section {
+  @apply font-display text-[1.95rem] leading-[1.1] text-navy-800 md:text-[2.75rem];
 }
 @utility btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 px-7 text-[0.78rem] font-medium tracking-[0.2em] uppercase transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
 }
 @utility btn-primary {
-  @apply btn bg-navy-800 text-ivory-50 hover:bg-navy-950;
-}
-@utility btn-gold {
-  @apply btn bg-gold-500 text-navy-950 hover:bg-gold-400;
+  @apply btn bg-rose-600 text-white hover:bg-rose-700;
 }
 @utility btn-outline {
-  @apply btn border border-navy-800 text-navy-800 hover:bg-navy-800 hover:text-ivory-50;
+  @apply btn border border-navy-800/25 bg-white text-navy-800 hover:border-navy-800;
+}
+@utility btn-white {
+  @apply btn bg-white text-navy-800 hover:bg-rose-50;
 }
 @utility btn-outline-light {
-  @apply btn border border-ivory-50/70 text-ivory-50 hover:bg-ivory-50 hover:text-navy-900;
+  @apply btn border border-white/45 text-white hover:border-white hover:bg-white/10;
 }
 @utility btn-whatsapp {
   @apply btn bg-[#1f7a4d] text-white hover:bg-[#17603c];
+}
+@utility link {
+  @apply font-medium text-navy-800 underline decoration-navy-800/30 decoration-1 underline-offset-[5px] transition-colors hover:text-rose-600 hover:decoration-rose-600;
+}
+/* White label that sits on a photograph. */
+@utility pill {
+  @apply flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-center text-[0.95rem] font-medium text-navy-800;
+}
+/* Sideways row that swipes on phones, edge to edge. */
+@utility rail {
+  @apply -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8;
+  &::-webkit-scrollbar { display: none; }
 }
 @utility link-underline {
   @apply relative after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-[var(--ease-silk)] hover:after:scale-x-100;
 }
 @utility field {
-  @apply w-full border border-sand-300 bg-ivory-50 px-4 py-3 text-sm text-ink placeholder:text-ink-soft/70 focus:border-navy-800 focus:outline-none;
+  @apply w-full rounded-xl border border-navy-800/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink-soft/70 focus:border-navy-800 focus:outline-none;
 }
 @utility placeholder-note {
   @apply inline-block border border-dashed border-rose-600/50 bg-rose-50 px-2 py-0.5 text-[0.7rem] tracking-wide text-rose-700;
 }
 .prose-saaj p {
-  @apply mb-5 leading-[1.85] text-ink-soft;
+  @apply mb-4 leading-[1.7] text-ink-soft;
 }
 .prose-saaj h2 {
-  @apply mt-12 mb-4 text-3xl;
+  @apply mt-10 mb-3 text-2xl md:text-[1.75rem];
 }
 .prose-saaj ul {
-  @apply mb-5 list-disc space-y-2 pl-5 text-ink-soft;
-}
-
-/* Reveal-on-scroll (see components/ui/Reveal.tsx) */
-.reveal {
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 1s var(--ease-silk), transform 1s var(--ease-silk);
-}
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
+  @apply mb-4 list-disc space-y-2 pl-5 leading-[1.7] text-ink-soft;
 }

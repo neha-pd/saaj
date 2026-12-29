@@ -40,7 +40,7 @@ export function ContactForm() {
         <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />
       </div>
       <div>
-        <label htmlFor="topic" className="eyebrow mb-2 block text-navy-800">
+        <label htmlFor="topic" className="mb-1.5 block text-base text-navy-800">
           I&rsquo;d like to ask about
         </label>
         <select id="topic" name="topic" className="field">
@@ -52,7 +52,7 @@ export function ContactForm() {
         </select>
       </div>
       <div>
-        <label htmlFor="message" className="eyebrow mb-2 block text-navy-800">
+        <label htmlFor="message" className="mb-1.5 block text-base text-navy-800">
           Message <span className="text-rose-700">*</span>
         </label>
         <textarea
@@ -64,15 +64,15 @@ export function ContactForm() {
           aria-describedby={errors.message ? "message-error" : undefined}
         />
         {errors.message && (
-          <p id="message-error" className="mt-2 text-sm text-rose-700" role="alert">
+          <p id="message-error" className="mt-1.5 text-[0.95rem] text-rose-700" role="alert">
             {errors.message}
           </p>
         )}
       </div>
-      <button type="submit" className="btn-whatsapp w-full sm:w-auto">
-        <WhatsAppIcon size={18} /> Send via WhatsApp
+      <button type="submit" className="btn-primary w-full sm:w-auto">
+        <WhatsAppIcon size={20} /> Send on WhatsApp
       </button>
-      <p className="text-xs text-ink-soft">Your message opens in WhatsApp, ready to send to us.</p>
+      <p className="text-ink-soft">Your message opens in WhatsApp, ready to send to us.</p>
     </form>
   );
 }
@@ -94,7 +94,7 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="eyebrow mb-2 block text-navy-800">
+      <label htmlFor={name} className="mb-1.5 block text-base text-navy-800">
         {label} {required && <span className="text-rose-700">*</span>}
       </label>
       <input
@@ -107,7 +107,7 @@ function Field({
         aria-describedby={error ? `${name}-error` : undefined}
       />
       {error && (
-        <p id={`${name}-error`} className="mt-2 text-sm text-rose-700" role="alert">
+        <p id={`${name}-error`} className="mt-1.5 text-[0.95rem] text-rose-700" role="alert">
           {error}
         </p>
       )}

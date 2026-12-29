@@ -1,0 +1,196 @@
+/**
+ * Brings SAAJ's own Instagram reels to the website by themselves.
+ *
+ * The owner pastes an access key once (dashboard → Settings). Every hour we read the
+ * account's latest posts and keep the videos. A reel shows on the site when its caption
+ * has one of the chosen hashtags, for example #review or #exhibition.
+ *
+ * Instagram leaves out the video file when a reel uses a song from its music library.
+ * Such a reel shows its cover, unless staff upload the video themselves (played silently).
+ */
+import { z } from "zod";
+import { parse, type Actor } from "./shop";
+import { ShopError, now, randomId } from "./util";
+
+const KEEP = 60; // newest reels to keep
+const MAX_VIDEO = 24_000_000; // one KV value can hold 25 MB
+
+type Media = { id: string; caption?: string; media_type?: string; media_url?: string; thumbnail_url?: string; permalink?: string; timestamp?: string };
+
+class InstagramError extends Error {
+  constructor(
+    message: string,
+    public expired: boolean,
+  ) {
+    super(message);
+  }
+}
+
+const setting = async (env: Env, key: string) => (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? "";
+const save = (env: Env, key: string, value: string) => env.DB.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2").bind(key, value);
+
+async function ask<T>(url: string): Promise<T> {
+  const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+  const data = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: number } }) | null;
+  // 190 is Instagram's code for a key that has expired or been withdrawn.
+  if (!res.ok || !data || data.error) throw new InstagramError(data?.error?.message ?? `Instagram answered ${res.status}`, data?.error?.code === 190);
+  return data;
+}
+
+const at = (env: Env, path: string, params: Record<string, string>) => `${env.INSTAGRAM_API}${path}?${new URLSearchParams(params)}`;
+
+/** "#Review 😊 #SAAJ" → ["review", "saaj"] */
+export const hashtags = (caption: string) => [...new Set([...caption.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].toLowerCase()))];
+
+const codeOf = (permalink = "") => /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/([\w-]+)/.exec(permalink)?.[1] ?? "";
+const https = (url = "") => (url.startsWith("https://") ? url : "");
+
+export async function connectInstagram(env: Env, input: unknown) {
+  const { token } = parse(z.object({ token: z.string().trim().min(20, "Paste the whole access key.").max(1000) }), input);
+  let me: { username?: string };
+  try {
+    me = await ask(at(env, "/me", { fields: "user_id,username", access_token: token }));
+  } catch (e) {
+    console.error(JSON.stringify({ at: "instagram connect", error: String(e) }));
+    throw new ShopError(400, "Instagram didn't accept that key. Make a new one and paste it again.", "bad_token");
+  }
+  await env.DB.batch([save(env, "ig_token", token), save(env, "ig_token_at", now()), save(env, "ig_username", me.username ?? ""), save(env, "ig_error", "")]);
+  await syncReels(env);
+  return instagramStatus(env);
+}
+
+export async function disconnectInstagram(env: Env) {
+  await env.DB.batch([env.DB.prepare("DELETE FROM settings WHERE key IN ('ig_token','ig_token_at','ig_username','ig_error','ig_synced_at')"), env.DB.prepare("DELETE FROM reels")]);
+}
+
+/** Runs every hour, and when staff press "Check now". */
+export async function syncReels(env: Env) {
+  let token = await setting(env, "ig_token");
+  if (!token) return;
+  try {
+    // A key lasts 60 days. Renewing it every week keeps it alive for good.
+    if (Date.now() - Date.parse(await setting(env, "ig_token_at")) > 7 * 86_400_000) {
+      const fresh = await ask<{ access_token: string }>(at(env, "/refresh_access_token", { grant_type: "ig_refresh_token", access_token: token }));
+      token = fresh.access_token;
+      await env.DB.batch([save(env, "ig_token", token), save(env, "ig_token_at", now())]);
+    }
+
+    const fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
+    const found: Media[] = [];
+    let page: { data: Media[]; paging?: { next?: string } } | null = await ask(at(env, "/me/media", { fields, limit: "50", access_token: token }));
+    for (let n = 0; page && n < 4; n++) {
+      found.push(...page.data);
+      const next: string | undefined = page.paging?.next;
+      // Only follow links that stay on Instagram's own address: they carry the key.
+      page = next && new URL(next).origin === new URL(env.INSTAGRAM_API).origin && found.filter((m) => m.media_type === "VIDEO").length < KEEP ? await ask(next) : null;
+    }
+
+    const stamp = now();
+    const reels = found.filter((m) => m.media_type === "VIDEO" && codeOf(m.permalink)).slice(0, KEEP);
+    const statements = reels.map((m) =>
+      env.DB.prepare(
+        `INSERT INTO reels (id, code, caption, tags, cover_url, video_url, posted_at, synced_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT (id) DO UPDATE SET code = ?2, caption = ?3, tags = ?4, cover_url = ?5, video_url = ?6, posted_at = ?7, synced_at = ?8`,
+      ).bind(m.id, codeOf(m.permalink), m.caption ?? "", JSON.stringify(hashtags(m.caption ?? "")), https(m.thumbnail_url), https(m.media_url), new Date(m.timestamp ?? stamp).toISOString(), stamp),
+    );
+    // Anything not seen this time was deleted on Instagram (or is too old), so it leaves the site too.
+    statements.push(env.DB.prepare("DELETE FROM reels WHERE synced_at <> ?").bind(stamp), save(env, "ig_synced_at", stamp), save(env, "ig_error", ""));
+    await env.DB.batch(statements);
+  } catch (e) {
+    const expired = e instanceof InstagramError && e.expired;
+    console.error(JSON.stringify({ at: "instagram sync", error: String(e) }));
+    // The reels already on the site stay. The dashboard says what is wrong.
+    await save(env, "ig_error", expired ? "The connection has ended. Connect Instagram again." : "Instagram didn't answer the last check. It will be tried again within the hour.").run();
+  }
+}
+
+type Row = { id: string; code: string; caption: string; tags: string; cover_url: string; video_url: string; upload: string; hidden: number; posted_at: string };
+type Group = { tag: string; label: string };
+
+const reelTags = async (env: Env) => JSON.parse((await setting(env, "reel_tags")) || "[]") as Group[];
+/** #review and #reviews count as the same tag. */
+const same = (a: string, b: string) => a.replace(/s$/, "") === b.replace(/s$/, "");
+
+/** First line of the caption without its hashtags, as a short title. */
+function titleOf(caption: string, fallback: string) {
+  const line = caption.split("\n").map((l) => l.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim()).find((l) => /[\p{L}\p{N}]/u.test(l)) ?? "";
+  if (line.length <= 70) return line || fallback;
+  return `${line.slice(0, 68).replace(/\s+\S*$/, "")}…`;
+}
+
+const view = (r: Row, groups: Group[]) => {
+  const tags = JSON.parse(r.tags) as string[];
+  const mine = groups.filter((g) => tags.some((t) => same(t, g.tag)));
+  return {
+    id: r.id,
+    code: r.code,
+    title: titleOf(r.caption, mine[0]?.label ?? "SAAJ on Instagram"),
+    tags: mine.map((g) => g.tag),
+    poster: `/api/reels/${r.id}/cover`,
+    ...((r.upload || r.video_url) && { video: r.upload ? `/photos/${r.upload}` : `/api/reels/${r.id}/video` }),
+    ...(r.upload && { silent: true }),
+    postedAt: r.posted_at,
+    hidden: r.hidden === 1,
+  };
+};
+
+/** For the website: newest first, only reels that carry a chosen hashtag. */
+export async function publicReels(env: Env) {
+  const [groups, { results }] = await Promise.all([reelTags(env), env.DB.prepare("SELECT * FROM reels WHERE hidden = 0 ORDER BY posted_at DESC").all<Row>()]);
+  const reels = results.map((r) => view(r, groups)).filter((r) => r.tags.length).slice(0, 24).map(({ hidden: _hidden, id: _id, ...r }) => r);
+  return { reels, groups: groups.filter((g) => reels.some((r) => r.tags.includes(g.tag))) };
+}
+
+/** Sends the browser to Instagram's current file. */
+export async function reelFile(env: Env, id: string, kind: "cover" | "video") {
+  const row = await env.DB.prepare("SELECT cover_url, video_url FROM reels WHERE id = ?").bind(id).first<{ cover_url: string; video_url: string }>();
+  const url = kind === "cover" ? row?.cover_url : row?.video_url;
+  if (!url) throw new ShopError(404, "Not found.", "not_found");
+  return new Response(null, { status: 302, headers: { location: url, "cache-control": "public, max-age=1800" } });
+}
+
+export async function instagramStatus(env: Env) {
+  const [token, username, error, syncedAt, groups, { results }] = await Promise.all([
+    setting(env, "ig_token"), setting(env, "ig_username"), setting(env, "ig_error"), setting(env, "ig_synced_at"), reelTags(env),
+    env.DB.prepare("SELECT * FROM reels ORDER BY posted_at DESC").all<Row>(),
+  ]);
+  return { connected: Boolean(token), username, error, syncedAt, groups, reels: results.map((r) => ({ ...view(r, groups), plays: Boolean(r.upload || r.video_url), uploaded: Boolean(r.upload) })) };
+}
+
+export async function saveReelTags(env: Env, input: unknown) {
+  const { groups } = parse(
+    z.object({
+      groups: z.array(z.object({
+        tag: z.string().transform((t) => t.replace(/[#\s]/g, "").toLowerCase()).pipe(z.string().regex(/^[\p{L}\p{N}_]{1,40}$/u, "A hashtag can only have letters and numbers.")),
+        label: z.string().trim().min(1, "Give every hashtag a name.").max(30),
+      })).max(8),
+    }),
+    input,
+  );
+  await save(env, "reel_tags", JSON.stringify(groups.filter((g, i) => groups.findIndex((x) => same(x.tag, g.tag)) === i))).run();
+  return instagramStatus(env);
+}
+
+export async function updateReel(env: Env, id: string, input: unknown) {
+  const { hidden } = parse(z.object({ hidden: z.boolean() }), input);
+  const done = await env.DB.prepare("UPDATE reels SET hidden = ? WHERE id = ?").bind(Number(hidden), id).run();
+  if (!done.meta.changes) throw new ShopError(404, "That reel isn't here any more.", "not_found");
+  return instagramStatus(env);
+}
+
+/** Staff add the video of a reel Instagram keeps back. The site plays it without sound. */
+export async function uploadReelVideo(env: Env, id: string, form: FormData, _actor: Actor) {
+  const row = await env.DB.prepare("SELECT upload FROM reels WHERE id = ?").bind(id).first<{ upload: string }>();
+  if (!row) throw new ShopError(404, "That reel isn't here any more.", "not_found");
+  const file = form.get("video") as unknown as File | string | null;
+  if (!(file instanceof File)) throw new ShopError(400, "No video was sent.");
+  if (file.size > MAX_VIDEO) throw new ShopError(413, "That video is over 24 MB. Make it shorter or smaller.");
+  const bytes = await file.arrayBuffer();
+  // MP4 and MOV files both have "ftyp" from the fifth byte.
+  if (new TextDecoder().decode(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength))).slice(4, 8) !== "ftyp") throw new ShopError(400, "Use an MP4 or MOV video.");
+  const key = randomId(12);
+  await env.PHOTOS.put(key, bytes, { metadata: { type: "video/mp4" } });
+  await env.DB.prepare("UPDATE reels SET upload = ? WHERE id = ?").bind(key, id).run();
+  if (row.upload) await env.PHOTOS.delete(row.upload);
+  return instagramStatus(env);
+}

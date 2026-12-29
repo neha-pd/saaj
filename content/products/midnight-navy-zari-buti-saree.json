@@ -7,7 +7,11 @@
   "price": null,
   "images": [
     {
-      "src": "/ig/navy-zari-buti.jpg",
+      "src": "/site/p-navy.webp",
+      "alt": "Navy saree with small gold butis and a gold zari border, worn beside an arched window"
+    },
+    {
+      "src": "/ig/navy-zari-buti-clean.jpg",
       "alt": "Navy saree with small gold floral butis, a broad zari-toned border and tasselled ends"
     }
   ],

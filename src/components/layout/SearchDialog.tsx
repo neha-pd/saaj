@@ -43,10 +43,10 @@ export function SearchDialog() {
     <Overlay open={searchOpen} onClose={close} label="Search" variant="top">
       <div className="container-saaj py-8 md:py-12">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="pr-12">
-          <label htmlFor="site-search" className="eyebrow text-rose-600">
-            Search the collection
+          <label htmlFor="site-search" className="sr-only">
+            Search sarees
           </label>
-          <div className="mt-3 flex items-center gap-3 border-b border-navy-800 pb-3">
+          <div className="flex items-center gap-3 border-b-2 border-navy-800 pb-3">
             <SearchIcon size={24} className="text-navy-800" />
             <input
               id="site-search"
@@ -54,7 +54,7 @@ export function SearchDialog() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try “navy”, “festive”, “embroidered”…"
+              placeholder="Navy, festive, buti"
               className="w-full bg-transparent font-display text-2xl text-navy-800 placeholder:text-ink-soft/50 focus:outline-none md:text-4xl"
               autoComplete="off"
             />
@@ -64,7 +64,7 @@ export function SearchDialog() {
         <div className="mt-8 max-h-[55vh] overflow-y-auto" aria-live="polite">
           {query && results.length === 0 && (
             <p className="text-ink-soft">
-              Nothing matches “{query}” yet. Ask us on WhatsApp — new pieces arrive often.
+              Nothing matches “{query}” yet. Ask us on WhatsApp, new sarees come often.
             </p>
           )}
           {results.length > 0 && (
@@ -72,11 +72,11 @@ export function SearchDialog() {
               {results.map((p) => (
                 <li key={p.slug}>
                   <ProductLink slug={p.slug} onClick={close} className="group block">
-                    <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
-                      <Image src={p.images[0].src} alt={p.images[0].alt} fill sizes="200px" className="object-cover transition duration-700 group-hover:scale-105" />
+                    <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-ivory-200">
+                      <Image src={p.images[0].src} alt={p.images[0].alt} fill sizes="200px" className="object-cover object-top" />
                     </div>
-                    <p className="mt-2 font-display text-lg leading-snug text-navy-800">{p.name}</p>
-                    <p className="text-xs text-ink-soft">
+                    <p className="mt-2 font-medium leading-snug text-navy-800">{p.name}</p>
+                    <p className="text-ink-soft">
                       <Price product={p} />
                     </p>
                   </ProductLink>
@@ -86,14 +86,14 @@ export function SearchDialog() {
           )}
           {!query && (
             <div>
-              <p className="eyebrow mb-4 text-ink-soft">Browse collections</p>
+              <p className="mb-3 text-ink-soft">Collections</p>
               <ul className="flex flex-wrap gap-2">
                 {collections.map((c) => (
                   <li key={c.slug}>
                     <Link
                       href={`/shop?collection=${c.slug}`}
                       onClick={close}
-                      className="inline-block border border-sand-300 px-4 py-2 text-sm text-navy-800 transition hover:border-navy-800"
+                      className="flex min-h-11 items-center rounded-full border border-navy-800/20 px-4 text-navy-800 transition-colors hover:border-navy-800"
                     >
                       {c.name}
                     </Link>

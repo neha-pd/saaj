@@ -28,16 +28,16 @@ export function AnnouncementBar() {
   if (!current) return null;
 
   return (
-    <div className="bg-navy-900 text-ivory-100">
-      <div className="container-saaj flex min-h-9 items-center justify-center py-2 text-center text-[0.68rem] tracking-[0.2em] uppercase">
+    <div className="bg-navy-800 text-white">
+      <div className="container-saaj flex min-h-9 items-center justify-center py-1.5 text-center text-sm">
         <p key={current.text} className="animate-fade-in" aria-live="polite">
           {current.href ? (
             current.href.startsWith("http") ? (
-              <a href={current.href} target="_blank" rel="noopener noreferrer" className="hover:text-gold-400">
+              <a href={current.href} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
                 {current.text}
               </a>
             ) : (
-              <Link href={current.href} className="hover:text-gold-400">
+              <Link href={current.href} className="underline-offset-4 hover:underline">
                 {current.text}
               </Link>
             )

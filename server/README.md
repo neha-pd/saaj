@@ -10,7 +10,8 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/auth.ts` | Staff passcodes and sign-in |
 | `src/mcp.ts` | The tools Gemini gets |
 | `src/pages.ts` | Live product pages, sitemap, the "Let Gemini run the shop?" page |
-| `src/photos.ts` | Photo storage |
+| `src/photos.ts` | Photo and video storage |
+| `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag |
 | `migrations/` | The database's structure |
 
 ## Try it on your computer
@@ -21,7 +22,7 @@ npm run db:local && npm run seed:local        # a local database with the four s
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 echo 'SETUP_CODE=local-setup-code' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 20 checks, with their own throwaway database
+npm test                                      # 21 checks, with their own throwaway database
 ```
 
 ## Put it live (first time)
@@ -54,6 +55,16 @@ npm test && (cd .. && NEXT_PUBLIC_SITE_URL=<address> npm run build:live) && npm 
 ```
 
 Run `npm run db:live` first if `migrations/` has a new file. Never edit a migration that is already live: add a new one.
+
+## Instagram reels
+
+The owner connects Instagram once, in the dashboard under Settings (the steps are written there). The account must be a
+business or creator account.
+
+- A reel shows on the site when its caption has one of the hashtags chosen in Settings, such as #review or #exhibition.
+- Reels with their own sound play on the site. Instagram keeps back videos that use its songs: those show their cover and open
+  on Instagram. Staff can upload such a video in Settings, and it plays without sound.
+- The access key renews itself every week. If the owner changes the Instagram password, connect again.
 
 ## Good to know
 

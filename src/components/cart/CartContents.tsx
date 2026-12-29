@@ -19,9 +19,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
         <p className="font-display text-2xl text-navy-800">Your bag is empty</p>
-        <p className="max-w-xs text-sm text-ink-soft">Every saree here is chosen with love — find the one that feels like you.</p>
         <Link href="/shop" className="btn-primary" onClick={onNavigate}>
-          Explore the collection
+          See all sarees
         </Link>
       </div>
     );
@@ -39,32 +38,32 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
             <ProductLink
               slug={product.slug}
               onClick={onNavigate}
-              className="relative h-28 w-21 shrink-0 overflow-hidden bg-ivory-200"
+              className="relative h-30 w-20 shrink-0 overflow-hidden rounded-xl bg-ivory-200"
             >
-              <Image src={product.images[0].src} alt={product.images[0].alt} fill sizes="84px" className="object-cover" />
+              <Image src={product.images[0].src} alt={product.images[0].alt} fill sizes="84px" className="object-cover object-top" />
             </ProductLink>
             <div className="flex flex-1 flex-col">
               <ProductLink
                 slug={product.slug}
                 onClick={onNavigate}
-                className="font-display text-lg leading-snug text-navy-800 hover:text-rose-600"
+                className="font-medium leading-snug text-navy-800 hover:text-rose-600"
               >
                 {product.name}
               </ProductLink>
-              {item.colour && <p className="text-xs text-ink-soft">{item.colour}</p>}
-              <p className={`mt-1 text-sm ${product.price == null ? "text-rose-700 italic" : ""}`}>
+              {item.colour && <p className="text-sm text-ink-soft">{item.colour}</p>}
+              <p className="mt-0.5 text-ink">
                 {formatPrice(product.price)}
               </p>
               {product.left != null && item.qty > product.left && (
-                <p className="mt-1 text-xs text-rose-700" role="status">
+                <p className="mt-1 text-sm text-rose-700" role="status">
                   {product.left === 0 ? "Sold out. Please remove it to order the rest." : `Only ${product.left} left. Please lower the quantity.`}
                 </p>
               )}
               <div className="mt-auto flex items-center justify-between pt-3">
-                <div className="flex items-center border border-sand-300">
+                <div className="flex items-center rounded-full border border-navy-800/25">
                   <button
                     type="button"
-                    className="grid size-9 place-items-center hover:bg-ivory-200"
+                    className="grid size-11 place-items-center rounded-full hover:bg-rose-50 disabled:opacity-40"
                     onClick={() => updateQty(item.slug, item.colour, item.qty - 1)}
                     aria-label={`Decrease quantity of ${product.name}`}
                   >
@@ -75,7 +74,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
                   </span>
                   <button
                     type="button"
-                    className="grid size-9 place-items-center hover:bg-ivory-200 disabled:opacity-40"
+                    className="grid size-11 place-items-center rounded-full hover:bg-rose-50 disabled:opacity-40"
                     onClick={() => updateQty(item.slug, item.colour, item.qty + 1)}
                     disabled={item.qty >= Math.min(10, product.left ?? 10)}
                     aria-label={`Increase quantity of ${product.name}`}
@@ -86,7 +85,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
                 <button
                   type="button"
                   onClick={() => removeFromCart(item.slug, item.colour)}
-                  className="text-xs tracking-wide text-ink-soft underline-offset-4 hover:text-rose-600 hover:underline"
+                  className="link min-h-11 text-[0.95rem]"
                 >
                   Remove
                 </button>
@@ -98,14 +97,12 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="space-y-4 border-t border-sand-300 pt-5">
         <div className="flex items-baseline justify-between">
-          <span className="eyebrow text-ink-soft">Subtotal</span>
-          <span className="font-display text-2xl text-navy-800">
+          <span className="text-lg text-navy-800">Sarees total</span>
+          <span className="text-xl font-medium text-navy-800">
             {priced ? formatPrice(subtotal) : "Confirmed with you"}
           </span>
         </div>
-        <p className="text-xs leading-relaxed text-ink-soft">
-          Shipping across India · Prepaid orders only (no COD) · All sales final (no returns).
-        </p>
+        <p className="leading-relaxed text-ink-soft">Shipping is confirmed after you order. Prepaid only, and all sales are final.</p>
         {SHOP_ON ? (
           <Link href="/checkout" onClick={onNavigate} className="btn-primary w-full">
             Continue to order

@@ -1,6 +1,7 @@
 /** The JSON API behind the website (/api/…) and the dashboard (/api/admin/…). */
 import { z } from "zod";
 import * as auth from "./auth";
+import * as instagram from "./instagram";
 import { savePhoto } from "./photos";
 import * as shop from "./shop";
 import { ShopError, json } from "./util";
@@ -32,6 +33,9 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
 
   /* ---- website ---- */
   if (route === "GET catalogue") return json(await shop.publicCatalogue(env));
+  if (route === "GET reels") return json(await instagram.publicReels(env), 200, { "cache-control": "public, max-age=300" });
+  const reel = method === "GET" && /^reels\/(\d+)\/(cover|video)$/.exec(path);
+  if (reel) return instagram.reelFile(env, reel[1], reel[2] as "cover" | "video");
   if (route === "POST orders") {
     const { success } = await env.ORDER_LIMIT.limit({ key: `order:${request.headers.get("cf-connecting-ip") ?? "local"}` });
     if (!success) throw new ShopError(429, "Too many orders from this connection. Wait a minute, or message us on WhatsApp.", "slow_down");
@@ -137,6 +141,24 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
     case "PATCH settings":
       auth.requireOwner(me);
       return json(await shop.saveSettings(env, await body(request)));
+    case "GET instagram":
+      return json(await instagram.instagramStatus(env));
+    case "PUT instagram":
+      auth.requireOwner(me);
+      return json(await instagram.connectInstagram(env, await body(request)));
+    case "DELETE instagram":
+      auth.requireOwner(me);
+      await instagram.disconnectInstagram(env);
+      return json(await instagram.instagramStatus(env));
+    case "PATCH instagram":
+      return json(await instagram.saveReelTags(env, await body(request)));
+    case "POST instagram":
+      await instagram.syncReels(env);
+      return json(await instagram.instagramStatus(env));
+    case "PATCH reels/:id":
+      return json(await instagram.updateReel(env, ref, await body(request)));
+    case "POST reels/:id/video":
+      return json(await instagram.uploadReelVideo(env, ref, await request.formData(), me));
     case "GET subscribers":
       return json(await shop.listSubscribers(env));
 

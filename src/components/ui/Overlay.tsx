@@ -72,7 +72,7 @@ export function Overlay({
   }[variant];
 
   const panel = {
-    center: "w-full max-w-5xl max-h-[92vh] animate-fade-up",
+    center: "w-full max-w-5xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl animate-fade-up",
     right: "h-full w-full max-w-md animate-slide-in-right",
     left: "h-full w-[86%] max-w-sm animate-slide-in-left",
     top: "w-full animate-fade-in",
@@ -84,7 +84,7 @@ export function Overlay({
         type="button"
         aria-label="Close"
         tabIndex={-1}
-        className="absolute inset-0 animate-fade-in bg-navy-950/55 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-fade-in bg-navy-950/55 "
         onClick={onClose}
       />
       <div
@@ -92,13 +92,13 @@ export function Overlay({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative overflow-y-auto bg-ivory-50 shadow-2xl ${panel} ${className}`}
+        className={`relative overflow-y-auto bg-white ${panel} ${className}`}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={`Close ${label.toLowerCase()}`}
-          className="absolute top-3 right-3 z-10 grid size-11 place-items-center text-navy-800 transition hover:text-rose-600"
+          className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full bg-white/90 text-navy-800 transition-colors hover:bg-rose-50 hover:text-rose-600"
         >
           <CloseIcon size={22} />
         </button>

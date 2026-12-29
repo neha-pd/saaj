@@ -20,7 +20,7 @@ export function Availability({ product, className = "" }: { product: Product; cl
   const { status } = useCatalogue();
   if (status !== "live" || product.left == null || product.left > 3) return null;
   return (
-    <p className={`text-xs ${product.left === 0 ? "text-ink-soft" : "text-rose-700"} ${className}`}>
+    <p className={`text-[0.95rem] ${product.left === 0 ? "text-ink-soft" : "text-rose-700"} ${className}`}>
       {product.left === 0 ? "Sold out" : product.left === 1 ? "Only one piece" : `Only ${product.left} left`}
     </p>
   );

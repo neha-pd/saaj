@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { collections } from "@/lib/products";
 import { SareeCount } from "@/components/shop/SareeCount";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Reveal } from "@/components/ui/Reveal";
-import { ArrowRightIcon } from "@/components/ui/Icons";
+import { collections } from "@/lib/products";
 
 export const metadata: Metadata = {
-  title: "Saree Collections",
-  description: "Explore SAAJ saree collections — New Arrivals, Festive Edit, Zari & Buti, Embroidered and Everyday Elegance.",
+  title: "Saree collections",
+  description: "SAAJ saree collections: new arrivals, festive, zari and buti, embroidered and everyday.",
   alternates: { canonical: "/collections" },
 };
 
@@ -17,44 +15,30 @@ export default function CollectionsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Saree collections"
-        title={<>Curated with <span className="italic">care</span></>}
-        intro="Find your drape by mood and occasion — from scattered butis to shimmering festive borders."
-        crumbs={[{ label: "Collections" }]}
+        title={
+          <>
+            Saree <em className="text-rose-600">collections</em>
+          </>
+        }
       />
-      <div className="container-saaj space-y-20 pb-24 md:space-y-28">
-        {collections.map((c, i) => {
-          const flip = i % 2 === 1;
-          return (
-            <Reveal key={c.slug}>
-              <article className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
-                <Link
-                  href={`/shop?collection=${c.slug}`}
-                  className={`group relative block aspect-[4/5] overflow-hidden bg-ivory-200 ${flip ? "md:order-2" : ""} ${i % 3 === 0 ? "md:rounded-t-[999px]" : ""}`}
-                >
-                  <Image
-                    src={c.image.src}
-                    alt={c.image.alt}
-                    fill
-                    sizes="(min-width: 768px) 50vw, 100vw"
-                    className="object-cover transition duration-[1.4s] ease-[var(--ease-silk)] group-hover:scale-105"
-                  />
-                </Link>
-                <div className={flip ? "md:order-1 md:text-right" : ""}>
-                  <p className="eyebrow text-rose-600">
-                    {String(i + 1).padStart(2, "0")} · <SareeCount collection={c.slug} />
-                  </p>
-                  <h2 className="mt-4 text-4xl md:text-6xl">{c.name}</h2>
-                  <p className="mt-5 text-lg leading-relaxed text-ink-soft">{c.blurb}</p>
-                  <Link href={`/shop?collection=${c.slug}`} className="btn-outline mt-8">
-                    Explore {c.name} <ArrowRightIcon size={16} />
-                  </Link>
-                </div>
-              </article>
-            </Reveal>
-          );
-        })}
-      </div>
+      <ul className="container-saaj grid grid-cols-2 gap-x-3 gap-y-8 pb-16 md:gap-x-5 md:gap-y-12 md:pb-24 lg:grid-cols-6">
+        {collections.map((c, i) => (
+          // The first two are wide on a computer, the other three share the next row.
+          <li key={c.slug} className={i === 0 ? "col-span-2 lg:col-span-3" : i === 1 ? "col-span-2 lg:col-span-3" : i === 4 ? "col-span-2 lg:col-span-2" : "lg:col-span-2"}>
+            <Link href={`/shop?collection=${c.slug}`} className="group block">
+              <span className={`relative block overflow-hidden rounded-2xl bg-ivory-200 ${i < 2 || i === 4 ? "aspect-[4/3]" : "aspect-[3/4]"} lg:aspect-[4/3] ${i > 1 ? "lg:aspect-[3/4]" : ""}`}>
+                <Image src={c.image.src} alt={c.image.alt} fill priority={i < 2} sizes={i < 2 ? "(min-width: 1024px) 47vw, 94vw" : "(min-width: 1024px) 31vw, 94vw"} className="object-cover transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.02]" style={{ objectPosition: c.image.height > c.image.width ? "50% 6%" : "75% 30%" }} />
+              </span>
+              <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="font-display text-[1.4rem] leading-tight text-navy-800 transition-colors group-hover:text-rose-600 md:text-[1.75rem]">{c.name}</span>
+                <span className="text-ink-soft">
+                  <SareeCount collection={c.slug} />
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

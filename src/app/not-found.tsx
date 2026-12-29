@@ -1,16 +1,19 @@
 import Link from "next/link";
-import { Ornament } from "@/components/ui/Ornament";
 
 export default function NotFound() {
   return (
-    <section className="container-saaj py-28 text-center">
-      <p className="eyebrow text-rose-600">404</p>
-      <h1 className="mt-4 text-5xl md:text-6xl">A thread gone astray</h1>
-      <Ornament className="mx-auto mt-6" />
-      <p className="mx-auto mt-6 max-w-md text-ink-soft">The page you&rsquo;re looking for isn&rsquo;t here — but our sarees are.</p>
-      <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-        <Link href="/shop" className="btn-primary">Shop sarees</Link>
-        <Link href="/" className="btn-outline">Back home</Link>
+    <section className="container-saaj min-h-[55vh] pt-16 pb-24 md:pt-24">
+      <h1 className="max-w-xl text-[2.25rem] leading-[1.06] md:text-[3.5rem]">
+        This page <em className="text-rose-600">isn&rsquo;t here</em>
+      </h1>
+      <p className="mt-4 max-w-md leading-relaxed text-ink-soft md:text-lg">The link may be old, or the saree may have sold.</p>
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <Link href="/shop" className="btn-primary">
+          See all sarees
+        </Link>
+        <Link href="/" className="btn-outline">
+          Go to the home page
+        </Link>
       </div>
     </section>
   );

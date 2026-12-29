@@ -68,10 +68,9 @@ export const announcements: Announcement[] = [
 ];
 
 export const mainNav = [
-  { label: "Home", href: "/" },
-  { label: "Shop All", href: "/shop" },
-  { label: "Saree Collections", href: "/collections" },
-  { label: "Our Story", href: "/our-story" },
-  { label: "Handloom & Craft", href: "/handloom-craft" },
+  { label: "Shop", href: "/shop" },
+  { label: "Collections", href: "/collections" },
+  { label: "Our story", href: "/our-story" },
+  { label: "Handloom", href: "/handloom-craft" },
   { label: "Contact", href: "/contact" },
 ] as const;

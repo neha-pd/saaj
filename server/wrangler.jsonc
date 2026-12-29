@@ -15,7 +15,9 @@
     "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*", "/photos/*", "/products/*", "/admin", "/admin/*", "/sitemap.xml"]
   },
   // PUBLIC_URL must be the exact address people use. Change it when a custom domain is added.
-  "vars": { "PUBLIC_URL": "http://localhost:8787" },
+  "vars": { "PUBLIC_URL": "http://localhost:8787", "INSTAGRAM_API": "https://graph.instagram.com" },
+  // Looks for new Instagram reels every hour.
+  "triggers": { "crons": ["17 * * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "saaj", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],

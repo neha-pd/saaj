@@ -53,25 +53,27 @@ How it works: each saree is a file in `content/products/<slug>.json`. Before eve
 | `content/products/*.json` | One file per saree, edited via `/admin` |
 | `public/admin/` | Admin page (Sveltia CMS) and its form definition `config.yml` |
 | `src/lib/products.ts` | Product types, collections and helpers. Reads the generated catalogue. |
-| `src/lib/instagram.ts` | Saree photographs from Instagram |
-| `src/lib/reels.ts` | Reels list; `reels.server.ts` detects video files in `public/reels/` |
+| `src/lib/reels.ts` | Reels shown until Instagram is connected (then they come from the backend) |
+| `public/site/` | The site's own pictures, in five widths each. Made by `npm run images` |
 | `src/app/globals.css` | Brand palette (sampled from the logo), fonts and shared utilities |
 | `src/components/store/StoreProvider.tsx` | Bag and wishlist (stored in localStorage) |
 | `src/lib/live-catalogue.ts` | Live prices and stock from the backend |
 | `src/components/dashboard/` | The staff dashboard |
-| `public/ig/`, `public/brand/` | Images saved from @saaj_threadsoftradition |
-| `public/hero/` | Original AI-generated mood imagery for the home hero (decorative, not a product photo). Alternates: `navy-buti-folds`, `navy-pallu-tassels`, `layered-sheer-waves` |
+| `public/ig/`, `public/brand/` | Real photos and the logo from @saaj_threadsoftradition |
 
-## Brand palette (from the logo)
+## Look
 
-| Token | Hex | Source in logo | Use |
-| --- | --- | --- | --- |
-| `navy-800` | `#1d2a4f` | Roundel background | Primary: buttons, headings, hero, footer |
-| `gold-500` | `#c5a059` | Line-art figure, "Threads of Tradition" | Accents, rules, CTA on navy |
-| `rose-600` | `#a8265d` | Saree | Highlights, active states, focus ring |
-| `ivory-50` | `#fcf9f3` | Wordmark | Page background |
+Set in `src/app/globals.css`. Headings are Fraunces, with one italic word in rani rose; everything else is Figtree.
 
-Gold text on ivory doesn't meet contrast requirements, so gold is decorative on light backgrounds. Use `gold-700` when you need gold-toned text there.
+| Token | Hex | Use |
+| --- | --- | --- |
+| `navy-800` | `#1d2a4f` | Headings, footer, the hero's wall |
+| `rose-600` | `#a8265d` | The one accent: main buttons, active states, focus |
+| `rose-50` | `#fdf0f5` | The blush band behind some sections |
+| `ivory-50` | `#fffefd` | Page background |
+
+The model photos in `public/site/` were made with AI from SAAJ's real saree photos (briefs in `../model-photos/site-set/`).
+Each saree also keeps its real photo as the second picture.
 
 ## Verified vs placeholder content
 
@@ -94,14 +96,13 @@ Gold text on ivory doesn't meet contrast requirements, so gold is decorative on 
 
 ## Launch checklist
 
-- [ ] **Reel videos:** add MP4s to `public/reels/` named by reel code (see `public/reels/README.md`). They then autoplay in the "SAAJ in motion" stage. Without them, reels play through Instagram's player in the full-screen viewer.
+- [ ] **Reels:** connect Instagram in the dashboard (Settings).
 - [ ] Replace `/public/brand/saaj-logo.jpg` (150px avatar) with the original vector or high-res logo.
-- [ ] Replace the 640px Instagram images with full-resolution product photos (several angles per saree for the gallery).
+- [ ] Check every AI model photo against the real saree in daylight.
 - [ ] Fill in real product data (weave, fabric, price…) through `/admin`.
 - [ ] Later: Telegram bot for uploads from a phone chat (planned, not built).
 - [ ] Payment: collected outside the site and recorded in the dashboard. Automatic matching can be added later (see `server/README.md`).
 - [ ] Newsletter: sign-ups are saved in the dashboard. Sending emails isn't built.
 - [ ] Contact form: it opens WhatsApp today. Optionally also post to email or a form service.
-- [ ] Instagram: connect the Graph API or a feed service so the gallery updates automatically.
 - [ ] If a custom domain is added, update `site.url` and drop `NEXT_PUBLIC_BASE_PATH` in the workflow (used for canonical URLs, sitemap and JSON-LD).
 - [ ] Replace every placeholder. They are hidden on the live site (`showPlaceholderNotes: false`); set it to `true` locally to see what is left.

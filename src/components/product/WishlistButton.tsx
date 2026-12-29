@@ -23,10 +23,10 @@ export function WishlistButton({
         type="button"
         onClick={() => toggleWishlist(slug)}
         aria-pressed={active}
-        className={`btn border border-sand-300 text-navy-800 hover:border-navy-800 ${className}`}
+        className={`btn-outline ${className}`}
       >
         <HeartIcon size={18} filled={active} className={active ? "text-rose-600" : ""} />
-        {active ? "Saved" : "Wishlist"}
+        {active ? "Saved" : "Save for later"}
       </button>
     );
   }
@@ -37,9 +37,9 @@ export function WishlistButton({
       onClick={() => toggleWishlist(slug)}
       aria-pressed={active}
       aria-label={active ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
-      className={`z-10 grid size-11 place-items-center rounded-full bg-ivory-50/85 text-navy-800 backdrop-blur transition hover:text-rose-600 ${className}`}
+      className={`z-10 grid size-11 place-items-center rounded-full text-navy-800 transition-colors before:absolute before:inset-1 before:-z-10 before:rounded-full before:bg-white hover:text-rose-600 ${className}`}
     >
-      <HeartIcon size={19} filled={active} className={active ? "text-rose-600" : ""} />
+      <HeartIcon size={20} filled={active} className={active ? "text-rose-600" : ""} />
     </button>
   );
 }

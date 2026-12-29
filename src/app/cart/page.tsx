@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 export default function CartPage() {
   return (
     <>
-      <PageHeader eyebrow="Checkout" title="Your Bag" crumbs={[{ label: "Bag" }]} compact />
-      <div className="container-saaj flex max-w-3xl flex-col pb-24">
+      <PageHeader title="Your bag" />
+      <div className="container-saaj flex flex-col pb-16 md:pb-24 lg:max-w-4xl">
         <CartContents />
       </div>
     </>

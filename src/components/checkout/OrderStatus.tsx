@@ -67,15 +67,15 @@ export function OrderStatus() {
 
   return (
     <div className="container-saaj max-w-3xl pt-10 pb-24 md:pt-14">
-      <p className="text-sm text-ink-soft">
+      <p className="text-ink-soft">
         Order {order.number} · {day.format(new Date(order.createdAt))}
       </p>
       <h1 className="mt-2 text-4xl leading-tight md:text-5xl">{heading}</h1>
 
       {waiting && (
-        <div className="mt-6 border border-sand-300 bg-white p-6">
-          <p className="leading-relaxed text-ink">{order.paymentNote}</p>
-          <p className="mt-3 text-sm leading-relaxed text-ink-soft">Send us your order number on WhatsApp now and we&rsquo;ll reply sooner. Keep this page&rsquo;s link to check your order later.</p>
+        <div className="mt-6 rounded-2xl bg-rose-50 p-5 md:p-7">
+          <p className="text-lg leading-relaxed text-ink">{order.paymentNote}</p>
+          <p className="mt-3 leading-relaxed text-ink-soft">Send us your order number on WhatsApp now and we&rsquo;ll reply sooner. Keep this page&rsquo;s link to check your order later.</p>
           <a
             href={whatsappLink(`Hello SAAJ! I've just placed order ${order.number} on your website:\n${order.items.map((i) => `• ${i.name} × ${i.qty}`).join("\n")}\n\nPlease share the final total and how to pay.`)}
             target="_blank"
@@ -87,7 +87,7 @@ export function OrderStatus() {
         </div>
       )}
       {order.tracking && (
-        <p className="mt-6 border border-sand-300 bg-white p-6 text-sm">
+        <p className="mt-6 rounded-2xl bg-rose-50 p-5">
           Sent with <strong className="font-medium">{order.courier || "our courier"}</strong>. Tracking number: <strong className="font-medium select-all">{order.tracking}</strong>
         </p>
       )}
@@ -95,7 +95,7 @@ export function OrderStatus() {
       {!cancelled && (
         <ol className="mt-10 grid grid-cols-4 gap-2" aria-label="Order progress">
           {steps.map((s) => (
-            <li key={s.label} className={`border-t-2 pt-3 text-xs leading-snug sm:text-sm ${s.done ? "border-navy-800 text-navy-800" : "border-sand-300 text-ink-soft"}`}>
+            <li key={s.label} className={`border-t-[3px] pt-3 text-sm leading-snug sm:text-base ${s.done ? "border-rose-600 text-navy-800" : "border-sand-300 text-ink-soft"}`}>
               {s.label}
               <span className="sr-only">{s.done ? " (done)" : " (not yet)"}</span>
             </li>
@@ -106,18 +106,18 @@ export function OrderStatus() {
       <ul className="mt-10 divide-y divide-sand-300/70 border-y border-sand-300">
         {order.items.map((i) => (
           <li key={`${i.slug}-${i.colour}`} className="flex gap-4 py-4">
-            <div className="relative h-24 w-18 shrink-0 overflow-hidden bg-ivory-200">{i.photo && <Image src={i.photo} alt="" fill sizes="72px" className="object-cover" />}</div>
+            <div className="relative h-27 w-18 shrink-0 overflow-hidden rounded-xl bg-ivory-200">{i.photo && <Image src={i.photo} alt="" fill sizes="72px" className="object-cover object-top" />}</div>
             <div className="min-w-0 flex-1">
-              <p className="font-display text-xl text-navy-800">{i.name}</p>
-              <p className="mt-1 text-sm text-ink-soft">
+              <p className="text-lg font-medium text-navy-800">{i.name}</p>
+              <p className="mt-1 text-ink-soft">
                 {i.colour && `${i.colour} · `}Quantity {i.qty}
               </p>
             </div>
-            <p className="text-sm">{i.price == null ? "To be confirmed" : formatPrice(i.price * i.qty)}</p>
+            <p>{i.price == null ? "To be confirmed" : formatPrice(i.price * i.qty)}</p>
           </li>
         ))}
       </ul>
-      <dl className="mt-5 ml-auto max-w-xs space-y-2 text-sm">
+      <dl className="mt-5 ml-auto max-w-xs space-y-2">
         <Row label="Shipping" value={order.shipping == null ? "To be confirmed" : order.shipping === 0 ? "Free" : formatPrice(order.shipping)} />
         {order.discount > 0 && <Row label="Discount" value={`− ${formatPrice(order.discount)}`} />}
         <Row label="Total" value={order.total == null ? "To be confirmed" : formatPrice(order.total)} strong />
@@ -125,14 +125,14 @@ export function OrderStatus() {
         {order.payment === "part_paid" && !cancelled && <Row label="Still to pay" value={formatPrice(order.due)} strong />}
       </dl>
       <Link href="/shop" className="btn-outline mt-12">
-        Keep browsing
+        See all sarees
       </Link>
     </div>
   );
 }
 
 const Row = ({ label, value, strong }: { label: string; value: string; strong?: boolean }) => (
-  <div className={`flex justify-between ${strong ? "text-base font-medium text-navy-800" : ""}`}>
+  <div className={`flex justify-between ${strong ? "text-lg font-medium text-navy-800" : ""}`}>
     <dt className={strong ? "" : "text-ink-soft"}>{label}</dt>
     <dd>{value}</dd>
   </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, messageOf } from "@/lib/shop-api";
+import { InstagramPanel } from "./InstagramPanel";
 import { Passcode } from "./SignIn";
 import type { Settings, Staff } from "./types";
 import { ConfirmButton, CopyButton, Field, Panel, Problem, button, downloadCsv, input, useAction, when } from "./ui";
@@ -17,6 +18,7 @@ export function SettingsView({ staff, onSignedOut }: { staff: Staff; onSignedOut
       <h1 className="text-3xl">Settings</h1>
       <Problem>{problem}</Problem>
       {settings && isOwner && <ShopSettings settings={settings} onSaved={(s) => setSettings({ ...settings, ...s })} />}
+      <InstagramPanel isOwner={isOwner} />
       {isOwner && <StaffPanel me={staff} />}
       {settings && <GeminiPanel url={settings.geminiUrl} />}
       <Newsletter />

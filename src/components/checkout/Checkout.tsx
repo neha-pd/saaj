@@ -54,7 +54,7 @@ export function Checkout() {
       <div className="container-saaj min-h-[40vh] pb-24 text-center">
         <p className="text-ink-soft">Your bag is empty.</p>
         <Link href="/shop" className="btn-primary mt-8">
-          Explore the collection
+          See all sarees
         </Link>
       </div>
     );
@@ -101,7 +101,7 @@ export function Checkout() {
 
   const field = (name: Fields, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, optional = false) => (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm text-navy-800">
+      <label htmlFor={name} className="mb-1.5 block text-base text-navy-800">
         {label} {optional && <span className="text-ink-soft">(optional)</span>}
       </label>
       <input id={name} name={name} className="field min-h-12 text-base" aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} {...props} />
@@ -110,7 +110,7 @@ export function Checkout() {
   );
 
   return (
-    <div className="container-saaj grid gap-10 pb-24 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+    <div className="container-saaj grid gap-8 pb-16 md:pb-24 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
       <form onSubmit={submit} noValidate className="order-2 space-y-5 lg:order-1">
         <h2 className="text-2xl">Where should we send it?</h2>
         {field("name", "Full name", { autoComplete: "name" })}
@@ -119,7 +119,7 @@ export function Checkout() {
           {field("email", "Email", { type: "email", autoComplete: "email" }, true)}
         </div>
         <div>
-          <label htmlFor="address" className="mb-1.5 block text-sm text-navy-800">
+          <label htmlFor="address" className="mb-1.5 block text-base text-navy-800">
             House, street and area
           </label>
           <textarea id="address" name="address" rows={3} autoComplete="street-address" className="field resize-y text-base" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "address-error" : undefined} />
@@ -129,7 +129,7 @@ export function Checkout() {
           {field("pincode", "PIN code", { inputMode: "numeric", autoComplete: "postal-code", maxLength: 6 })}
           {field("city", "City or town", { autoComplete: "address-level2" })}
           <div>
-            <label htmlFor="state" className="mb-1.5 block text-sm text-navy-800">
+            <label htmlFor="state" className="mb-1.5 block text-base text-navy-800">
               State
             </label>
             <select id="state" name="state" defaultValue="" autoComplete="address-level1" className="field min-h-12 text-base" aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "state-error" : undefined}>
@@ -144,14 +144,14 @@ export function Checkout() {
           </div>
         </div>
         <div>
-          <label htmlFor="note" className="mb-1.5 block text-sm text-navy-800">
+          <label htmlFor="note" className="mb-1.5 block text-base text-navy-800">
             Anything we should know? <span className="text-ink-soft">(optional)</span>
           </label>
           <textarea id="note" name="note" rows={2} maxLength={600} className="field resize-y text-base" />
         </div>
 
         {problem && (
-          <p ref={problemBox} tabIndex={-1} role="alert" className="border border-rose-600/40 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <p ref={problemBox} tabIndex={-1} role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">
             {problem}
           </p>
         )}
@@ -161,19 +161,19 @@ export function Checkout() {
             <button type="submit" className="btn-primary w-full" disabled={state === "sending" || short}>
               {state === "sending" ? "Placing your order…" : short ? "Check your bag first" : "Place order"}
             </button>
-            <p className="text-sm leading-relaxed text-ink-soft">
+            <p className="leading-relaxed text-ink-soft">
               You don&rsquo;t pay on this page. We message you on WhatsApp with the final total and how to pay. All sales are final, and orders are packed after payment.{" "}
-              <Link href="/shipping-returns" className="text-navy-800 underline underline-offset-4">
+              <Link href="/shipping-returns" className="link">
                 Shipping &amp; returns
               </Link>{" "}
               ·{" "}
-              <Link href="/privacy-policy" className="text-navy-800 underline underline-offset-4">
+              <Link href="/privacy-policy" className="link">
                 How we use your details
               </Link>
             </p>
           </>
         ) : (
-          <div className="border border-sand-300 bg-ivory-100 p-5 text-sm text-ink-soft">
+          <div className="rounded-2xl bg-rose-50 p-5 text-ink">
             <p>We&rsquo;ve paused website orders for now. Message us and we&rsquo;ll help you directly.</p>
             <a href={whatsappLink(`Hello ${site.name}! I'd like to order: ${cartLines.map((l) => l.product.name).join(", ")}`)} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-4">
               Message us on WhatsApp
@@ -182,36 +182,36 @@ export function Checkout() {
         )}
       </form>
 
-      <aside className="order-1 self-start border border-sand-300 bg-white p-6 lg:sticky lg:top-28 lg:order-2" aria-labelledby="summary-heading">
+      <aside className="order-1 self-start rounded-2xl bg-rose-50 p-5 md:p-7 lg:sticky lg:top-24 lg:order-2" aria-labelledby="summary-heading">
         <div className="flex items-baseline justify-between">
           <h2 id="summary-heading" className="text-2xl">
             Your order
           </h2>
-          <Link href="/cart" className="text-sm text-navy-800 underline underline-offset-4">
+          <Link href="/cart" className="link">
             Change
           </Link>
         </div>
-        <ul className="mt-4 divide-y divide-sand-300/70">
+        <ul className="mt-4 divide-y divide-navy-800/10">
           {cartLines.map(({ item, product }) => (
             <li key={`${item.slug}-${item.colour ?? ""}`} className="flex gap-4 py-4">
-              <div className="relative h-20 w-15 shrink-0 overflow-hidden bg-ivory-200">
-                {product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="60px" className="object-cover" />}
+              <div className="relative h-21 w-14 shrink-0 overflow-hidden rounded-lg bg-ivory-200">
+                {product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="60px" className="object-cover object-top" />}
               </div>
-              <div className="min-w-0 flex-1 text-sm">
+              <div className="min-w-0 flex-1">
                 <p className="text-navy-800">{product.name}</p>
                 <p className="mt-1 text-ink-soft">Quantity {item.qty}</p>
                 {product.left != null && item.qty > product.left && <p className="mt-1 text-rose-700">{product.left === 0 ? "Sold out. Please remove it." : `Only ${product.left} left.`}</p>}
               </div>
-              <p className="text-sm">{product.price == null ? "On request" : formatPrice(product.price * item.qty)}</p>
+              <p>{product.price == null ? "On request" : formatPrice(product.price * item.qty)}</p>
             </li>
           ))}
         </ul>
-        <dl className="space-y-2 border-t border-sand-300 pt-4 text-sm">
+        <dl className="space-y-2 border-t border-navy-800/15 pt-4">
           <div className="flex justify-between">
             <dt className="text-ink-soft">Shipping</dt>
             <dd>We&rsquo;ll confirm with you</dd>
           </div>
-          <div className="flex items-baseline justify-between text-base">
+          <div className="flex items-baseline justify-between text-lg">
             <dt className="text-navy-800">Sarees total</dt>
             <dd className="font-medium">{total == null ? "We’ll confirm with you" : formatPrice(total)}</dd>
           </div>
@@ -222,7 +222,7 @@ export function Checkout() {
 }
 
 const FieldError = ({ id, children }: { id: string; children: React.ReactNode }) => (
-  <p id={id} className="mt-1.5 text-sm text-rose-700" role="alert">
+  <p id={id} className="mt-1.5 text-[0.95rem] text-rose-700" role="alert">
     {children}
   </p>
 );

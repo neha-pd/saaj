@@ -73,7 +73,7 @@ export const sareeFields = {
   instagramUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, hostname: /(^|\.)instagram\.com$/, error: "Use an instagram.com link." })]),
   collections: z.array(z.enum(COLLECTIONS)).max(COLLECTIONS.length),
   colours: z.array(z.object({ name: text(40).min(1), hex: z.string().regex(/^#[0-9a-f]{6}$/i, "Pick a colour.") })).max(8),
-  photos: z.array(z.object({ src: z.string().regex(/^\/(photos|ig|hero|uploads)\/[\w./-]+$/), alt: text(200), width: z.number().int().positive(), height: z.number().int().positive() })).max(MAX_PHOTOS),
+  photos: z.array(z.object({ src: z.string().regex(/^\/(photos|site|ig|uploads)\/[\w./-]+$/), alt: text(200), width: z.number().int().positive(), height: z.number().int().positive() })).max(MAX_PHOTOS),
   rank: z.number().int().min(1).max(999),
   hidden: z.boolean(),
   nameIsPlaceholder: z.boolean(),

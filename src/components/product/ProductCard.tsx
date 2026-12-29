@@ -1,62 +1,63 @@
 "use client";
 
 import Image from "next/image";
-import { collections, type Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { useStore } from "@/components/store/StoreProvider";
-import { EyeIcon } from "@/components/ui/Icons";
+import { BagIcon } from "@/components/ui/Icons";
+import { Availability, Price, ProductLink, isSoldOut } from "./ProductBits";
 import { WishlistButton } from "./WishlistButton";
-import { Availability, Price, ProductLink } from "./ProductBits";
-import { Swatches } from "./Swatches";
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
-  const { setQuickView } = useStore();
-  const [image] = product.images;
-  // Short category label above the name, e.g. "Zari & Buti".
-  const category = collections.find((c) => c.slug === product.collections.find((s) => s !== "new-arrivals"))?.name ?? "Handloom saree";
+  const { addToCart, setQuickView } = useStore();
+  const [image, second] = product.images;
+  const soldOut = isSoldOut(product);
 
   return (
-    <article className="group relative flex flex-col">
-      <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
-        <ProductLink slug={product.slug} tabIndex={-1} aria-hidden>
+    <article className="group relative">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-ivory-200">
+        <ProductLink slug={product.slug} tabIndex={-1} aria-hidden className="absolute inset-0">
           <Image
             src={image.src}
             alt={image.alt}
             fill
             priority={priority}
-            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-            className="object-cover object-[50%_12%] transition-transform duration-[1.4s] ease-[var(--ease-silk)] group-hover:scale-[1.05]"
+            sizes="(min-width: 1024px) 24vw, (min-width: 640px) 33vw, 46vw"
+            className={`object-cover object-top transition duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.02] ${soldOut ? "opacity-60" : ""}`}
           />
+          {/* On a computer, pointing at the card shows the next photo. */}
+          {second && (
+            <Image src={second.src} alt="" fill sizes="(min-width: 1024px) 24vw, 1px" className="hidden object-cover opacity-0 transition-opacity duration-300 lg:block lg:group-hover:opacity-100" />
+          )}
         </ProductLink>
-        {product.badge && (
-          <span className="absolute top-3 left-3 bg-navy-800 px-2.5 py-1 text-[0.62rem] font-medium tracking-[0.18em] text-ivory-50 uppercase">
-            {product.badge}
-          </span>
+        {(soldOut || product.badge) && <span className="absolute top-2.5 left-2.5 rounded-full bg-white px-3 py-1 text-sm font-medium text-navy-800">{soldOut ? "Sold out" : product.badge}</span>}
+        <WishlistButton slug={product.slug} name={product.name} className="absolute top-1.5 right-1.5" />
+        {!soldOut && (
+          <button
+            type="button"
+            onClick={() => addToCart(product.slug)}
+            aria-label={`Add ${product.name} to your bag`}
+            className="absolute right-2.5 bottom-2.5 grid size-11 place-items-center rounded-full bg-white text-navy-800 transition-colors hover:bg-rose-600 hover:text-white active:scale-95"
+          >
+            <BagIcon size={21} />
+          </button>
         )}
-        <WishlistButton slug={product.slug} name={product.name} className="absolute top-2 right-2" />
         <button
           type="button"
           onClick={() => setQuickView(product.slug)}
-          className="absolute inset-x-3 bottom-3 hidden items-center justify-center gap-2 bg-ivory-50/95 py-3 text-[0.7rem] font-medium tracking-[0.2em] text-navy-800 uppercase opacity-0 transition-all duration-500 group-hover:opacity-100 focus-visible:opacity-100 md:flex md:translate-y-2 md:group-hover:translate-y-0"
+          className="absolute bottom-2.5 left-2.5 hidden min-h-11 rounded-full bg-white px-5 text-[0.95rem] font-medium text-navy-800 opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-rose-50 focus-visible:opacity-100 lg:block"
         >
-          <EyeIcon size={16} /> Quick view
+          Quick look
         </button>
       </div>
-
-      <div className="flex flex-1 flex-col pt-4">
-        <p className="text-[0.62rem] font-medium tracking-[0.2em] text-gold-700 uppercase">{category}</p>
-        <h3 className="mt-1.5 font-display text-lg leading-snug text-navy-800 md:text-xl">
-          <ProductLink slug={product.slug} className="after:absolute after:inset-0 after:content-[''] md:after:hidden">
-            {product.name}
-          </ProductLink>
-        </h3>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <p className={`text-[0.95rem] ${product.price == null ? "text-rose-700 italic" : "font-medium text-ink"}`}>
-            <Price product={product} />
-          </p>
-          <Swatches colours={product.colours} size="sm" />
-        </div>
-        <Availability product={product} className="mt-1" />
-      </div>
+      <h3 className="mt-3 !font-sans text-base leading-snug !font-medium !tracking-normal md:text-[1.05rem]">
+        <ProductLink slug={product.slug} className="transition-colors hover:text-rose-600">
+          {product.name}
+        </ProductLink>
+      </h3>
+      <p className="mt-1 text-base text-ink">
+        <Price product={product} />
+      </p>
+      {!soldOut && <Availability product={product} className="mt-0.5" />}
     </article>
   );
 }

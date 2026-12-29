@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Place your order", robots: { index: 
 export default function CheckoutPage() {
   return (
     <NeedsBackend>
-      <PageHeader title="Place your order" crumbs={[{ label: "Bag", href: "/cart" }, { label: "Order" }]} compact />
+      <PageHeader title={<>Place your <em className="text-rose-600">order</em></>} />
       <Checkout />
     </NeedsBackend>
   );

@@ -1,25 +1,11 @@
 import Link from "next/link";
-import { Ornament } from "./Ornament";
 
-export function PageHeader({
-  eyebrow,
-  title,
-  intro,
-  crumbs = [],
-  compact = false,
-}: {
-  eyebrow?: string;
-  title: React.ReactNode;
-  intro?: React.ReactNode;
-  crumbs?: { label: string; href?: string }[];
-  /** Tighter spacing and no ornament, for listing pages where products should show sooner. */
-  compact?: boolean;
-}) {
+export function PageHeader({ title, intro, crumbs = [] }: { title: React.ReactNode; intro?: React.ReactNode; crumbs?: { label: string; href?: string }[] }) {
   return (
-    <header className={`container-saaj text-center ${compact ? "pt-6 pb-8 md:pt-8 md:pb-10" : "pt-10 pb-12 md:pt-14 md:pb-16"}`}>
+    <header className="container-saaj pt-5 pb-6 md:pt-8 md:pb-10">
       {crumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className={compact ? "mb-4" : "mb-8"}>
-          <ol className="flex flex-wrap justify-center gap-2 text-[0.7rem] tracking-[0.18em] text-ink-soft uppercase">
+        <nav aria-label="Breadcrumb" className="mb-3 md:mb-5">
+          <ol className="flex flex-wrap gap-2 text-sm text-ink-soft">
             <li>
               <Link href="/" className="hover:text-navy-800">
                 Home
@@ -42,10 +28,8 @@ export function PageHeader({
           </ol>
         </nav>
       )}
-      {eyebrow && <p className="eyebrow text-rose-600">{eyebrow}</p>}
-      <h1 className={`mx-auto max-w-3xl leading-[1.05] ${compact ? "mt-2 text-4xl md:text-5xl" : "mt-4 text-[2.7rem] md:text-6xl"}`}>{title}</h1>
-      {!compact && <Ornament className="mx-auto mt-6" />}
-      {intro && <p className={`mx-auto max-w-xl leading-relaxed text-ink-soft ${compact ? "mt-3 text-sm" : "mt-6"}`}>{intro}</p>}
+      <h1 className="max-w-3xl text-[2.25rem] leading-[1.06] md:text-[3.5rem]">{title}</h1>
+      {intro && <p className="mt-3 max-w-xl leading-relaxed text-ink-soft md:mt-5 md:text-lg">{intro}</p>}
     </header>
   );
 }

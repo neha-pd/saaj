@@ -1,28 +1,28 @@
 /**
- * SAAJ's Instagram reels. Posters are the reel cover frames; the actual video
- * is played from /public/reels/<code>.mp4 when that file exists
- * (see public/reels/README.md). Without it, the full-screen viewer falls back
- * to Instagram's official embed player.
+ * Reels on the website.
+ *
+ * With SAAJ's Instagram connected (dashboard → Settings), new reels arrive by themselves,
+ * grouped by hashtag (server/src/instagram.ts). Until then this short list is shown.
  */
-
 export type Reel = {
   code: string;
-  /** Short label under the story bubble */
-  label: string;
   title: string;
   poster: string;
-  /** Set at build time by getReels() when /public/reels/<code>.mp4 exists */
+  /** Groups it belongs to, e.g. ["exhibition"] */
+  tags: string[];
+  /** Missing when Instagram keeps the video back: a tap then opens the reel on Instagram. */
   video?: string;
+  /** Uploaded by staff without its song, so there is no sound to turn on. */
+  silent?: boolean;
 };
+export type ReelGroup = { tag: string; label: string };
 
 export const reelList: Reel[] = [
-  { code: "DXoz7VBCOD_", label: "Styling", title: "Draped in crimson", poster: "/ig/red-saree-styling.jpg" },
-  { code: "DYJ5ljGIKVg", label: "At the stall", title: "Choosing together at the SAAJ stall", poster: "/ig/stall-shoppers.jpg" },
-  { code: "DfJmPtNIr8o", label: "Exhibition", title: "Two more days to shop", poster: "/ig/exhibition-two-days.jpg" },
-  { code: "DfEIuIJIGOC", label: "Tarang Utsav", title: "We are at Tarang Utsav, Ponda", poster: "/ig/tarang-utsav.jpg" },
-  { code: "De8ikSAI4GQ", label: "Diwali", title: "SAAJ Diwali Special", poster: "/ig/diwali-special.jpg" },
-  { code: "DezK1YUIDeo", label: "Stall 70", title: "Diwali Exhibition · Stall 70", poster: "/ig/diwali-exhibition.jpg" },
+  { code: "DYJ5ljGIKVg", title: "Choosing together at the SAAJ stall", poster: "/ig/stall-shoppers.jpg", tags: ["exhibition"] },
+  { code: "DfJmPtNIr8o", title: "Two more days to shop", poster: "/ig/exhibition-two-days.jpg", tags: ["exhibition"] },
+  { code: "DfEIuIJIGOC", title: "We are at Tarang Utsav, Ponda", poster: "/ig/tarang-utsav.jpg", tags: ["exhibition"] },
+  { code: "De8ikSAI4GQ", title: "SAAJ Diwali Special", poster: "/ig/diwali-special.jpg", tags: ["exhibition"] },
+  { code: "DezK1YUIDeo", title: "Diwali exhibition, stall 70", poster: "/ig/diwali-exhibition.jpg", tags: ["exhibition"] },
 ];
 
 export const reelPermalink = (code: string) => `https://www.instagram.com/reel/${code}/`;
-export const reelEmbedUrl = (code: string) => `https://www.instagram.com/reel/${code}/embed/`;

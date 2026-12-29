@@ -7,6 +7,10 @@
   "price": null,
   "images": [
     {
+      "src": "/site/p-peacock.webp",
+      "alt": "Peacock blue saree with a silver border and a pallu woven with colourful motifs, worn against a stone wall"
+    },
+    {
       "src": "/ig/peacock-blue-pallu.jpg",
       "alt": "Peacock blue saree with silver-toned butis, a silver border and a pallu woven with colourful motifs"
     }

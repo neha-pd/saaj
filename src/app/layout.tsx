@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { SHOP_ON } from "@/lib/shop-api";
@@ -16,20 +16,8 @@ import { QuickView } from "@/components/product/QuickView";
 import { ReelViewerProvider } from "@/components/reels/ReelViewer";
 import { getReels } from "@/lib/reels.server";
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-
-const jost = Jost({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-jost",
-  display: "swap",
-});
+const fraunces = Fraunces({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-fraunces", display: "swap" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -43,7 +31,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: site.fullName,
     locale: "en_IN",
-    images: [{ url: "/ig/rani-pink-buti.jpg", width: 480, height: 640, alt: "Rani pink saree by SAAJ" }],
+    images: [{ url: "/site/share.jpg", width: 1200, height: 630, alt: "Rani pink handloom saree by SAAJ" }],
   },
   twitter: { card: "summary_large_image" },
   alternates: { canonical: "/" },
@@ -73,10 +61,10 @@ const organizationJsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${cormorant.variable} ${jost.variable}`}>
+    <html lang="en-IN" className={`${fraunces.variable} ${figtree.variable}`}>
       {/* Ask for live prices early, before the page's scripts have loaded. */}
       <head>{SHOP_ON && <link rel="preload" href="/api/catalogue" as="fetch" crossOrigin="anonymous" />}</head>
-      <body className="flex min-h-dvh flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <body className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <a
           href="#main"
           className="sr-only z-[100] bg-navy-800 px-4 py-3 text-ivory-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

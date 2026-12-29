@@ -3,13 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { reelEmbedUrl, reelPermalink, type Reel } from "@/lib/reels";
+import { usePathname } from "next/navigation";
+import { reelPermalink, type Reel, type ReelGroup } from "@/lib/reels";
+import { SHOP_ON, api } from "@/lib/shop-api";
 import { site } from "@/lib/site";
 import { whatsappLink } from "@/lib/format";
 import { CloseIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { ReelMedia } from "./ReelMedia";
 
-type ReelsApi = { reels: Reel[]; open: (index: number) => void };
+type ReelsApi = { reels: Reel[]; groups: ReelGroup[]; open: (list: Reel[], index: number) => void };
 
 const ReelsContext = createContext<ReelsApi | null>(null);
 
@@ -19,13 +21,26 @@ export function useReels() {
   return ctx;
 }
 
-export function ReelViewerProvider({ reels, children }: { reels: Reel[]; children: React.ReactNode }) {
-  const [index, setIndex] = useState<number | null>(null);
-  const close = useCallback(() => setIndex(null), []);
+export function ReelViewerProvider({ reels: built, children }: { reels: Reel[]; children: React.ReactNode }) {
+  const [live, setLive] = useState<{ reels: Reel[]; groups: ReelGroup[] }>({ reels: built, groups: [] });
+  const [watching, setWatching] = useState<{ list: Reel[]; index: number } | null>(null);
+  const close = useCallback(() => setWatching(null), []);
+  const setIndex = useCallback((index: number) => setWatching((w) => w && { ...w, index }), []);
+  const open = useCallback((list: Reel[], index: number) => setWatching({ list, index }), []);
+  const home = usePathname() === "/";
+
+  // Reels from the connected Instagram account replace the built-in list.
+  useEffect(() => {
+    if (!SHOP_ON || !home) return;
+    const stop = new AbortController();
+    api<{ reels: Reel[]; groups: ReelGroup[] }>("reels", { signal: stop.signal }).then((r) => r.reels.length && setLive(r), () => {});
+    return () => stop.abort();
+  }, [home]);
+
   return (
-    <ReelsContext.Provider value={{ reels, open: setIndex }}>
+    <ReelsContext.Provider value={{ ...live, open }}>
       {children}
-      {index !== null && <Viewer reels={reels} index={index} setIndex={setIndex} onClose={close} />}
+      {watching && <Viewer reels={watching.list} index={watching.index} setIndex={setIndex} onClose={close} />}
     </ReelsContext.Provider>
   );
 }
@@ -82,9 +97,6 @@ function Viewer({
     return () => document.removeEventListener("keydown", onKey);
   }, [next, prev, onClose]);
 
-  // Reels without a local video are watched in Instagram's player: no auto-advance.
-  const hasVideo = Boolean(reel.video);
-
   return (
     <div
       role="dialog"
@@ -103,8 +115,8 @@ function Viewer({
           {reels.map((r, i) => (
             <span key={r.code} className="h-[3px] flex-1 overflow-hidden rounded-full bg-ivory-50/25">
               <span
-                className="block h-full bg-gold-400 transition-[width] duration-200 ease-linear"
-                style={{ width: i < index ? "100%" : i === index ? `${(hasVideo ? progress : 1) * 100}%` : "0%" }}
+                className="block h-full bg-white transition-[width] duration-200 ease-linear"
+                style={{ width: i < index ? "100%" : i === index ? `${progress * 100}%` : "0%" }}
               />
             </span>
           ))}
@@ -112,12 +124,12 @@ function Viewer({
 
         {/* Header */}
         <div className="mt-3 flex items-center gap-3 text-ivory-50">
-          <Image src="/brand/saaj-logo.jpg" alt="" width={36} height={36} className="rounded-full ring-1 ring-gold-500/60" />
+          <Image src="/brand/saaj-logo.jpg" alt="" width={36} height={36} className="rounded-full" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{site.instagram.handle}</p>
             <p className="truncate text-xs text-ivory-100/70">{reel.title}</p>
           </div>
-          {hasVideo && (
+          {!reel.silent && (
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
@@ -141,52 +153,39 @@ function Viewer({
 
         {/* Media */}
         <div className="relative mt-3 min-h-0 flex-1">
-          <div className="relative mx-auto aspect-[9/16] h-full max-w-full overflow-hidden rounded-2xl bg-navy-900 shadow-2xl ring-1 ring-gold-500/30">
-            {hasVideo ? (
-              <>
-                <ReelMedia
-                  key={reel.code}
-                  reel={reel}
-                  playing={!paused}
-                  muted={muted}
-                  loop={false}
-                  onEnded={next}
-                  onProgress={setProgress}
-                  sizes="440px"
-                  priority
-                />
-                {/* Tap zones: left = previous, right = next, hold = pause */}
-                <div
-                  className="absolute inset-0 grid grid-cols-[1fr_2fr]"
-                  onTouchStart={(e) => {
-                    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-                    setPaused(true);
-                  }}
-                  onTouchEnd={(e) => {
-                    setPaused(false);
-                    const start = touch.current;
-                    if (!start) return;
-                    const dx = e.changedTouches[0].clientX - start.x;
-                    const dy = e.changedTouches[0].clientY - start.y;
-                    if (dy > 90) onClose();
-                    else if (dx < -50) next();
-                    else if (dx > 50) prev();
-                  }}
-                >
-                  <button type="button" onClick={prev} aria-label="Previous reel" className="h-full" />
-                  <button type="button" onClick={next} aria-label="Next reel" className="h-full" />
-                </div>
-              </>
-            ) : (
-              <iframe
-                key={reel.code}
-                src={reelEmbedUrl(reel.code)}
-                title={`Instagram reel: ${reel.title}`}
-                className="absolute inset-0 h-full w-full bg-white"
-                allow="autoplay; encrypted-media; picture-in-picture; clipboard-write"
-                allowFullScreen
-              />
-            )}
+          <div className="relative mx-auto aspect-[9/16] h-full max-w-full overflow-hidden rounded-2xl bg-navy-900 ">
+            <ReelMedia
+              key={reel.code}
+              reel={reel}
+              playing={!paused}
+              muted={muted}
+              loop={false}
+              onEnded={next}
+              onProgress={setProgress}
+              sizes="440px"
+              priority
+            />
+            {/* Tap zones: left = previous, right = next, hold = pause */}
+            <div
+              className="absolute inset-0 grid grid-cols-[1fr_2fr]"
+              onTouchStart={(e) => {
+                touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                setPaused(true);
+              }}
+              onTouchEnd={(e) => {
+                setPaused(false);
+                const start = touch.current;
+                if (!start) return;
+                const dx = e.changedTouches[0].clientX - start.x;
+                const dy = e.changedTouches[0].clientY - start.y;
+                if (dy > 90) onClose();
+                else if (dx < -50) next();
+                else if (dx > 50) prev();
+              }}
+            >
+              <button type="button" onClick={prev} aria-label="Previous reel" className="h-full" />
+              <button type="button" onClick={next} aria-label="Next reel" className="h-full" />
+            </div>
           </div>
 
           {/* Desktop arrows */}
@@ -207,28 +206,18 @@ function Viewer({
           >
             <span aria-hidden>→</span>
           </button>
-          {!hasVideo && (
-            <div className="absolute inset-x-0 -bottom-1 flex justify-between px-1 md:hidden">
-              <button type="button" onClick={prev} disabled={index === 0} className="rounded-full bg-navy-950/70 px-3 py-1.5 text-xs text-ivory-50 disabled:opacity-30">
-                ← Prev
-              </button>
-              <button type="button" onClick={next} className="rounded-full bg-navy-950/70 px-3 py-1.5 text-xs text-ivory-50">
-                Next →
-              </button>
-            </div>
-          )}
         </div>
 
         {/* CTAs */}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link href="/shop" onClick={onClose} className="btn-gold !min-h-11 !px-3 !text-[0.68rem]">
+          <Link href="/shop" onClick={onClose} className="btn-white !px-3">
             Shop sarees
           </Link>
           <a
             href={whatsappLink(`Hello SAAJ! I saw your reel “${reel.title}” (${reelPermalink(reel.code)}) and would love to know more.`)}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-whatsapp !min-h-11 !px-3 !text-[0.68rem]"
+            className="btn-whatsapp !px-3"
           >
             <WhatsAppIcon size={16} /> Ask about this
           </a>

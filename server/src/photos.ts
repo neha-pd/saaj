@@ -40,14 +40,28 @@ export async function savePhoto(env: Env, slug: string, form: FormData) {
   return addPhoto(env, slug, { src: `/photos/${id}`, alt: String(form.get("alt") ?? "").trim().slice(0, 200), width: size("width"), height: size("height") });
 }
 
-export async function servePhoto(env: Env, url: URL) {
+export async function servePhoto(request: Request, env: Env, url: URL) {
   const id = url.pathname.slice("/photos/".length);
   if (!/^[\w-]{16}$/.test(id)) return new Response("Not found", { status: 404 });
   const wanted = Number(url.searchParams.get("w")) || 0;
   const key = wanted > 0 && wanted <= 828 ? `${id}-small` : id;
   const { value, metadata } = await env.PHOTOS.getWithMetadata<{ type: string }>(key, { type: "stream", cacheTtl: 86_400 });
   if (!value) return new Response("Not found", { status: 404 });
+  if (metadata?.type === "video/mp4") return serveVideo(request, await new Response(value).arrayBuffer());
   return new Response(value, {
     headers: { "content-type": metadata?.type ?? "image/webp", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" },
   });
+}
+
+/** iPhones only play a video that can be sent in pieces, so answer their Range requests. */
+function serveVideo(request: Request, file: ArrayBuffer) {
+  const headers = new Headers({ "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" });
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  if (!range || (!range[1] && !range[2])) return new Response(file, { headers });
+  const last = file.byteLength - 1;
+  const start = range[1] ? Number(range[1]) : Math.max(0, file.byteLength - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), last) : last;
+  if (start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${file.byteLength}` } });
+  headers.set("content-range", `bytes ${start}-${end}/${file.byteLength}`);
+  return new Response(file.slice(start, end + 1), { status: 206, headers });
 }

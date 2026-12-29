@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +16,23 @@ const state = `${dir}.wrangler/test`;
 const PORT = 8797;
 const BASE = `http://localhost:${PORT}`;
 const wrangler = `${dir}node_modules/.bin/wrangler`;
+/** A stand-in for Instagram, so the sync can be tested without a real account. */
+const insta = { token: "good-key-0123456789abcdef", media: [], calls: [], down: false };
+const instaServer = createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  insta.calls.push(url.pathname);
+  const send = (status, body) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+  if (insta.down) return send(500, { error: { message: "try later", code: 2 } });
+  if (url.searchParams.get("access_token") !== insta.token) return send(400, { error: { message: "Session has expired", code: 190 } });
+  if (url.pathname === "/me") return send(200, { user_id: "1", username: "saaj_test" });
+  if (url.pathname === "/refresh_access_token") { insta.token = "renewed-key-0123456789abcd"; return send(200, { access_token: insta.token, token_type: "bearer", expires_in: 5183944 }); }
+  if (url.pathname === "/me/media") {
+    const from = Number(url.searchParams.get("after") ?? 0);
+    const next = from + 3 < insta.media.length ? `http://localhost:${PORT + 1}/me/media?after=${from + 3}&access_token=${insta.token}` : undefined;
+    return send(200, { data: insta.media.slice(from, from + 3), paging: { next } });
+  }
+  send(404, {});
+});
 let server;
 let owner; // cookie
 let staffCookie;
@@ -50,7 +68,8 @@ before(async () => {
   ].map(([slug, price, stock]) => `INSERT INTO sarees (slug,name,price,stock,photos,hidden,added,updated_at) VALUES ('${slug}','${slug} saree',${price ?? "NULL"},${stock ?? "NULL"},'[{"src":"/ig/navy-zari-buti.jpg","alt":"x","width":480,"height":640}]',0,'2026-12-01','2026-12-01');`).join("\n")
     + `\nINSERT INTO sarees (slug,name,price,stock,hidden,added,updated_at) VALUES ('secret','Hidden saree',900,2,1,'2026-12-01','2026-12-01');`);
   run("d1", "execute", "saaj", "--local", "--persist-to", state, "--file", `${state}/seed.sql`);
-  server = spawn(wrangler, ["dev", "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  await new Promise((done) => instaServer.listen(PORT + 1, done));
+  server = spawn(wrangler, ["dev", "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
   let log = "";
   server.stdout.on("data", (d) => (log += d));
   server.stderr.on("data", (d) => (log += d));
@@ -60,7 +79,7 @@ before(async () => {
   }
   throw new Error(`The server didn't start:\n${log}`);
 });
-after(() => { try { process.kill(-server.pid, "SIGTERM"); } catch {} });
+after(() => { instaServer.close(); try { process.kill(-server.pid, "SIGTERM"); } catch {} });
 
 test("first owner: needs the right setup code, works once", async () => {
   assert.equal((await call("GET", "/api/admin/session")).data.needsSetup, true);
@@ -321,6 +340,63 @@ test("Gemini: discovery, sign-in with a passcode, tools, and cut-off when staff 
   assert.equal((await mcp("tools/list", {}, fresh.access_token)).status, 200, "stays connected");
   await call("DELETE", `/api/admin/staff/${person.id}`, { cookie: owner });
   assert.equal((await mcp("tools/list", {}, fresh.access_token)).status, 403, "removed staff lose Gemini access at once");
+});
+
+test("Instagram: reels arrive by hashtag, song reels stay silent, deleted ones leave, expired keys are reported", async () => {
+  const reel = (n, caption, more = {}) => ({ id: String(100 + n), caption, media_type: "VIDEO", media_url: `https://cdn.example/v${n}.mp4`, thumbnail_url: `https://cdn.example/c${n}.jpg`, permalink: `https://www.instagram.com/reel/CODE${n}/`, timestamp: `2026-12-${10 + n}T10:00:00+0000`, ...more });
+  const admin = (method, body, cookie = owner) => call(method, "/api/admin/instagram", { cookie, body });
+  const site = async () => (await call("GET", "/api/reels")).data;
+  insta.media = [
+    reel(5, "Our stall today!\n#SAAJ #Exhibition #goa"),
+    reel(4, "She loved it 💛 #reviews", { media_url: undefined }), // uses a song: Instagram keeps the video back
+    reel(3, "Just a reel with no tag"),
+    { id: "900", caption: "A photo #review", media_type: "IMAGE", permalink: "https://www.instagram.com/p/PHOTO/", timestamp: "2026-12-12T10:00:00+0000" },
+    reel(1, "<script>alert(1)</script> lovely #review"),
+  ];
+  assert.deepEqual((await site()).reels, []);
+  assert.equal((await admin("PUT", { token: insta.token }, staffCookie)).status, 403, "only the owner connects");
+  assert.equal((await admin("PUT", { token: "wrong-key-0123456789abcdef" })).data.code, "bad_token");
+  const on = await admin("PUT", { token: insta.token });
+  assert.deepEqual([on.data.connected, on.data.username, on.data.reels.length], [true, "saaj_test", 4]);
+  assert.ok(!JSON.stringify(on.data).includes(insta.token), "the key is never sent back");
+
+  const shown = await site();
+  assert.deepEqual(shown.reels.map((r) => [r.code, r.tags.join()]), [["CODE5", "exhibition"], ["CODE4", "review"], ["CODE1", "review"]]);
+  assert.deepEqual(shown.groups.map((g) => g.label), ["Reviews", "Exhibitions"]);
+  assert.deepEqual([shown.reels[0].title, shown.reels[1].title], ["Our stall today!", "She loved it 💛"]);
+  assert.equal(shown.reels[1].video, undefined, "a song reel has no video");
+  const go = await call("GET", shown.reels[0].video);
+  assert.deepEqual([go.status, go.headers.get("location")], [302, "https://cdn.example/v5.mp4"]);
+  assert.equal((await call("GET", "/api/reels/104/video")).status, 404);
+
+  // Staff add the song reel's video themselves.
+  const film = (bytes) => { const f = new FormData(); f.set("video", new File([bytes], "r.mp4", { type: "video/mp4" })); return f; };
+  assert.equal((await call("POST", "/api/admin/reels/104/video", { cookie: staffCookie, form: film(Buffer.from("not a video at all")) })).status, 400);
+  await call("POST", "/api/admin/reels/104/video", { cookie: staffCookie, form: film(Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(988, 7)])) });
+  const mine = (await site()).reels[1];
+  assert.equal(mine.silent, true);
+  const part = await fetch(BASE + mine.video, { headers: { range: "bytes=0-1" } });
+  assert.deepEqual([part.status, part.headers.get("content-range"), (await part.arrayBuffer()).byteLength], [206, "bytes 0-1/1000", 2], "iPhones need this to play a video");
+
+  await call("PATCH", "/api/admin/reels/105", { cookie: staffCookie, body: { hidden: true } });
+  insta.media = insta.media.filter((m) => m.id !== "101");
+  await admin("POST");
+  assert.deepEqual((await site()).reels.map((r) => r.code), ["CODE4"], "hidden stays hidden, deleted leaves");
+  assert.equal((await site()).reels[0].silent, true, "an uploaded video survives the next check");
+  assert.equal((await admin("PATCH", { groups: [{ tag: "#Goa", label: "In Goa" }] }, staffCookie)).data.groups[0].tag, "goa");
+  assert.equal((await admin("PATCH", { groups: [{ tag: "a b!", label: "x" }] })).status, 400);
+
+  insta.down = true;
+  assert.match((await admin("POST")).data.error, /tried again/);
+  insta.down = false;
+  const old = insta.token;
+  insta.token = "changed-on-instagram-000000";
+  const lost = (await admin("POST")).data;
+  assert.match(lost.error, /Connect Instagram again/);
+  assert.equal(lost.reels.length, 3, "an outage never empties the site");
+  insta.token = old;
+  await call("DELETE", "/api/admin/instagram", { cookie: owner });
+  assert.deepEqual([(await admin("GET")).data.connected, (await site()).reels.length], [false, 0]);
 });
 
 test("unknown pages and hidden sarees give 404, old admin goes to the dashboard", async () => {

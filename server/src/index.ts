@@ -2,6 +2,7 @@ import OAuthProvider, { type OAuthHelpers } from "@cloudflare/workers-oauth-prov
 import { WorkerEntrypoint, env as settings } from "cloudflare:workers";
 import { handleApi } from "./api";
 import { activeStaff } from "./auth";
+import { syncReels } from "./instagram";
 import { handleMcp } from "./mcp";
 import { authorizePage, productPage, redirectAllowed, sitemap } from "./pages";
 import { servePhoto } from "./photos";
@@ -24,7 +25,7 @@ const site = {
     try {
       if (url.pathname.startsWith("/api/")) return await handleApi(request, env, url);
       if (url.pathname === "/authorize") return await authorizePage(request, env);
-      if (url.pathname.startsWith("/photos/")) return await servePhoto(env, url);
+      if (url.pathname.startsWith("/photos/")) return await servePhoto(request, env, url);
       if (url.pathname === "/sitemap.xml") return await sitemap(env);
       if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return Response.redirect(`${url.origin}/dashboard/`, 302);
       if (url.pathname.startsWith("/products/")) return await productPage(request, env, url);
@@ -37,7 +38,7 @@ const site = {
   },
 };
 
-export default new OAuthProvider<AppEnv>({
+const app = new OAuthProvider<AppEnv>({
   apiRoute: "/mcp",
   apiHandler: McpHandler,
   defaultHandler: site,
@@ -56,3 +57,9 @@ export default new OAuthProvider<AppEnv>({
   resourceMetadata: { resource: `${settings.PUBLIC_URL}/mcp`, authorization_servers: [settings.PUBLIC_URL], resource_name: "SAAJ shop" },
   clientIdMetadataDocumentEnabled: true,
 });
+
+export default {
+  fetch: (request, env, ctx) => app.fetch(request, env, ctx),
+  /** Every hour: look for new Instagram reels. */
+  scheduled: (_event, env) => syncReels(env),
+} satisfies ExportedHandler<AppEnv>;

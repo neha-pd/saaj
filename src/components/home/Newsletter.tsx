@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { SHOP_ON, api, messageOf } from "@/lib/shop-api";
-import { Ornament } from "@/components/ui/Ornament";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 
 /** Saves the address in SAAJ's own list (dashboard → Settings). Hidden when there is no backend to save it. */
 export function Newsletter() {
@@ -11,24 +11,22 @@ export function Newsletter() {
   if (!SHOP_ON) return null;
 
   return (
-    <section className="bg-ivory-200" aria-labelledby="newsletter-title">
-      <div className="container-saaj py-14 text-center md:py-16">
-        <p className="eyebrow text-rose-600">Newsletter</p>
-        <h2 id="newsletter-title" className="mt-2 text-[2.1rem] md:text-[2.6rem]">
-          Be a Part of Our Story
-        </h2>
-        <Ornament className="mx-auto mt-5" />
-        <p className="mx-auto mt-5 max-w-md text-ink-soft">
-          New arrivals, restocks and exhibition dates — delivered gently to your inbox.
-        </p>
-
+    <section className="bg-rose-50 py-14 md:py-20" aria-labelledby="newsletter-title">
+      <div className="container-saaj grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <SectionHeading id="newsletter-title" accent="first">
+            Hear about new sarees
+          </SectionHeading>
+          <p className="mt-3 max-w-md leading-relaxed text-ink-soft">New sarees, restocks and exhibition dates, by email. No other mail.</p>
+        </div>
+        <div>
         {status === "done" ? (
-          <p className="mx-auto mt-6 max-w-md font-display text-2xl text-navy-800 italic" role="status">
-            Thank you for joining us. Welcome to the SAAJ family.
+          <p className="font-display text-2xl text-navy-800" role="status">
+            You&rsquo;re on the list. Thank you!
           </p>
         ) : (
           <form
-            className="mx-auto mt-6 flex max-w-lg flex-col gap-3 sm:flex-row"
+            className="flex flex-col gap-3 sm:flex-row"
             noValidate
             onSubmit={async (e) => {
               e.preventDefault();
@@ -55,7 +53,7 @@ export function Newsletter() {
               placeholder="Your email address"
               aria-invalid={status === "error"}
               aria-describedby={status === "error" ? "newsletter-error" : undefined}
-              className="field flex-1 !bg-ivory-50"
+              className="field min-h-12 flex-1 !rounded-full !px-5"
             />
             <button type="submit" className="btn-primary" disabled={status === "sending"}>
               Subscribe
@@ -67,6 +65,7 @@ export function Newsletter() {
             {error}
           </p>
         )}
+        </div>
       </div>
     </section>
   );

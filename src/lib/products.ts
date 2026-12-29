@@ -71,10 +71,10 @@ export const collections: Collection[] = [
     name: "New Arrivals",
     blurb: "Fresh from the loom and newly restocked.",
     image: {
-      src: "/ig/navy-zari-buti.jpg",
-      alt: "Navy saree with gold butis and a zari-toned border laid on a jute mat",
-      width: 480,
-      height: 640,
+      src: "/site/p-rani.webp",
+      alt: "Rani pink saree with gold butis, worn in front of a teak door",
+      width: 1200,
+      height: 1800,
     },
   },
   {
@@ -82,10 +82,10 @@ export const collections: Collection[] = [
     name: "Festive Edit",
     blurb: "Rich colour and gleaming borders for celebrations.",
     image: {
-      src: "/ig/peacock-blue-pallu.jpg",
-      alt: "Peacock blue saree with a silver-toned border and colourful motif pallu draped on a mannequin",
-      width: 480,
-      height: 640,
+      src: "/site/b-festive.webp",
+      alt: "Peacock blue saree by lamplight on stone steps",
+      width: 1200,
+      height: 800,
     },
   },
   {
@@ -93,10 +93,10 @@ export const collections: Collection[] = [
     name: "Zari & Buti",
     blurb: "Scattered motifs and shimmering borders.",
     image: {
-      src: "/ig/rani-pink-buti.jpg",
-      alt: "Woman wearing a rani pink saree with gold butis and a gold border",
-      width: 480,
-      height: 640,
+      src: "/site/k-zari.webp",
+      alt: "Navy saree with gold butis, its zari border held open",
+      width: 1200,
+      height: 1800,
     },
   },
   {
@@ -104,10 +104,10 @@ export const collections: Collection[] = [
     name: "Embroidered",
     blurb: "Thread-work florals with a handmade touch.",
     image: {
-      src: "/ig/embroidered-stack.jpg",
-      alt: "Stack of colourful fabrics with hand-embroidered floral vines and sequins",
-      width: 640,
-      height: 640,
+      src: "/site/k-embroidered.webp",
+      alt: "Stack of folded fabrics with hand-embroidered flowers",
+      width: 1200,
+      height: 1800,
     },
   },
   {
@@ -115,10 +115,10 @@ export const collections: Collection[] = [
     name: "Everyday Elegance",
     blurb: "Soft drapes for days that deserve grace.",
     image: {
-      src: "/ig/lilac-embroidered.jpg",
-      alt: "Woman in a soft lilac saree with tonal embroidery standing in a garden",
-      width: 480,
-      height: 640,
+      src: "/site/b-everyday.webp",
+      alt: "Lilac saree on a sunny veranda",
+      width: 1200,
+      height: 800,
     },
   },
 ];

@@ -1,68 +1,34 @@
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { Ornament } from "@/components/ui/Ornament";
 
 /**
- * Short navy hero over sheer navy handloom silk with a gold zari border: the line
- * and actions on the left, the SAAJ emblem (figure + typeset wordmark) on the right.
- * Background: original artwork generated for SAAJ (public/hero/), not a product photo.
+ * First screen: the saree against SAAJ's own navy, with the words on the empty wall.
+ * Phones and computers get different photographs, and each downloads only its own.
  */
 export function Hero() {
+  const shared = { alt: "Woman in a rani pink handloom saree with a gold border, seated against a navy wall", sizes: "100vw", priority: true } as const;
+  const wide = getImageProps({ ...shared, src: "/site/hero-wide.webp", width: 1920, height: 1280 }).props;
+  const tall = getImageProps({ ...shared, src: "/site/hero-tall.webp", width: 1200, height: 1800 }).props;
+
   return (
-    <section className="relative isolate overflow-hidden bg-[#0f1530] text-ivory-50">
-      <Image
-        src="/hero/sheer-navy-zari.jpg"
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="-z-20 animate-fade-in object-cover object-[22%_50%] md:object-center"
-      />
-      {/* quiet the silk so it frames the content instead of competing with it */}
-      <div aria-hidden className="absolute inset-0 -z-20 bg-[#0f1530]/45" />
-      <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_70%_75%_at_50%_50%,rgba(15,21,48,0.9)_0%,rgba(15,21,48,0.55)_55%,rgba(15,21,48,0)_100%)]" />
-
-      {/* fine double gold frame, inset like a saree's border */}
-      <div aria-hidden className="pointer-events-none absolute inset-3 -z-10 border border-gold-500/45 md:inset-5" />
-      <div aria-hidden className="pointer-events-none absolute inset-[18px] -z-10 border border-gold-500/20 md:inset-[26px]" />
-
-      <div className="container-saaj px-9 py-12 sm:px-8 md:px-14 md:py-16">
-        <div className="flex flex-col items-center gap-9 md:flex-row md:justify-center md:gap-20 lg:gap-32">
-          {/* words */}
-          <div className="flex w-full flex-col items-center text-center md:w-auto md:items-start md:text-left">
-            <h1 className="animate-fade-up text-[2.1rem] leading-[1.1] !text-ivory-50 [animation-delay:100ms] sm:text-[2.6rem] lg:text-[3.3rem]">
-              Threads of Tradition, <span className="block italic text-gold-300">Woven with Love.</span>
-            </h1>
-            <Ornament onDark className="mt-5 animate-fade-up [animation-delay:160ms]" />
-            <p className="mt-4 animate-fade-up font-display text-lg text-ivory-100/80 italic [animation-delay:220ms]">{site.bioLine}</p>
-            <div className="mt-8 flex w-full animate-fade-up flex-col gap-3 [animation-delay:280ms] sm:w-auto sm:flex-row">
-              <Link href="/shop" className="btn-gold">
-                Explore sarees
-              </Link>
-              <Link href="/our-story" className="btn-outline-light">
-                Our story
-              </Link>
-            </div>
-          </div>
-
-          {/* emblem: the figure from the logo, with the wordmark set in type so it stays crisp */}
-          <div className="relative order-first flex shrink-0 animate-fade-in flex-col items-center md:order-none">
-            <span aria-hidden className="absolute top-1/3 left-1/2 -z-10 size-[150%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(230,211,166,0.14),rgba(15,21,48,0.85)_55%,rgba(15,21,48,0)_100%)]" />
-            <Image
-              src="/brand/saaj-figure.png"
-              alt="SAAJ – Threads of Tradition"
-              width={440}
-              height={720}
-              priority
-              sizes="(min-width: 1024px) 9rem, (min-width: 768px) 7.5rem, 5rem"
-              className="h-32 w-auto opacity-70 drop-shadow-[0_10px_24px_rgba(0,0,0,0.5)] md:h-48 lg:h-56"
-            />
-            <p className="mt-4 pl-[0.4em] font-display text-xl leading-none tracking-[0.4em] text-gold-300/80 md:mt-4 md:text-2xl">SAAJ</p>
-            <span aria-hidden className="mt-2 h-px w-24 bg-gold-400/45 md:w-28" />
-            <p className="mt-2 pl-[0.3em] text-[0.5rem] tracking-[0.3em] text-gold-300/65 uppercase md:text-[0.56rem]">Threads of Tradition</p>
-          </div>
+    <section className="relative isolate flex h-[clamp(24.5rem,calc(100svh-10.1rem),54rem)] bg-navy-800 text-white md:h-[clamp(34rem,calc(100svh-6.75rem),54rem)]" aria-labelledby="hero-heading">
+      <picture>
+        <source media="(min-width: 768px)" srcSet={wide.srcSet} sizes="100vw" />
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
+        <img {...tall} fetchPriority="high" className="absolute inset-0 -z-10 size-full object-cover object-top md:object-[70%_35%]" />
+      </picture>
+      <div className="container-saaj flex flex-col justify-between pt-7 pb-5 md:justify-center md:py-0">
+        <div className="md:max-w-[44rem]">
+          <h1 id="hero-heading" className="text-[clamp(1.9rem,10.6vw,3rem)] leading-[1.02] !text-white md:text-[3.4rem] lg:text-[4rem] xl:text-[4.9rem]">
+            Handloom sarees, <em className="block text-rose-200">chosen with love</em>
+          </h1>
+          <p className="mt-2.5 max-w-[19rem] text-base leading-snug text-white/90 md:mt-6 md:max-w-[19rem] md:text-xl lg:max-w-lg md:leading-relaxed">From {site.address} to your door, anywhere in India.</p>
         </div>
+        {/* At the thumb on a phone, under the words on a computer. */}
+        <Link href="/shop" className="btn-white min-h-13 text-[1.05rem] md:mt-9 md:min-h-14 md:self-start md:px-9 md:text-lg">
+          Shop sarees
+        </Link>
       </div>
     </section>
   );
