@@ -26,8 +26,9 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
           className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:overflow-hidden lg:rounded-2xl [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         >
+          {/* Keyed by place, not by photo: when the team's order arrives, the browser would otherwise follow the old main photo. */}
           {images.map((img, i) => (
-            <li key={img.src} className="w-full shrink-0 snap-start">
+            <li key={i} className="w-full shrink-0 snap-start">
               <button type="button" onClick={() => setLarge(true)} aria-label={`Open photo ${i + 1} of ${images.length} full screen`} className="relative block aspect-[4/5] max-h-[52svh] w-full cursor-zoom-in bg-ivory-200 lg:aspect-[3/4] lg:max-h-none">
                 <Image src={img.src} alt={img.alt || name} fill priority={i === 0} sizes="(min-width: 1024px) 46vw, 100vw" className="object-cover object-top" />
               </button>

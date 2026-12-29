@@ -43,7 +43,7 @@ export function Hero() {
     <section
       aria-roledescription={n > 1 ? "carousel" : undefined}
       aria-label="Featured"
-      className="relative isolate h-[clamp(24.5rem,calc(100svh-11.1rem),54rem)] touch-pan-y overflow-hidden bg-navy-800 md:h-[clamp(34rem,calc(100svh-7.75rem),54rem)]"
+      className="relative isolate h-[clamp(24.5rem,calc(100svh-10.7rem),54rem)] touch-pan-y overflow-hidden bg-navy-800 md:h-[clamp(34rem,calc(100svh-7.4rem),54rem)]"
       onPointerDown={(e) => (from.current = { x: e.clientX, y: e.clientY })}
       onPointerUp={(e) => {
         const s = from.current;

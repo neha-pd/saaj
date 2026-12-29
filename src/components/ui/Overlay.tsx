@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon } from "./Icons";
 
 /**
  * Accessible modal surface: traps Escape, locks scroll, restores focus.
+ * Drawn straight into <body>, so a sticky column it was opened from can't hold it under the top bar.
  * `variant` controls placement (centered dialog, right drawer, left drawer, top sheet).
  */
 export function Overlay({
@@ -78,7 +80,7 @@ export function Overlay({
     top: "w-full animate-fade-in",
   }[variant];
 
-  return (
+  return createPortal(
     <div className={`fixed inset-0 z-[60] flex ${placement}`}>
       <button
         type="button"
@@ -94,16 +96,20 @@ export function Overlay({
         aria-label={label}
         className={`relative overflow-y-auto bg-white ${panel} ${className}`}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={`Close ${label.toLowerCase()}`}
-          className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full bg-white/90 text-navy-800 transition-colors hover:bg-rose-50 hover:text-rose-600"
-        >
-          <CloseIcon size={22} />
-        </button>
+        {/* No height of its own, so the close button stays in view while the rest scrolls. */}
+        <div className="sticky top-0 z-10 h-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Close ${label.toLowerCase()}`}
+            className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-white/90 text-navy-800 transition-colors hover:bg-rose-50 hover:text-rose-600"
+          >
+            <CloseIcon size={22} />
+          </button>
+        </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -35,7 +35,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white" onKeyDown={(e) => e.key === "Escape" && setPanel(false)}>
+    <header className="sticky top-0 z-50 border-b border-sand-300 bg-white" onKeyDown={(e) => e.key === "Escape" && setPanel(false)}>
       <div className="container-saaj grid h-15 grid-cols-[1fr_auto_1fr] items-center lg:h-20">
         <div className="-ml-2.5 flex lg:hidden">
           <button type="button" className={iconBtn} onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>
@@ -84,7 +84,6 @@ export function Header() {
           </button>
         </div>
       </div>
-      <div aria-hidden className="zari" />
 
       {panel && (
         <div className="absolute inset-x-0 top-full hidden animate-fade-in border-b border-sand-300 bg-white [animation-duration:160ms] lg:block" onMouseEnter={() => openPanel(true)} onMouseLeave={() => openPanel(false)}>
