@@ -1,3 +1,5 @@
+import { SHOP_ON } from "./shop-api";
+
 /**
  * Brand-wide configuration.
  *
@@ -18,9 +20,10 @@ export const site = {
   // VERIFIED — Instagram bio
   bioLine: "The Warmth of Handloom, The Grace of You",
   description:
-    "SAAJ – Threads of Tradition: handloom sarees chosen with love. Shipping across India. Enquire and order on WhatsApp or Instagram.",
-  // Live on GitHub Pages. Change to the custom domain if one is added.
-  url: "https://neha-pd.github.io/saaj",
+    "SAAJ – Threads of Tradition: handloom sarees chosen with love. Shipping across India. " +
+    (SHOP_ON ? "Order online, on WhatsApp or on Instagram." : "Enquire and order on WhatsApp or Instagram."),
+  // The live build sets NEXT_PUBLIC_SITE_URL (see build:live in package.json).
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://neha-pd.github.io/saaj",
 
   instagram: {
     handle: "saaj_threadsoftradition",
@@ -61,7 +64,7 @@ export const announcements: Announcement[] = [
     // VERIFIED from the brand's Diwali exhibition posts
     expiresAt: "2026-11-01T20:00:00+05:30",
   },
-  { text: "Order on WhatsApp or Instagram DM", href: "/contact" },
+  SHOP_ON ? { text: "Order here, on WhatsApp or by Instagram DM", href: "/shop" } : { text: "Order on WhatsApp or Instagram DM", href: "/contact" },
 ];
 
 export const mainNav = [

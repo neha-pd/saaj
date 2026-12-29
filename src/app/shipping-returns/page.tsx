@@ -1,4 +1,5 @@
 import { site } from "@/lib/site";
+import { SHOP_ON } from "@/lib/shop-api";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PolicyPage } from "@/components/ui/PolicyPage";
@@ -21,7 +22,10 @@ export default function ShippingReturnsPage() {
       <h2>Shipping</h2>
       <ul>
         <li>We ship PAN India — to any deliverable address in India.</li>
-        <li>Orders are confirmed personally on WhatsApp or Instagram DM, where we share the final price, shipping charges (if any) and payment details.</li>
+        <li>
+          {SHOP_ON ? "Place your order on this site, on WhatsApp or by Instagram DM. We then message you" : "Orders are confirmed personally on WhatsApp or Instagram DM, where we share"} the final price, shipping
+          charges (if any) and payment details.
+        </li>
         <li>
           Dispatch and delivery timelines are shared when your order is confirmed. <Placeholder>Add standard timelines &amp; courier partners</Placeholder>
         </li>
@@ -35,6 +39,7 @@ export default function ShippingReturnsPage() {
       <h2>Payment</h2>
       <ul>
         <li>All orders are prepaid. We do not offer Cash on Delivery (COD).</li>
+        {SHOP_ON && <li>You don&rsquo;t pay on this site. After you order, we send the final total and how to pay, and pack your order once the payment is in.</li>}
       </ul>
 
       <h2>Returns &amp; exchanges</h2>

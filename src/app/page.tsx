@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { products } from "@/lib/products";
 import { site } from "@/lib/site";
+import { SHOP_ON } from "@/lib/shop-api";
 import { Hero } from "@/components/home/Hero";
 import { CollectionPanels } from "@/components/home/CollectionPanels";
 import { HowToOrder } from "@/components/home/HowToOrder";
@@ -9,15 +9,13 @@ import { InstagramGallery } from "@/components/home/InstagramGallery";
 import { Marquee } from "@/components/home/Marquee";
 import { ReelTheatre } from "@/components/reels/ReelTheatre";
 import { Newsletter } from "@/components/home/Newsletter";
-import { ProductCard } from "@/components/product/ProductCard";
+import { Featured } from "@/components/home/Featured";
 import { Placeholder, SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { Ornament } from "@/components/ui/Ornament";
 import { InstagramIcon } from "@/components/ui/Icons";
 
 export default function HomePage() {
-  const featured = [...products].sort((a, b) => a.rank - b.rank).slice(0, 4);
-
   return (
     <>
       <Hero />
@@ -42,17 +40,9 @@ export default function HomePage() {
           <SectionHeading
             eyebrow="Featured"
             title={<span id="featured-heading">Loved on the loom</span>}
-            intro="A few of the sarees our community has been asking about. Prices and details are shared personally on WhatsApp."
+            intro={SHOP_ON ? "A few of the sarees our community has been asking about." : "A few of the sarees our community has been asking about. Prices and details are shared personally on WhatsApp."}
           />
-          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
-            {featured.map((p, i) => (
-              <li key={p.slug}>
-                <Reveal delay={i * 90}>
-                  <ProductCard product={p} />
-                </Reveal>
-              </li>
-            ))}
-          </ul>
+          <Featured />
           <div className="mt-8 text-center">
             <Link href="/shop" className="btn-outline">
               Shop all sarees

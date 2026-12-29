@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { collections, productsInCollection } from "@/lib/products";
+import { collections } from "@/lib/products";
+import { SareeCount } from "@/components/shop/SareeCount";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Reveal } from "@/components/ui/Reveal";
 import { ArrowRightIcon } from "@/components/ui/Icons";
@@ -23,7 +24,6 @@ export default function CollectionsPage() {
       />
       <div className="container-saaj space-y-20 pb-24 md:space-y-28">
         {collections.map((c, i) => {
-          const count = productsInCollection(c.slug).length;
           const flip = i % 2 === 1;
           return (
             <Reveal key={c.slug}>
@@ -42,7 +42,7 @@ export default function CollectionsPage() {
                 </Link>
                 <div className={flip ? "md:order-1 md:text-right" : ""}>
                   <p className="eyebrow text-rose-600">
-                    {String(i + 1).padStart(2, "0")} · {count} {count === 1 ? "saree" : "sarees"}
+                    {String(i + 1).padStart(2, "0")} · <SareeCount collection={c.slug} />
                   </p>
                   <h2 className="mt-4 text-4xl md:text-6xl">{c.name}</h2>
                   <p className="mt-5 text-lg leading-relaxed text-ink-soft">{c.blurb}</p>

@@ -49,7 +49,9 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
           }}
           onMouseLeave={() => setZoom(null)}
           aria-label={`Open full-screen view of ${name}`}
-          className="relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden bg-ivory-200"
+          className="relative block w-full cursor-zoom-in overflow-hidden bg-ivory-200"
+          // The photo's own shape, within reason, so a full-length saree isn't cropped at the head or hem.
+          style={{ aspectRatio: Math.min(1, Math.max(2 / 3, image.width / image.height)) }}
         >
           <Image
             src={image.src}

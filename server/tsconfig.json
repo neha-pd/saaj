@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "module": "ES2022", "moduleResolution": "bundler", "lib": ["ES2024"],
+    "types": ["./worker-configuration.d.ts", "node"],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "isolatedModules": true, "resolveJsonModule": true
+  },
+  "include": ["src", "worker-configuration.d.ts"]
+}

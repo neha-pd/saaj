@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { site } from "@/lib/site";
+import { SHOP_ON } from "@/lib/shop-api";
 import { whatsappLink } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Placeholder } from "@/components/ui/SectionHeading";
@@ -16,7 +17,9 @@ export const metadata: Metadata = {
 const faqs: { q: string; a: React.ReactNode }[] = [
   {
     q: "How do I place an order?",
-    a: "Add sarees to your bag and tap “Place order on WhatsApp”, or message us directly on WhatsApp or Instagram DM. We’ll confirm availability, the final price and payment details personally.",
+    a: SHOP_ON
+      ? "Add sarees to your bag and place your order on this site. We then message you on WhatsApp with the final total and how to pay. You can also order by WhatsApp or Instagram DM."
+      : "Add sarees to your bag and tap “Place order on WhatsApp”, or message us directly on WhatsApp or Instagram DM. We’ll confirm availability, the final price and payment details personally.",
   },
   { q: "Do you ship across India?", a: "Yes — we ship PAN India." },
   { q: "Do you offer Cash on Delivery?", a: "No. All orders are prepaid; we don’t offer COD." },

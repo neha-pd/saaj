@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { getProduct, type Product } from "@/lib/products";
+import { useCatalogue } from "@/lib/live-catalogue";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useStore } from "./StoreProvider";
 
 export function WishlistView() {
   const { wishlist } = useStore();
-  const items = wishlist.map(getProduct).filter((p): p is Product => Boolean(p));
+  const { products } = useCatalogue();
+  const items = wishlist.map((slug) => getProduct(slug, products)).filter((p): p is Product => Boolean(p));
 
   if (!items.length) {
     return (

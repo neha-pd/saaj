@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { collections, productsInCollection, type CollectionSlug } from "@/lib/products";
+import { collections, type CollectionSlug } from "@/lib/products";
+import { SareeCount } from "@/components/shop/SareeCount";
 import { ArrowRightIcon } from "@/components/ui/Icons";
 
 /** How each photo sits in its arch. The navy photo is zoomed from its hem so the text printed at its top is cropped away. */
@@ -20,7 +21,6 @@ export function CollectionPanels() {
   return (
     <ul className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 sm:scroll-px-8 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:px-0 lg:gap-7">
       {collections.map((c) => {
-        const count = productsInCollection(c.slug).length;
         const f = framing[c.slug];
         return (
           <li key={c.slug} className="w-[40vw] max-w-[13rem] shrink-0 snap-start md:w-auto md:max-w-none">
@@ -43,7 +43,7 @@ export function CollectionPanels() {
                 {c.name}
               </span>
               <span className="mt-1 inline-flex items-center gap-1.5 text-[0.65rem] tracking-[0.18em] text-ink-soft uppercase">
-                {count} {count === 1 ? "saree" : "sarees"}
+                <SareeCount collection={c.slug} />
                 <ArrowRightIcon size={12} className="-translate-x-1 text-rose-600 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
               </span>
             </Link>

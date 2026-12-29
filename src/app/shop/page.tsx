@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { products } from "@/lib/products";
+import { SHOP_ON } from "@/lib/shop-api";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ShopView } from "@/components/shop/ShopView";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -31,7 +32,7 @@ export default function ShopPage() {
     <>
       <PageHeader
         title="Shop All Sarees"
-        intro="Every drape, chosen with love. Filter to find yours — prices and availability are confirmed on WhatsApp."
+        intro={SHOP_ON ? "Every drape, chosen with love. Filter to find yours." : "Every drape, chosen with love. Filter to find yours — prices and availability are confirmed on WhatsApp."}
         crumbs={[{ label: "Shop" }]}
         compact
       />

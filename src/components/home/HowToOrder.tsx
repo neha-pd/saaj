@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { whatsappLink } from "@/lib/format";
+import { SHOP_ON } from "@/lib/shop-api";
 import { WhatsAppIcon } from "@/components/ui/Icons";
 
-/** Ordering steps — reflects how SAAJ actually sells today (Instagram bio: DM to order, PAN India, no COD, no returns). */
-const steps = [
+/** Ordering steps: on the website when the backend is on, otherwise on WhatsApp. */
+const steps = SHOP_ON ? [
+  { title: "Choose your saree", text: "Add it to your bag and place your order here in a minute." },
+  { title: "Pay after we message you", text: "We send the final total and how to pay on WhatsApp." },
+  { title: "Delivered to your door", text: "We ship across India, carefully packed." },
+] : [
   { title: "Choose your saree", text: "Browse the collection and save the ones you love to your wishlist." },
   { title: "Message us on WhatsApp", text: "Send us the saree in one tap. We confirm price, availability and details personally." },
   { title: "Delivered to your door", text: "We ship across India, carefully packed." },
@@ -46,7 +51,7 @@ export function HowToOrder() {
         <div className="mt-8 flex flex-col items-center gap-4">
           <div className="flex flex-col gap-3 sm:flex-row">
             <a href={whatsappLink("Hello SAAJ! I'd like to order a saree.")} target="_blank" rel="noopener noreferrer" className="btn-whatsapp">
-              <WhatsAppIcon size={18} /> Order on WhatsApp
+              <WhatsAppIcon size={18} /> {SHOP_ON ? "Ask us on WhatsApp" : "Order on WhatsApp"}
             </a>
             <Link href="/shop" className="btn-outline">
               Browse sarees

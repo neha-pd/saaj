@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/site";
+import { SHOP_ON } from "@/lib/shop-api";
 import { StoreProvider } from "@/components/store/StoreProvider";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 import { FloatingActions } from "@/components/layout/FloatingActions";
+import { ShopOnly } from "@/components/layout/ShopOnly";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { QuickView } from "@/components/product/QuickView";
@@ -72,6 +74,8 @@ const organizationJsonLd = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-IN" className={`${cormorant.variable} ${jost.variable}`}>
+      {/* Ask for live prices early, before the page's scripts have loaded. */}
+      <head>{SHOP_ON && <link rel="preload" href="/api/catalogue" as="fetch" crossOrigin="anonymous" />}</head>
       <body className="flex min-h-dvh flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
         <a
           href="#main"
@@ -85,17 +89,21 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
         <StoreProvider>
           <ReelViewerProvider reels={getReels()}>
-            <AnnouncementBar />
-            <Header />
+            <ShopOnly>
+              <AnnouncementBar />
+              <Header />
+            </ShopOnly>
             <main id="main" className="flex-1">
               {children}
             </main>
-            <Footer />
-            <CartDrawer />
-            <SearchDialog />
-            <QuickView />
-            <FloatingActions />
-            <MobileTabBar />
+            <ShopOnly>
+              <Footer />
+              <CartDrawer />
+              <SearchDialog />
+              <QuickView />
+              <FloatingActions />
+              <MobileTabBar />
+            </ShopOnly>
           </ReelViewerProvider>
         </StoreProvider>
       </body>

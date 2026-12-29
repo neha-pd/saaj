@@ -1,6 +1,14 @@
 # SAAJ – Threads of Tradition
 
-E-commerce frontend for SAAJ handloom sarees, built with Next.js 16 (App Router) and Tailwind CSS 4.
+Online shop for SAAJ handloom sarees: the website (Next.js 16, Tailwind CSS 4) and, in [`server/`](server/README.md), the
+backend with stock, orders, the staff dashboard and the Gemini connection.
+
+There are two ways to build it:
+
+| Build | What you get |
+| --- | --- |
+| `npm run build:live` | The full shop, served by the backend. Customers order on the site and staff work in `/dashboard`. See [`server/README.md`](server/README.md). |
+| GitHub Pages (below) | The earlier catalogue. Orders go to WhatsApp and there is no dashboard. |
 
 ```bash
 npm install
@@ -21,7 +29,9 @@ GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/saaj npm run build   # writes ./out
 
 For plain `<img>`/`<video>` paths into `public/`, wrap them in `asset()` from `src/lib/asset.ts` so they get the `/saaj` prefix. `next/link` and `next/image` add it automatically.
 
-## Adding and editing sarees (admin)
+## Adding and editing sarees (GitHub Pages version only)
+
+With the full shop, use **Sarees** in `/dashboard` instead: `content/products/` is then only the starting data.
 
 Go to **https://neha-pd.github.io/saaj/admin/** and choose **Sign In Using Access Token**. ("Sign In with GitHub" needs an OAuth server, which this setup doesn't use.)
 
@@ -46,7 +56,9 @@ How it works: each saree is a file in `content/products/<slug>.json`. Before eve
 | `src/lib/instagram.ts` | Saree photographs from Instagram |
 | `src/lib/reels.ts` | Reels list; `reels.server.ts` detects video files in `public/reels/` |
 | `src/app/globals.css` | Brand palette (sampled from the logo), fonts and shared utilities |
-| `src/components/store/StoreProvider.tsx` | Cart and wishlist state (stored in localStorage) |
+| `src/components/store/StoreProvider.tsx` | Bag and wishlist (stored in localStorage) |
+| `src/lib/live-catalogue.ts` | Live prices and stock from the backend |
+| `src/components/dashboard/` | The staff dashboard |
 | `public/ig/`, `public/brand/` | Images saved from @saaj_threadsoftradition |
 | `public/hero/` | Original AI-generated mood imagery for the home hero (decorative, not a product photo). Alternates: `navy-buti-folds`, `navy-pallu-tassels`, `layered-sheer-waves` |
 
@@ -87,8 +99,8 @@ Gold text on ivory doesn't meet contrast requirements, so gold is decorative on 
 - [ ] Replace the 640px Instagram images with full-resolution product photos (several angles per saree for the gallery).
 - [ ] Fill in real product data (weave, fabric, price…) through `/admin`.
 - [ ] Later: Telegram bot for uploads from a phone chat (planned, not built).
-- [ ] Payment: checkout currently sends the order to WhatsApp, matching how SAAJ takes orders today. Add a payment gateway such as Razorpay if wanted (see the TODO in `CartContents.tsx`).
-- [ ] Newsletter: connect a provider (see the TODO in `Newsletter.tsx`).
+- [ ] Payment: collected outside the site and recorded in the dashboard. Automatic matching can be added later (see `server/README.md`).
+- [ ] Newsletter: sign-ups are saved in the dashboard. Sending emails isn't built.
 - [ ] Contact form: it opens WhatsApp today. Optionally also post to email or a form service.
 - [ ] Instagram: connect the Graph API or a feed service so the gallery updates automatically.
 - [ ] If a custom domain is added, update `site.url` and drop `NEXT_PUBLIC_BASE_PATH` in the workflow (used for canonical URLs, sitemap and JSON-LD).

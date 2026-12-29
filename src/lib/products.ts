@@ -42,6 +42,8 @@ export type Product = {
   rank: number;
   badge?: string;
   instagramUrl?: string;
+  /** Pieces left, up to 10. null or missing = not counted, so availability is confirmed personally. */
+  left?: number | null;
 };
 
 /** Keep in sync with COLLECTIONS in scripts/build-catalogue.mjs and public/admin/config.yml. */
@@ -124,23 +126,23 @@ export const collections: Collection[] = [
 /** Built from content/products/*.json by scripts/build-catalogue.mjs (edit sarees at /admin). */
 export const products = catalogue as Product[];
 
-export function getProduct(slug: string) {
-  return products.find((p) => p.slug === slug);
+export function getProduct(slug: string, list = products) {
+  return list.find((p) => p.slug === slug);
 }
 
 export function getCollection(slug: string) {
   return collections.find((c) => c.slug === slug);
 }
 
-export function productsInCollection(slug: CollectionSlug) {
-  return products.filter((p) => p.collections.includes(slug));
+export function productsInCollection(slug: CollectionSlug, list = products) {
+  return list.filter((p) => p.collections.includes(slug));
 }
 
-export function relatedProducts(product: Product, limit = 4) {
-  const shared = products.filter(
+export function relatedProducts(product: Product, limit = 4, list = products) {
+  const shared = list.filter(
     (p) => p.slug !== product.slug && p.collections.some((c) => product.collections.includes(c)),
   );
-  const rest = products.filter((p) => p.slug !== product.slug && !shared.includes(p));
+  const rest = list.filter((p) => p.slug !== product.slug && !shared.includes(p));
   return [...shared, ...rest].slice(0, limit);
 }
 

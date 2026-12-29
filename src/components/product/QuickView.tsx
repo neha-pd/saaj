@@ -1,18 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useCallback } from "react";
 import { getProduct } from "@/lib/products";
-import { formatPrice } from "@/lib/format";
+import { useCatalogue } from "@/lib/live-catalogue";
 import { useStore } from "@/components/store/StoreProvider";
 import { Overlay } from "@/components/ui/Overlay";
+import { Availability, Price, ProductLink } from "./ProductBits";
 import { ProductPurchase } from "./ProductPurchase";
 import { Swatches } from "./Swatches";
 
 export function QuickView() {
   const { quickView, setQuickView } = useStore();
-  const product = quickView ? getProduct(quickView) : undefined;
+  const { products } = useCatalogue();
+  const product = quickView ? getProduct(quickView, products) : undefined;
   const close = useCallback(() => setQuickView(null), [setQuickView]);
 
   return (
@@ -33,8 +34,9 @@ export function QuickView() {
               <p className="eyebrow text-rose-600">Handloom saree</p>
               <h2 className="mt-3 text-3xl md:text-4xl">{product.name}</h2>
               <p className={`mt-3 ${product.price == null ? "text-rose-700 italic" : "text-lg"}`}>
-                {formatPrice(product.price)}
+                <Price product={product} />
               </p>
+              <Availability product={product} className="mt-2" />
             </div>
             <p className="text-sm leading-relaxed text-ink-soft">{product.description}</p>
             <div className="flex items-center gap-3">
@@ -42,13 +44,13 @@ export function QuickView() {
               <Swatches colours={product.colours} />
             </div>
             <ProductPurchase product={product} compact />
-            <Link
-              href={`/products/${product.slug}`}
+            <ProductLink
+              slug={product.slug}
               onClick={close}
               className="self-start text-[0.72rem] font-medium tracking-[0.22em] text-navy-800 uppercase link-underline"
             >
               View full details
-            </Link>
+            </ProductLink>
           </div>
         </div>
       )}

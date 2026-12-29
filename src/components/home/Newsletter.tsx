@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { SHOP_ON, api, messageOf } from "@/lib/shop-api";
 import { Ornament } from "@/components/ui/Ornament";
 
-/**
- * TODO(launch): POST the email to the mailing provider (Mailchimp, Klaviyo,
- * Brevo…) via a server action or route handler. Currently validates and
- * confirms locally only.
- */
+/** Saves the address in SAAJ's own list (dashboard → Settings). Hidden when there is no backend to save it. */
 export function Newsletter() {
-  const [status, setStatus] = useState<"idle" | "done" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [error, setError] = useState("");
+  if (!SHOP_ON) return null;
 
   return (
     <section className="bg-ivory-200" aria-labelledby="newsletter-title">
@@ -31,10 +30,17 @@ export function Newsletter() {
           <form
             className="mx-auto mt-6 flex max-w-lg flex-col gap-3 sm:flex-row"
             noValidate
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const email = new FormData(e.currentTarget).get("email")?.toString() ?? "";
-              setStatus(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "done" : "error");
+              const email = new FormData(e.currentTarget).get("email")?.toString().trim() ?? "";
+              setStatus("sending");
+              try {
+                await api("subscribe", { body: { email } });
+                setStatus("done");
+              } catch (failed) {
+                setError(messageOf(failed));
+                setStatus("error");
+              }
             }}
           >
             <label htmlFor="newsletter-email" className="sr-only">
@@ -51,14 +57,14 @@ export function Newsletter() {
               aria-describedby={status === "error" ? "newsletter-error" : undefined}
               className="field flex-1 !bg-ivory-50"
             />
-            <button type="submit" className="btn-primary">
+            <button type="submit" className="btn-primary" disabled={status === "sending"}>
               Subscribe
             </button>
           </form>
         )}
         {status === "error" && (
           <p id="newsletter-error" className="mt-3 text-sm text-rose-700" role="alert">
-            Please enter a valid email address.
+            {error}
           </p>
         )}
       </div>

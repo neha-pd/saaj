@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useCatalogue } from "@/lib/live-catalogue";
 import { useCallback, useMemo, useState } from "react";
-import { collections, products } from "@/lib/products";
-import { formatPrice } from "@/lib/format";
+import { collections, type Product } from "@/lib/products";
+import { Price, ProductLink } from "@/components/product/ProductBits";
 import { useStore } from "@/components/store/StoreProvider";
 import { Overlay } from "@/components/ui/Overlay";
 import { SearchIcon } from "@/components/ui/Icons";
 
-export function searchProducts(query: string) {
+export function searchProducts(query: string, products: Product[]) {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   return products.filter((p) => {
@@ -31,7 +32,8 @@ export function searchProducts(query: string) {
 export function SearchDialog() {
   const { searchOpen, setSearchOpen } = useStore();
   const [query, setQuery] = useState("");
-  const results = useMemo(() => searchProducts(query), [query]);
+  const { products } = useCatalogue();
+  const results = useMemo(() => searchProducts(query, products), [query, products]);
   const close = useCallback(() => {
     setSearchOpen(false);
     setQuery("");
@@ -69,13 +71,15 @@ export function SearchDialog() {
             <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
               {results.map((p) => (
                 <li key={p.slug}>
-                  <Link href={`/products/${p.slug}`} onClick={close} className="group block">
+                  <ProductLink slug={p.slug} onClick={close} className="group block">
                     <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
                       <Image src={p.images[0].src} alt={p.images[0].alt} fill sizes="200px" className="object-cover transition duration-700 group-hover:scale-105" />
                     </div>
                     <p className="mt-2 font-display text-lg leading-snug text-navy-800">{p.name}</p>
-                    <p className="text-xs text-ink-soft">{formatPrice(p.price)}</p>
-                  </Link>
+                    <p className="text-xs text-ink-soft">
+                      <Price product={p} />
+                    </p>
+                  </ProductLink>
                 </li>
               ))}
             </ul>

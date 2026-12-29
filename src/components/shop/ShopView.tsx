@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { collections, NOT_SPECIFIED, products, type Product } from "@/lib/products";
+import { collections, NOT_SPECIFIED, type Product } from "@/lib/products";
+import { useCatalogue } from "@/lib/live-catalogue";
 import { ProductCard } from "@/components/product/ProductCard";
 import { searchProducts } from "@/components/layout/SearchDialog";
 import { Overlay } from "@/components/ui/Overlay";
@@ -26,9 +27,6 @@ const SORTS = [
 type FilterKey = "collection" | "price" | "colour" | "fabric";
 
 const unique = (values: string[]) => [...new Set(values)].sort();
-const colourOptions = unique(products.flatMap((p) => p.colours.map((c) => c.name)));
-const fabricOptions = unique(products.map((p) => p.fabric ?? NOT_SPECIFIED));
-const colourHex = Object.fromEntries(products.flatMap((p) => p.colours.map((c) => [c.name, c.hex])));
 
 function matchesPrice(p: Product, bands: string[]) {
   if (!bands.length) return true;
@@ -61,6 +59,15 @@ export function ShopView() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const { products } = useCatalogue();
+  const { colourOptions, fabricOptions, colourHex } = useMemo(
+    () => ({
+      colourOptions: unique(products.flatMap((p) => p.colours.map((c) => c.name))),
+      fabricOptions: unique(products.map((p) => p.fabric ?? NOT_SPECIFIED)),
+      colourHex: Object.fromEntries(products.flatMap((p) => p.colours.map((c) => [c.name, c.hex]))),
+    }),
+    [products],
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
 
@@ -84,7 +91,7 @@ export function ShopView() {
   }
 
   const results = useMemo(() => {
-    const pool = query.trim() ? searchProducts(query) : products;
+    const pool = query.trim() ? searchProducts(query, products) : products;
     const filtered = pool.filter(
       (p) =>
         (!selected.collection.length || p.collections.some((c) => selected.collection.includes(c))) &&
@@ -93,7 +100,7 @@ export function ShopView() {
         (!selected.fabric.length || selected.fabric.includes(p.fabric ?? NOT_SPECIFIED)),
     );
     return sortProducts(filtered, sort);
-  }, [selected, sort, query]);
+  }, [products, selected, sort, query]);
 
   const update = (mutate: (next: URLSearchParams) => void) => {
     const next = new URLSearchParams(params.toString());

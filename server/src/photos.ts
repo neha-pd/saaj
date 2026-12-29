@@ -1,0 +1,53 @@
+/**
+ * Saree photos, kept in Workers KV (free, no card needed). Each photo is stored
+ * twice: full size and a small one for cards. To move to R2 later, change only this file.
+ */
+import { addPhoto } from "./shop";
+import { ShopError, randomId } from "./util";
+
+const MAX_BYTES = 3_000_000;
+
+/** Trust the file's own first bytes, not the name or type the browser claims. */
+function imageType(bytes: Uint8Array) {
+  const at = (i: number, ...want: number[]) => want.every((b, n) => bytes[i + n] === b);
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (at(0, 0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  return null;
+}
+
+async function readImage(value: File | string | null) {
+  if (!(value instanceof File)) throw new ShopError(400, "No photo was sent.");
+  if (value.size > MAX_BYTES) throw new ShopError(413, "That photo is too large.");
+  const bytes = await value.arrayBuffer();
+  const type = imageType(new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
+  if (!type) throw new ShopError(400, "Use a JPG, PNG or WebP photo.");
+  return { bytes, type };
+}
+
+export async function savePhoto(env: Env, slug: string, form: FormData) {
+  const [full, small] = await Promise.all([readImage(form.get("full")), readImage(form.get("small"))]);
+  const size = (name: string) => {
+    const n = Number(form.get(name));
+    if (!Number.isInteger(n) || n < 1 || n > 10_000) throw new ShopError(400, "The photo's size is missing.");
+    return n;
+  };
+  const id = randomId(12);
+  await Promise.all([
+    env.PHOTOS.put(id, full.bytes, { metadata: { type: full.type } }),
+    env.PHOTOS.put(`${id}-small`, small.bytes, { metadata: { type: small.type } }),
+  ]);
+  return addPhoto(env, slug, { src: `/photos/${id}`, alt: String(form.get("alt") ?? "").trim().slice(0, 200), width: size("width"), height: size("height") });
+}
+
+export async function servePhoto(env: Env, url: URL) {
+  const id = url.pathname.slice("/photos/".length);
+  if (!/^[\w-]{16}$/.test(id)) return new Response("Not found", { status: 404 });
+  const wanted = Number(url.searchParams.get("w")) || 0;
+  const key = wanted > 0 && wanted <= 828 ? `${id}-small` : id;
+  const { value, metadata } = await env.PHOTOS.getWithMetadata<{ type: string }>(key, { type: "stream", cacheTtl: 86_400 });
+  if (!value) return new Response("Not found", { status: 404 });
+  return new Response(value, {
+    headers: { "content-type": metadata?.type ?? "image/webp", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" },
+  });
+}
