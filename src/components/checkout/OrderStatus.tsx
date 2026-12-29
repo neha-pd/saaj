@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { JoinForm } from "@/components/account/JoinForm";
 import { WhatsAppIcon } from "@/components/ui/Icons";
+import { TrackParcel, type TrackingLink } from "@/components/ui/TrackParcel";
 import { setMe, useAccount, type Me } from "@/lib/account";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { api, messageOf } from "@/lib/shop-api";
@@ -14,7 +15,7 @@ type CustomerOrder = {
   number: string; status: "new" | "confirmed" | "shipped" | "delivered" | "cancelled"; createdAt: string; firstName: string; city: string;
   items: { slug: string; name: string; colour: string; photo: string; qty: number; price: number | null }[];
   itemsTotal: number | null; shipping: number | null; discount: number; total: number | null; paid: number; due: number | null;
-  payment: "price_needed" | "unpaid" | "part_paid" | "paid"; courier: string; tracking: string; paymentNote: string;
+  payment: "price_needed" | "unpaid" | "part_paid" | "paid"; courier: string; tracking: string; trackingLink: TrackingLink; paymentNote: string;
 };
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -88,10 +89,12 @@ export function OrderStatus() {
           </a>
         </div>
       )}
-      {order.tracking && (
-        <p className="mt-6 rounded-2xl bg-rose-50 p-5">
-          Sent with <strong className="font-medium">{order.courier || "our courier"}</strong>. Tracking number: <strong className="font-medium select-all">{order.tracking}</strong>
-        </p>
+      {order.status === "shipped" && (
+        <div className="mt-6 rounded-3xl bg-rose-50 p-5 md:p-8">
+          <p className="text-xl leading-snug text-navy-800">Sent with {order.courier || "our courier"}</p>
+          {order.tracking && <p className="mt-1 leading-relaxed text-ink-soft">Tracking number <strong className="font-medium break-words text-navy-800 select-all">{order.tracking}</strong></p>}
+          <div className="mt-5 empty:hidden sm:max-w-sm"><TrackParcel courier={order.courier} tracking={order.tracking} link={order.trackingLink} className="btn-primary" label="Track your parcel" /></div>
+        </div>
       )}
 
       {!cancelled && (

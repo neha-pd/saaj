@@ -7,7 +7,8 @@ import { api, messageOf } from "@/lib/shop-api";
 import { go } from "./Dashboard";
 import { NewOrder } from "./NewOrder";
 import { OrderDetail } from "./OrderDetail";
-import type { OrderRow, Summary } from "./types";
+import { DoneCard, PaidStep, TrackingStep, deliver, firstName, type Done } from "./OrderSteps";
+import type { OrderFull, OrderRow, Summary } from "./types";
 import { Problem, Standing, button, downloadCsv, input, inr, useAction, when } from "./ui";
 
 const QUEUES = [
@@ -33,6 +34,15 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
   const [page, setPage] = useState<(Page & { key: string }) | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const more = useAction();
+  const step = useAction();
+  /** The order whose small form is open in the list. */
+  const [quick, setQuick] = useState<{ order: OrderRow; what: "paid" | "tracking" } | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
+  const finish = (what: Done["what"], order: OrderFull) => {
+    setQuick(null);
+    setDone({ what, order });
+    changed();
+  };
   const exporting = useAction();
   const key = `${queue}|${search}`;
 
@@ -118,7 +128,7 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
             {exporting.busy ? "Saving…" : "Download"}
           </button>
         </div>
-        <Problem>{problem ?? exporting.problem}</Problem>
+        <Problem>{problem ?? exporting.problem ?? step.problem}</Problem>
 
         {!list ? (
           !problem && <p className="py-10 text-center text-ink-soft" role="status">Loading orders…</p>
@@ -149,6 +159,18 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
                     </span>
                   </span>
                 </button>
+                <Steps
+                  order={o}
+                  open={quick?.order.id === o.id ? quick.what : null}
+                  busy={step.busy}
+                  onOpen={(what) => (setDone(null), setQuick(what && { order: o, what }))}
+                  onDelivered={() => void step.run(async () => finish("delivered", await deliver(o)))}
+                />
+                {quick?.order.id === o.id && (
+                  <div className="border-t border-sand-300/70 bg-ivory-100 p-4">
+                    {quick.what === "paid" ? <PaidStep order={o} onDone={(x) => finish("paid", x)} onOther={() => go({ order: o.number, add: null })} /> : <TrackingStep order={o} onDone={(x) => finish("sent", x)} />}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -169,7 +191,53 @@ export function Orders({ summary, version, changed }: { summary: Summary | null;
           </button>
         )}
       </div>
+      {done && !open && (
+        <DoneCard
+          key={done.order.number + done.what}
+          done={done}
+          onClose={() => setDone(null)}
+          onUndone={() => (setDone(null), changed())}
+          onNext={() => {
+            // It may have left this list (To collect), so finish the parcel on the order's own page.
+            const row = list?.orders.find((o) => o.id === done.order.id);
+            setDone(null);
+            if (row) setQuick({ order: { ...row, ...done.order }, what: "tracking" });
+            else go({ order: done.order.number, add: null });
+          }}
+        />
+      )}
       {side && <div className="xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto">{side}</div>}
     </div>
   );
+}
+
+/** The next step for one order, right on the list. */
+function Steps({ order: o, open, busy, onOpen, onDelivered }: { order: OrderRow; open: "paid" | "tracking" | null; busy: boolean; onOpen: (what: "paid" | "tracking" | null) => void; onDelivered: () => void }) {
+  const small = "!min-h-11 !px-4";
+  const due = o.due != null && o.due > 0;
+  const packed = o.status === "shipped" || o.status === "delivered";
+  const see = () => go({ order: o.number, add: null });
+  const toggle = (what: "paid" | "tracking", label: string) => (
+    <button type="button" aria-expanded={open === what} className={`${open === what ? button.quiet : button.primary} ${small}`} onClick={() => onOpen(open === what ? null : what)}>
+      {open === what ? "Close" : label}
+      <span className="sr-only"> {o.number}</span>
+    </button>
+  );
+  const list =
+    o.status === "cancelled" ? o.paid > 0 && <button type="button" className={`${button.quiet} ${small}`} onClick={see}>Record the refund</button>
+    : o.payment === "price_needed" ? <button type="button" className={`${button.primary} ${small}`} onClick={see}>Set the price</button>
+    : (
+      <>
+        {due && toggle("paid", `${firstName(o)} paid`)}
+        {!due && !packed && toggle("tracking", "Add tracking")}
+        {o.status === "shipped" && (
+          <button type="button" className={`${due ? button.quiet : button.primary} ${small}`} disabled={busy} onClick={onDelivered}>
+            Delivered
+            <span className="sr-only"> {o.number}</span>
+          </button>
+        )}
+        {!packed && due && <button type="button" className={`${button.quiet} ${small}`} onClick={see}>Send the total</button>}
+      </>
+    );
+  return <div className="flex flex-wrap gap-2 px-3 pb-3 empty:hidden max-sm:pl-20 sm:px-4 sm:pb-4 sm:pl-22">{list}</div>;
 }

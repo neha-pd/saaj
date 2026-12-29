@@ -8,6 +8,7 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/shop.ts` | The shop's rules: stock, orders, payments. The website, dashboard and Gemini all use these. |
 | `src/api.ts` | `/api/…` for the website, `/api/admin/…` for the dashboard |
 | `src/auth.ts` | Staff sign-in: email and password, reset links, passcodes |
+| `src/couriers.ts` | Reads a pasted tracking number, link or courier message, and makes the customer's tracking link |
 | `src/customers.ts` | Customer accounts, first-time / second-time / regular groups, offers |
 | `src/outreach.ts` | Offers and news by email, only to customers who said yes |
 | `src/tryon.ts` | "See it on you" and model photos, with Cloudflare's free AI |
@@ -29,7 +30,7 @@ npm run db:local && npm run seed:local        # a local database with the four s
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 32 checks, with their own throwaway database
+npm test                                      # 34 checks, with their own throwaway database
 ```
 
 ## Put it live (first time)
@@ -101,6 +102,10 @@ business or creator account.
 
 - **Payment is collected outside the website.** Staff check the money has arrived, then record it. To add automatic matching
   later, call `recordPayment` in `src/shop.ts` from the new code. It refuses overpayment and double recording.
+- **Paid, sent, delivered** are one or two taps on the orders list, each with a WhatsApp message ready and an Undo. The same steps
+  work in chat by name ("Sunita paid by UPI"). A payment taken back stays in the order's history.
+- **Tracking links:** Blue Dart, Xpressbees, Ekart and Shiprocket open on the parcel. India Post, DTDC, Delhivery and Professional
+  only have a page that asks for the number, so the button copies it first. A pasted link is always used as it is.
 - **Stock can't go below zero.** The database refuses it, so two people can't buy the same last piece.
 - **Empty stock means "not counted".** The saree can always be ordered, and staff confirm it.
 - **A new address** (custom domain) means changing `PUBLIC_URL`, rebuilding, and connecting Gemini again.

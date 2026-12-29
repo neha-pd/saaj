@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { personFor, useOffer } from "./customers";
+import { readTracking, trackingLink } from "./couriers";
 import { ShopError, now, randomId, rupees, sha256, slugify } from "./util";
 
 /** Whoever is making a change. `label` is what the order history shows. */
@@ -250,7 +251,7 @@ export async function addPhoto(env: Env, slug: string, photo: Photo) {
 type OrderRow = {
   id: string; number: number; source: string; status: Status; customer_name: string; phone: string; email: string; address: string;
   city: string; state: string; pincode: string; customer_note: string; shipping: number | null; discount: number; courier: string;
-  tracking: string; alert: string; offer_code: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
+  tracking: string; tracking_url: string; alert: string; offer_code: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
 };
 
 /** Indian mobile numbers only: accepts +91, 0 and spaces, keeps the 10 digits. */
@@ -404,6 +405,7 @@ const toOrder = (r: OrderRow) => ({
   customerNote: r.customer_note,
   courier: r.courier,
   tracking: r.tracking,
+  trackingLink: trackingLink({ courier: r.courier, tracking: r.tracking, url: r.tracking_url }),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   ...money(r),
@@ -544,10 +546,22 @@ export async function recordPayment(env: Env, ref: string, input: unknown, actor
   return getOrder(env, order.id);
 }
 
+/** For a payment recorded by mistake. The order's history keeps both entries. */
+export async function undoPayment(env: Env, ref: string, paymentId: number | null, actor: Actor) {
+  const order = await getOrder(env, ref);
+  const p = paymentId == null ? order.payments.at(-1) : order.payments.find((x) => x.id === paymentId);
+  if (!p) throw new ShopError(404, paymentId == null ? "No payment has been recorded on this order." : "That payment isn't on this order any more.", "not_found");
+  const done = await env.DB.prepare("DELETE FROM payments WHERE id = ?1 AND order_id = ?2 AND (SELECT SUM(amount) FROM payments WHERE order_id = ?2) - amount >= 0").bind(p.id, order.id).run();
+  if (!done.meta.changes) throw new ShopError(409, "A refund was recorded after this payment. Take the refund back first.");
+  await env.DB.batch([event(env, order.id, actor, `Took back ${p.amount < 0 ? "the refund of " : ""}${rupees(Math.abs(p.amount))} (recorded by mistake)`), touch(env, order.id)]);
+  return getOrder(env, order.id);
+}
+
 const statusChange = z.object({
   status: z.enum(STATUSES),
   courier: text(60).optional(),
-  tracking: text(80).optional(),
+  /** A number, a link, or the courier's whole message. */
+  tracking: text(600).optional(),
   allowUnpaid: z.boolean().default(false),
 });
 
@@ -571,14 +585,16 @@ export async function setStatus(env: Env, ref: string, input: unknown, actor: Ac
     return getOrder(env, order.id);
   }
 
-  if ((data.status === "shipped" || data.status === "delivered") && order.payment !== "paid" && !data.allowUnpaid) {
+  if ((data.status === "shipped" || data.status === "delivered") && order.payment !== "paid" && !data.allowUnpaid && !(order.status === "shipped" && data.status === "shipped")) {
     throw new ShopError(409, order.total == null ? "This order has no final price yet." : `${rupees(order.due!)} is still due on this order.`, "unpaid");
   }
-  const courier = data.courier ?? order.courier;
-  const tracking = data.tracking ?? order.tracking;
+  const parcel = data.tracking === undefined ? null : readTracking(data.tracking, data.courier ?? order.courier);
+  const courier = parcel?.courier ?? data.courier ?? order.courier;
+  const by = courier ? ` with ${courier}${(parcel?.tracking ?? order.tracking) ? ` (${parcel?.tracking ?? order.tracking})` : ""}` : "";
   await env.DB.batch([
-    env.DB.prepare("UPDATE orders SET status = ?, courier = ?, tracking = ?, updated_at = ? WHERE id = ? AND status <> 'cancelled'").bind(data.status, courier, tracking, now(), order.id),
-    event(env, order.id, actor, `Marked ${data.status}${data.status === "shipped" && courier ? ` with ${courier}${tracking ? ` (${tracking})` : ""}` : ""}`),
+    env.DB.prepare("UPDATE orders SET status = ?1, courier = ?2, tracking = COALESCE(?3, tracking), tracking_url = COALESCE(?4, tracking_url), updated_at = ?5 WHERE id = ?6 AND status <> 'cancelled'")
+      .bind(data.status, courier.slice(0, 60), parcel?.tracking ?? null, parcel?.url ?? null, now(), order.id),
+    event(env, order.id, actor, data.status !== "shipped" ? `Marked ${data.status}` : order.status === "shipped" ? `Changed the tracking${by}` : `Marked shipped${by}`),
   ]);
   return getOrder(env, order.id);
 }
@@ -603,6 +619,43 @@ export async function addNote(env: Env, ref: string, input: unknown, actor: Acto
   return getOrder(env, order.id);
 }
 
+/**
+ * WhatsApp messages for one order, ready to send. `link` is the customer's private order page:
+ * the dashboard includes it, chat leaves it out.
+ */
+export async function orderMessages(env: Env, o: Order, link = true) {
+  const { payDetails } = await getSettings(env);
+  const hello = `Namaste ${o.customer.name.split(" ")[0]}!`;
+  const page = link ? ["", `Your order: ${env.PUBLIC_URL}/order/?id=${o.id}`] : [];
+  const t = o.trackingLink;
+  const say = {
+    ask: o.due != null && o.due > 0 && [
+      `${hello} Thank you for your SAAJ order ${o.number}.`, "",
+      ...o.items.map((i, n) => `${n + 1}. ${i.name}${i.colour ? ` (${i.colour})` : ""} × ${i.qty}: ${rupees(i.price! * i.qty)}`),
+      o.shipping != null && `Shipping: ${o.shipping === 0 ? "free" : rupees(o.shipping)}`, o.discount > 0 && `Discount: − ${rupees(o.discount)}`, `Total: ${rupees(o.total!)}`,
+      ...(o.paid > 0 ? [`Already paid: ${rupees(o.paid)}`, `Still to pay: ${rupees(o.due)}`] : []), ...(payDetails ? ["", payDetails] : []), ...page,
+    ],
+    paid: o.paid > 0 && [`${hello} We've received ${rupees(o.paid)} for your SAAJ order ${o.number}. Thank you!`, o.due! > 0 ? `${rupees(o.due!)} is still to pay.` : o.status === "new" || o.status === "confirmed" ? "We'll send you the tracking link as soon as it's packed." : null, ...page],
+    sent: (o.status === "shipped" || o.status === "delivered") && [
+      `${hello} Your SAAJ order ${o.number} is on its way${o.courier ? ` with ${o.courier}` : ""}.`, o.tracking !== "" && `Tracking number: ${o.tracking}`, t && `${t.exact ? "Track it here" : "Enter the number here"}: ${t.url}`, ...page,
+    ],
+    delivered: o.status === "delivered" && [`${hello} Your SAAJ order ${o.number} has been delivered. We hope you love it! We'd be so happy to see a photo of you wearing it.`],
+  };
+  return Object.fromEntries(Object.entries(say).filter(([, l]) => l).map(([k, l]) => [k, (l as unknown[]).filter((x) => typeof x === "string").join("\n")])) as Partial<Record<keyof typeof say, string>>;
+}
+
+/** Staff say a name more often than a number. Finds the one order they mean, or says which ones match. */
+export async function findOrder(env: Env, ref: string, queue: Queue, what: string) {
+  const said = ref.trim();
+  if (/^(?:SAAJ-?)?\d{4,9}$/i.test(said)) return getOrder(env, said);
+  const digits = said.replace(/\D/g, "").slice(-10);
+  const { orders } = await listOrders(env, { queue, search: said, limit: 100 });
+  const match = orders.filter((o) => (queue !== "all" || o.status !== "cancelled") && (o.customer.name.toLowerCase().includes(said.toLowerCase()) || (digits.length >= 6 && o.customer.phone.includes(digits))));
+  if (match.length === 1) return getOrder(env, match[0].id);
+  if (!match.length) throw new ShopError(404, `No order ${what ? `${what} ` : ""}found for "${said}".`, "not_found");
+  throw new ShopError(409, `${match.length} orders match "${said}": ${match.slice(0, 6).map((o) => `${o.number} (${o.customer.name}, ${o.customer.city || "no city"}, ${o.total == null ? "no price yet" : rupees(o.total)}, ${o.createdAt.slice(0, 10)})`).join("; ")}. Ask which one.`, "which");
+}
+
 /** What the customer sees on their private order link. No address or phone, because links get forwarded. */
 export async function customerOrder(env: Env, id: string) {
   if (id.length < 20) throw new ShopError(404, "We couldn't find that order.", "not_found");
@@ -612,7 +665,7 @@ export async function customerOrder(env: Env, id: string) {
     number: order.number, status: order.status, createdAt: order.createdAt, firstName: order.customer.name.split(" ")[0], city: order.customer.city,
     items: order.items.map(({ slug, name, colour, photo, qty, price }) => ({ slug, name, colour, photo, qty, price })),
     itemsTotal: order.itemsTotal, shipping: order.shipping, discount: order.discount, total: order.total, paid: order.paid, due: order.due, payment: order.payment,
-    courier: order.courier, tracking: order.tracking, paymentNote,
+    courier: order.courier, tracking: order.tracking, trackingLink: order.trackingLink, paymentNote,
   };
 }
 

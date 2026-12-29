@@ -259,6 +259,49 @@ test("whole journey: order, collect offline, ship, deliver", async () => {
   assert.ok(sent.data.events.some((e) => e.who === "Ravi" && /₹1,050/.test(e.what)));
 });
 
+test("tracking: staff paste a number, a link or the courier's whole message", async () => {
+  const { readTracking, trackingLink } = await import("../src/couriers.ts");
+  const read = (text, chosen) => { const r = readTracking(text, chosen); return [r.courier, r.tracking, trackingLink(r)?.url ?? null, trackingLink(r)?.exact ?? null]; };
+  assert.deepEqual(read("EG123456789IN", "DTDC"), ["India Post", "EG123456789IN", "https://www.indiapost.gov.in/", false], "only India Post numbers look like this");
+  assert.deepEqual(read("eg 123 456 789 in"), ["India Post", "EG123456789IN", "https://www.indiapost.gov.in/", false]);
+  assert.deepEqual(read("12345678901", "blue dart"), ["Blue Dart", "12345678901", "https://www.bluedart.com/trackdartresultthirdparty?trackFor=0&trackNo=12345678901", true]);
+  assert.deepEqual(read("https://shiprocket.co/tracking/9988776655", "DTDC"), ["Shiprocket", "9988776655", "https://shiprocket.co/tracking/9988776655", true], "a known link beats the chosen courier");
+  assert.deepEqual(read("Dear customer, your DTDC shipment no. D12345678 is booked. Track: http://www.dtdc.in/t?cn=D12345678. Thank you"), ["DTDC", "D12345678", "https://www.dtdc.in/t?cn=D12345678", true]);
+  assert.deepEqual(read("AWB 778899001122 via Delhivery, call 9876543210")[1], "778899001122");
+  assert.deepEqual(read("bus parcel, driver Raju", "Kadamba bus"), ["Kadamba bus", "BUS PARCEL, DRIVER RAJU", null, null]);
+  assert.equal(readTracking("javascript:alert(1)").url, "");
+  assert.match(trackingLink({ courier: "Blue Dart", tracking: 'x"><b>', url: "" }).url, /trackNo=x%22%3E%3Cb%3E$/);
+});
+
+test("paid, sent, delivered: ready messages, undo, and the customer's tracking link", async () => {
+  await call("POST", "/api/admin/sarees/counted/stock", { cookie: owner, body: { change: 1 } });
+  const o = (await order([{ slug: "counted", qty: 1 }], 1000, { name: "Tara Shet", phone: "9811100011" })).data;
+  const at = (method, action, body) => call(method, `/api/admin/orders/${o.number}/${action}`, { cookie: staffCookie, body });
+  const start = (await call("GET", `/api/admin/orders/${o.number}`, { cookie: staffCookie })).data;
+  assert.deepEqual(Object.keys(start.messages), ["ask"]);
+  assert.match(start.messages.ask, /^Namaste Tara![^]*Total: ₹1,000[^]*\/order\/\?id=/);
+  const paid = (await at("POST", "payments", { amount: 1000, method: "upi", paidBefore: 0 })).data;
+  assert.match(paid.messages.paid, /received ₹1,000[^]*tracking link/);
+  const back = (await at("DELETE", `payments/${paid.payments[0].id}`)).data;
+  assert.deepEqual([back.paid, back.due, back.payments.length], [0, 1000, 0]);
+  assert.ok(back.events.some((e) => e.who === "Ravi" && /Took back ₹1,000/.test(e.what)), "the history keeps it");
+  assert.equal((await at("DELETE", `payments/${paid.payments[0].id}`)).status, 404, "only once");
+  await at("POST", "payments", { amount: 1000, method: "upi" });
+  const refund = (await at("POST", "payments", { amount: -400, method: "upi" })).data;
+  assert.equal((await at("DELETE", `payments/${refund.payments[0].id}`)).status, 409, "a refunded payment can't vanish from under its refund");
+  await at("DELETE", `payments/${refund.payments[1].id}`);
+  const sent = (await at("POST", "status", { status: "shipped", courier: "DTDC", tracking: "https://www.bluedart.com/trackdartresultthirdparty?trackFor=0&trackNo=55667788990" })).data;
+  assert.deepEqual([sent.courier, sent.tracking], ["Blue Dart", "55667788990"]);
+  assert.match(sent.messages.sent, /with Blue Dart\.\nTracking number: 55667788990\nTrack it here: https:\/\/www\.bluedart/);
+  const fixed = (await at("POST", "status", { status: "shipped", courier: "DTDC", tracking: "D99887766" })).data;
+  assert.deepEqual([fixed.courier, fixed.tracking, fixed.trackingLink.exact], ["DTDC", "D99887766", false], "the old link goes when the number changes");
+  assert.ok(fixed.events.some((e) => /Changed the tracking with DTDC/.test(e.what)));
+  const seen = (await call("GET", `/api/orders/${o.id}`)).data;
+  assert.equal(seen.trackingLink.url, "https://www.dtdc.com/track-your-shipment/");
+  assert.ok(!("messages" in seen) && !JSON.stringify(seen).includes("9811100011"));
+  assert.match((await at("POST", "status", { status: "delivered" })).data.messages.delivered, /photo of you/);
+});
+
 test("an order with no price yet waits for one", async () => {
   const r = await order([{ slug: "no-price", qty: 1 }], null);
   assert.equal(r.status, 201);
@@ -396,6 +439,22 @@ test("Gemini: discovery, sign-in with a passcode, tools, and cut-off when staff 
   assert.match((await use("set_stock", { saree: "gemini-test-saree", stock: 7 })).text, /"stock":7/);
   assert.equal((await use("set_stock", { saree: "gemini-test-saree", stock: -1 })).bad, true);
   assert.equal((await use("record_payment", { order: "SAAJ-9999", amount: 5, method: "upi" })).bad, true);
+  await call("POST", "/api/admin/sarees/counted/stock", { cookie: owner, body: { change: 3 } });
+  const by = async (name, phone) => (await order([{ slug: "counted", qty: 1 }], 1000, { name, phone })).data.number;
+  const [veena, lata1, lata2] = [await by("Veena Gaude", "9811100021"), await by("Lata Naik", "9811100022"), await by("Lata Prabhu", "9811100023")];
+  const which = await use("record_payment", { order: "Lata", method: "upi" });
+  assert.ok(which.bad && which.text.includes(lata1) && which.text.includes(lata2), "two people called Lata: it asks which");
+  const got = JSON.parse((await use("record_payment", { order: "veena", method: "upi" })).text);
+  assert.deepEqual([got.number, got.payment, got.paid], [veena, "paid", "₹1,000"]);
+  assert.match(decodeURIComponent(got.tellTheCustomer), /^https:\/\/wa\.me\/919811100021\?text=Namaste Veena!/);
+  assert.ok(!/order\/\?id=/.test(decodeURIComponent(got.tellTheCustomer)), "the private order page stays out of chat");
+  assert.equal((await use("record_payment", { order: "veena", method: "upi" })).bad, true, "not twice");
+  assert.equal((await use("ship_order", { order: "Lata Naik", tracking: "EG123456789IN" })).bad, true, "unpaid orders aren't sent by accident");
+  const gone = JSON.parse((await use("ship_order", { order: "Veena", tracking: "https://shiprocket.co/tracking/4455667788" })).text);
+  assert.deepEqual([gone.status, gone.courier, gone.trackingLink], ["shipped", "Shiprocket", "https://shiprocket.co/tracking/4455667788"]);
+  assert.equal(JSON.parse((await use("ship_order", { order: "9811100021", tracking: "EG123456789IN" })).text).courier, "India Post", "found by phone, tracking corrected");
+  assert.equal(JSON.parse((await use("update_order_status", { order: "Veena", status: "delivered" })).text).status, "delivered");
+  assert.equal((await use("message_for_customer", { order: lata1, about: "sent" })).bad, true);
   const seen = await use("get_order", { order: "SAAJ-1001" });
   assert.match(seen.text, /Temple Road/);
   assert.ok(!/"id":"[\w-]{20,}"/.test(seen.text), "the customer's private link isn't shared with Gemini");

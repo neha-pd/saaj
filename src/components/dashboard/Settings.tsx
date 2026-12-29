@@ -219,7 +219,7 @@ const GeminiPanel = ({ url }: { url: string }) => (
   <Panel title="Run the shop from Gemini">
     <p className="text-ink-soft">Orders, sarees, slides, exhibitions, posters, offers, customers and messages: everything in this dashboard can also be done by chat. Gemini asks before it changes anything, and changes are live straight away.</p>
     <ul className="mt-3 space-y-1.5">
-      {["Show me the orders to ship", "Set the stock of SK-102 to 3", "Add our stall 70 at Krantivira Maidan, Ponda, 9 to 12 January, and make the poster", "Make a 10% offer for second orders, till Sunday"].map((x) => (
+      {["Who still has to pay?", "Sunita paid by UPI", "Send Sunita's order, tracking EG123456789IN", "Set the stock of SK-102 to 3", "Add our stall 70 at Krantivira Maidan, Ponda, 9 to 12 January, and make the poster", "Make a 10% offer for second orders, till Sunday"].map((x) => (
         <li key={x} className="rounded-xl bg-ivory-100 px-3 py-2">“{x}”</li>
       ))}
     </ul>

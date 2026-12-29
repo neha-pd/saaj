@@ -5,19 +5,15 @@ import { useCallback, useEffect, useState } from "react";
 import { STATES } from "@/lib/india";
 import { api, messageOf } from "@/lib/shop-api";
 import { go } from "./Dashboard";
+import { TrackParcel } from "@/components/ui/TrackParcel";
+import { METHODS, PaidStep, TrackingStep, deliver, firstName } from "./OrderSteps";
 import type { Customer, OrderFull, Settings } from "./types";
 import { ConfirmButton, CopyButton, Field, Panel, Problem, Standing, button, input, inr, useAction, wa, when } from "./ui";
 
-const METHODS = [
-  { id: "upi", label: "UPI" },
-  { id: "bank", label: "Bank transfer" },
-  { id: "cash", label: "Cash" },
-  { id: "other", label: "Other" },
-];
 const methodName = (id: string) => METHODS.find((m) => m.id === id)?.label ?? id;
 const whole = (v: FormDataEntryValue | null) => (v == null || String(v).trim() === "" ? null : Math.round(Number(v)));
 
-type Send = (action: string, body: unknown) => Promise<void>;
+type Send = (action: string, body: unknown, method?: "POST" | "DELETE") => Promise<void>;
 
 export function OrderDetail({ number, version, changed }: { number: string; version: number; changed: () => void }) {
   const [order, setOrder] = useState<OrderFull | null>(null);
@@ -31,12 +27,10 @@ export function OrderDetail({ number, version, changed }: { number: string; vers
   }, [number, version]);
   useEffect(() => void api<Settings>("admin/settings").then(setSettings, () => {}), []);
 
+  const show = useCallback((o: OrderFull) => (setOrder(o), changed()), [changed]);
   const send: Send = useCallback(
-    async (action, body) => {
-      setOrder(await api<OrderFull>(`admin/orders/${number}/${action}`, { body }));
-      changed();
-    },
-    [number, changed],
+    async (action, body, method = "POST") => show(await api<OrderFull>(`admin/orders/${number}/${action}`, { method, body })),
+    [number, show],
   );
 
   const back = (
@@ -65,7 +59,7 @@ export function OrderDetail({ number, version, changed }: { number: string; vers
         </p>
       </header>
 
-      <NextStep order={order} settings={settings} link={link} send={send} />
+      <NextStep order={order} settings={settings} send={send} show={show} />
       {order.customerNote && (
         <Panel title="Customer's note">
           <p className="whitespace-pre-line">{order.customerNote}</p>
@@ -77,7 +71,7 @@ export function OrderDetail({ number, version, changed }: { number: string; vers
         <Panel title="Payments">
           <ul className="space-y-3">
             {order.payments.map((p) => (
-              <li key={p.id} className="flex justify-between gap-3">
+              <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-3">
                 <span>
                   {p.amount < 0 ? "Refund by" : "Received by"} {methodName(p.method)}
                   <span className="block text-sm text-ink-soft">
@@ -86,6 +80,7 @@ export function OrderDetail({ number, version, changed }: { number: string; vers
                   </span>
                 </span>
                 <span className="font-medium">{p.amount < 0 ? `− ${inr(-p.amount)}` : inr(p.amount)}</span>
+                <TakeBack payment={p} send={send} />
               </li>
             ))}
           </ul>
@@ -99,12 +94,11 @@ export function OrderDetail({ number, version, changed }: { number: string; vers
 
 /* -------------------------------------------------- the one thing to do next */
 
-function NextStep({ order, settings, link, send }: { order: OrderFull; settings: Settings | null; link: string; send: Send }) {
+function NextStep({ order, settings, send, show }: { order: OrderFull; settings: Settings | null; send: Send; show: (o: OrderFull) => void }) {
   const { busy, problem, run } = useAction();
   const [early, setEarly] = useState(false);
-  const { customer: c } = order;
-  const first = c.name.split(" ")[0];
-  const lines = order.items.map((i, n) => `${n + 1}. ${i.name}${i.colour ? ` (${i.colour})` : ""} × ${i.qty}${i.price == null ? "" : `: ${inr(i.price * i.qty)}`}`);
+  const [changing, setChanging] = useState(false);
+  const { customer: c, messages: say = {} } = order;
 
   if (order.status === "cancelled") {
     return order.paid > 0 ? <PaymentForm order={order} refund send={send} /> : null;
@@ -141,25 +135,27 @@ function NextStep({ order, settings, link, send }: { order: OrderFull; settings:
   if (order.status === "delivered" && order.payment === "paid") return null;
 
   if (order.status === "shipped") {
-    const text = `Hello ${first}! Your SAAJ order ${order.number} is on its way${order.courier ? ` with ${order.courier}` : ""}.${order.tracking ? `\nTracking number: ${order.tracking}` : ""}\n\nYour order: ${link}`;
     return (
       <>
-        {order.payment !== "paid" && <Collect order={order} settings={settings} link={link} lines={lines} send={send} />}
-        <Panel title="On the way">
-          {(order.courier || order.tracking) && (
-            <p className="mb-3">
-              {order.courier} {order.tracking && <span className="font-medium select-all">{order.tracking}</span>}
-            </p>
-          )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <a href={wa(c.phone, text)} target="_blank" rel="noopener noreferrer" className={button.whatsapp}>
-              Send tracking
-            </a>
-            <button type="button" className={button.primary} disabled={busy} onClick={() => run(() => send("status", { status: "delivered", allowUnpaid: true }))}>
-              Mark delivered
+        {order.payment !== "paid" && <Collect order={order} settings={settings} send={send} show={show} />}
+        <Panel title={`On the way${order.courier ? ` with ${order.courier}` : ""}`}>
+          {order.tracking && <p className="mb-3 text-lg break-words select-all">{order.tracking}</p>}
+          <div className="grid gap-2">
+            {say.sent && c.phone && (
+              <a href={wa(c.phone, say.sent)} target="_blank" rel="noopener noreferrer" className={button.whatsapp}>
+                Send tracking to {firstName(order)}
+              </a>
+            )}
+            <button type="button" className={button.primary} disabled={busy} onClick={() => run(async () => show(await deliver(order)))}>
+              Delivered
             </button>
+            <TrackParcel courier={order.courier} tracking={order.tracking} link={order.trackingLink} className={button.quiet} />
           </div>
           <div className="mt-3 empty:hidden"><Problem>{problem}</Problem></div>
+          <button type="button" className="mt-2 min-h-11 text-navy-800 underline underline-offset-4" aria-expanded={changing} onClick={() => setChanging((x) => !x)}>
+            {changing ? "Keep it as it is" : order.tracking ? "Change the tracking" : "Add the tracking"}
+          </button>
+          {changing && <div className="mt-2"><TrackingStep order={order} onDone={(o) => (show(o), setChanging(false))} /></div>}
         </Panel>
       </>
     );
@@ -168,77 +164,54 @@ function NextStep({ order, settings, link, send }: { order: OrderFull; settings:
   if (order.payment !== "paid" && !early) {
     return (
       <>
-        <Collect order={order} settings={settings} link={link} lines={lines} send={send} />
+        <Collect order={order} settings={settings} send={send} show={show} />
         {order.status !== "delivered" && (
           <button type="button" className="min-h-11 text-sm text-ink-soft underline underline-offset-4" onClick={() => setEarly(true)}>
-            Ship before it&rsquo;s paid
+            Send it before it&rsquo;s paid
           </button>
         )}
       </>
     );
   }
 
-  const missing = !c.address || !c.city || !c.pincode;
   return (
-    <Panel title={order.payment === "paid" ? "Pack and ship" : `Ship with ${inr(order.due!)} still due`}>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = new FormData(e.currentTarget);
-          void run(() => send("status", { status: "shipped", courier: form.get("courier"), tracking: form.get("tracking"), allowUnpaid: order.payment !== "paid" }));
-        }}
-      >
-        {missing && <p className="text-sm text-rose-700">The delivery address isn&rsquo;t complete. Add it below before you ship.</p>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Courier">{(id) => <input id={id} name="courier" list="couriers" maxLength={60} className={input} />}</Field>
-          <Field label="Tracking number">{(id) => <input id={id} name="tracking" maxLength={80} autoCapitalize="characters" className={input} />}</Field>
-        </div>
-        <datalist id="couriers">
-          {["India Post", "DTDC", "Blue Dart", "Delhivery", "Professional Couriers"].map((x) => (
-            <option key={x} value={x} />
-          ))}
-        </datalist>
-        <Problem>{problem}</Problem>
-        <div className="flex flex-wrap gap-2">
-          <button className={`${button.primary} flex-1`} disabled={busy}>
-            Mark shipped
-          </button>
-          {early && (
-            <button type="button" className={button.quiet} onClick={() => setEarly(false)}>
-              Go back
-            </button>
-          )}
-        </div>
-      </form>
+    <Panel title={order.payment === "paid" ? "Paid. Pack it and add the tracking" : `Send with ${inr(order.due!)} still due`}>
+      {say.paid && c.phone && order.payment === "paid" && (
+        <a href={wa(c.phone, say.paid)} target="_blank" rel="noopener noreferrer" className={`${button.whatsapp} mb-4 w-full`}>
+          Tell {firstName(order)} the money arrived
+        </a>
+      )}
+      <TrackingStep order={order} onDone={show} />
+      {early && (
+        <button type="button" className={`${button.quiet} mt-2 w-full`} onClick={() => setEarly(false)}>
+          Go back
+        </button>
+      )}
     </Panel>
   );
 }
 
-function Collect({ order, settings, link, lines, send }: { order: OrderFull; settings: Settings | null; link: string; lines: string[]; send: Send }) {
-  const { customer: c } = order;
-  const text = [
-    `Hello ${c.name.split(" ")[0]}! Thank you for your SAAJ order ${order.number}.`,
-    "",
-    ...lines,
-    ...(order.shipping != null ? [`Shipping: ${order.shipping === 0 ? "free" : inr(order.shipping)}`] : []),
-    ...(order.discount ? [`Discount: − ${inr(order.discount)}`] : []),
-    `Total: ${inr(order.total!)}`,
-    ...(order.paid ? [`Already paid: ${inr(order.paid)}`, `Still to pay: ${inr(order.due!)}`] : []),
-    ...(settings?.payDetails ? ["", settings.payDetails] : []),
-    "",
-    `Your order: ${link}`,
-  ].join("\n");
+function Collect({ order, settings, send, show }: { order: OrderFull; settings: Settings | null; send: Send; show: (o: OrderFull) => void }) {
+  const [full, setFull] = useState(false);
+  const { customer: c, messages: say = {} } = order;
   return (
     <>
-      <Panel title={`Ask for ${inr(order.due!)}`}>
-        {order.shipping == null && <p className="mb-3 text-sm text-ink-soft">Shipping isn&rsquo;t set yet. Add it under Sarees and total first if you charge for it.</p>}
-        <a href={wa(c.phone, text)} target="_blank" rel="noopener noreferrer" className={`${button.whatsapp} w-full`}>
-          Send the total on WhatsApp
-        </a>
-        {settings && !settings.payDetails && <p className="mt-3 text-sm text-ink-soft">Save how customers should pay in Settings, and it will be added to this message.</p>}
-      </Panel>
-      <PaymentForm key={order.paid} order={order} send={send} />
+      {say.ask && c.phone && (
+        <Panel title={`Ask for ${inr(order.due!)}`}>
+          {order.shipping == null && <p className="mb-3 text-sm text-ink-soft">Shipping isn&rsquo;t set yet. Add it under Sarees and total first if you charge for it.</p>}
+          <a href={wa(c.phone, say.ask)} target="_blank" rel="noopener noreferrer" className={`${button.whatsapp} w-full`}>
+            Send the total on WhatsApp
+          </a>
+          {settings && !settings.payDetails && <p className="mt-3 text-sm text-ink-soft">Save how customers should pay in Settings, and it will be added to this message.</p>}
+        </Panel>
+      )}
+      {full ? (
+        <PaymentForm key={order.paid} order={order} send={send} />
+      ) : (
+        <Panel title={`${firstName(order)} paid?`}>
+          <PaidStep order={order} onDone={show} onOther={() => setFull(true)} />
+        </Panel>
+      )}
     </>
   );
 }
@@ -259,7 +232,7 @@ function PaymentForm({ order, refund = false, send }: { order: OrderFull; refund
         <p className="text-sm text-ink-soft">{refund ? "Send the money back first, then record it here." : "First check the money is in SAAJ’s account. A screenshot isn’t proof."}</p>
         <fieldset>
           <legend className="mb-1 text-sm text-navy-800">{refund ? "Sent by" : "Received by"}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-4 gap-2">
             {METHODS.map((m, i) => (
               <label key={m.id} className="flex min-h-11 cursor-pointer items-center rounded-xl justify-center border border-sand-300 px-2 text-center text-[0.95rem] has-checked:border-navy-800 has-checked:bg-navy-100 has-focus-visible:outline-2 has-focus-visible:outline-rose-600">
                 <input type="radio" name="method" value={m.id} defaultChecked={i === 0} className="sr-only" />
@@ -280,6 +253,22 @@ function PaymentForm({ order, refund = false, send }: { order: OrderFull; refund
         </button>
       </form>
     </Panel>
+  );
+}
+
+function TakeBack({ payment, send }: { payment: OrderFull["payments"][number]; send: Send }) {
+  const { busy, problem, run } = useAction();
+  return (
+    <div className="-ml-5 w-full has-[[role=group]]:ml-0">
+      <ConfirmButton
+        label="Recorded by mistake?"
+        ask={`Take back this ${inr(Math.abs(payment.amount))}? The order shows it as not ${payment.amount < 0 ? "refunded" : "paid"} again. The history keeps a line about it.`}
+        yes="Take it back"
+        disabled={busy}
+        onYes={() => void run(() => send(`payments/${payment.id}`, undefined, "DELETE"))}
+      />
+      <Problem>{problem}</Problem>
+    </div>
   );
 }
 

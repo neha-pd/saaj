@@ -155,8 +155,11 @@ async function handleCustomer(request: Request, env: Env, url: URL, route: strin
 const uploadView = (s: shop.Saree) => ({ name: s.name, slug: s.slug, photos: s.photos, hidden: s.hidden, max: shop.MAX_PHOTOS });
 
 async function handleAdmin(request: Request, env: Env, method: string, path: string, q: URLSearchParams, me: shop.Actor): Promise<Response> {
-  const [area, ref = "", action = ""] = path.split("/").map(decodeURIComponent);
+  const [area, ref = "", action = "", part = ""] = path.split("/").map(decodeURIComponent);
   const route = `${method} ${area}${ref ? "/:id" : ""}${action ? `/${action}` : ""}`;
+
+  /** One order, with the WhatsApp messages that fit it now. */
+  const order = async (o: shop.Order) => json({ ...o, messages: await shop.orderMessages(env, o) });
 
   switch (route) {
     case "GET summary":
@@ -175,17 +178,19 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
     case "POST orders":
       return json(await shop.placeStaffOrder(env, await body(request), me), 201);
     case "GET orders/:id":
-      return json(await shop.getOrder(env, ref));
+      return order(await shop.getOrder(env, ref));
     case "POST orders/:id/amounts":
-      return json(await shop.setAmounts(env, ref, await body(request), me));
+      return order(await shop.setAmounts(env, ref, await body(request), me));
     case "POST orders/:id/payments":
-      return json(await shop.recordPayment(env, ref, await body(request), me));
+      return order(await shop.recordPayment(env, ref, await body(request), me));
+    case "DELETE orders/:id/payments":
+      return order(await shop.undoPayment(env, ref, Number(part) || 0, me));
     case "POST orders/:id/status":
-      return json(await shop.setStatus(env, ref, await body(request), me));
+      return order(await shop.setStatus(env, ref, await body(request), me));
     case "POST orders/:id/customer":
-      return json(await shop.updateCustomer(env, ref, await body(request), me));
+      return order(await shop.updateCustomer(env, ref, await body(request), me));
     case "POST orders/:id/notes":
-      return json(await shop.addNote(env, ref, await body(request), me));
+      return order(await shop.addNote(env, ref, await body(request), me));
 
     case "GET sarees":
       return json(await shop.listSarees(env, { search: q.get("search") ?? "" }));

@@ -3,7 +3,7 @@ export type OrderState = "new" | "confirmed" | "shipped" | "delivered" | "cancel
 export type Customer = { name: string; phone: string; email: string; address: string; city: string; state: string; pincode: string };
 
 export type OrderRow = {
-  id: string; number: string; source: "website" | "staff"; status: OrderState; customer: Customer; customerNote: string; courier: string; tracking: string;
+  id: string; number: string; source: "website" | "staff"; status: OrderState; customer: Customer; customerNote: string; courier: string; tracking: string; trackingLink: { url: string; exact: boolean } | null;
   createdAt: string; updatedAt: string; itemsTotal: number | null; shipping: number | null; discount: number; total: number | null; paid: number; due: number | null;
   payment: Payment; summary: string; photo: string;
 };
@@ -12,6 +12,8 @@ export type OrderFull = Omit<OrderRow, "summary" | "photo"> & {
   payments: { id: number; amount: number; method: string; reference: string; receivedAt: string; recordedBy: string }[];
   events: { at: string; who: string; what: string }[];
   offerCode: string; pastOrders: number;
+  /** WhatsApp messages that fit the order now. */
+  messages?: Partial<Record<"ask" | "paid" | "sent" | "delivered", string>>;
 };
 export type Photo = { src: string; alt: string; width: number; height: number };
 export type Saree = {
