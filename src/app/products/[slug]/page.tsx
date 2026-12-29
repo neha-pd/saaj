@@ -103,7 +103,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           <div className="lg:sticky lg:top-28 lg:self-start">
             {product.badge && <p className="eyebrow mb-4 text-rose-600">{product.badge}</p>}
             <h1 className="text-4xl leading-[1.08] md:text-5xl">{product.name}</h1>
-            {product.nameIsPlaceholder && (
+            {site.showPlaceholderNotes && product.nameIsPlaceholder && (
               <p className="mt-2">
                 <Placeholder>Working title — replace with SAAJ&rsquo;s product name</Placeholder>
               </p>

@@ -66,9 +66,11 @@ export default function OurStoryPage() {
             Today we share our sarees across India, and you&rsquo;ll often find us in person at exhibitions, where
             nothing makes us happier than watching someone find &ldquo;the one&rdquo;.
           </p>
-          <p>
-            <Placeholder>Add founder name, photo &amp; personal note</Placeholder>
-          </p>
+          {site.showPlaceholderNotes && (
+            <p>
+              <Placeholder>Add founder name, photo &amp; personal note</Placeholder>
+            </p>
+          )}
         </Reveal>
       </section>
 
@@ -102,9 +104,11 @@ export default function OurStoryPage() {
             Every handloom saree bought is a vote for that knowledge to continue — for looms to keep working, and for
             the patience and artistry behind them to be valued.
           </p>
-          <p>
-            <Placeholder>Add details of the weaving clusters / artisans SAAJ works with</Placeholder>
-          </p>
+          {site.showPlaceholderNotes && (
+            <p>
+              <Placeholder>Add details of the weaving clusters / artisans SAAJ works with</Placeholder>
+            </p>
+          )}
           <Link href="/handloom-craft" className="btn-outline mt-4">
             Discover the craft
           </Link>

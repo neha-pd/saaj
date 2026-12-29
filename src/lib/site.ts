@@ -8,9 +8,10 @@
 export const site = {
   /**
    * Shows dashed "placeholder" markers wherever real brand info is still
-   * missing. Set to false once all placeholders are replaced.
+   * missing, plus sections that have no real content yet (reviews, some policy
+   * lines). Off on the live site; set to true locally to see what is left.
    */
-  showPlaceholderNotes: true,
+  showPlaceholderNotes: false,
   name: "SAAJ",
   fullName: "SAAJ – Threads of Tradition",
   tagline: "Threads of Tradition",

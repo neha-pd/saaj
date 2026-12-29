@@ -1,3 +1,4 @@
+import { site } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PolicyPage } from "@/components/ui/PolicyPage";
@@ -12,9 +13,11 @@ export const metadata: Metadata = {
 export default function ShippingReturnsPage() {
   return (
     <PolicyPage title="Shipping & Returns">
-      <p>
-        <Placeholder>Policy summary drafted from SAAJ&rsquo;s Instagram bio — have it reviewed before launch</Placeholder>
-      </p>
+      {site.showPlaceholderNotes && (
+        <p>
+          <Placeholder>Policy summary drafted from SAAJ&rsquo;s Instagram bio — have it reviewed before launch</Placeholder>
+        </p>
+      )}
       <h2>Shipping</h2>
       <ul>
         <li>We ship PAN India — to any deliverable address in India.</li>
@@ -22,9 +25,11 @@ export default function ShippingReturnsPage() {
         <li>
           Dispatch and delivery timelines are shared when your order is confirmed. <Placeholder>Add standard timelines &amp; courier partners</Placeholder>
         </li>
-        <li>
-          International shipping: <Placeholder>Confirm whether SAAJ ships outside India</Placeholder>
-        </li>
+        {site.showPlaceholderNotes && (
+          <li>
+            International shipping: <Placeholder>Confirm whether SAAJ ships outside India</Placeholder>
+          </li>
+        )}
       </ul>
 
       <h2>Payment</h2>
@@ -42,9 +47,11 @@ export default function ShippingReturnsPage() {
         <li>
           Please ask us for additional photos or a video before ordering — we&rsquo;re happy to help you choose with confidence.
         </li>
-        <li>
-          Damaged-in-transit parcels: <Placeholder>Add SAAJ&rsquo;s process (e.g. unboxing video requirement)</Placeholder>
-        </li>
+        {site.showPlaceholderNotes && (
+          <li>
+            Damaged-in-transit parcels: <Placeholder>Add SAAJ&rsquo;s process (e.g. unboxing video requirement)</Placeholder>
+          </li>
+        )}
       </ul>
 
       <p className="mt-10">

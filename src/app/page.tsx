@@ -98,9 +98,11 @@ export default function HomePage() {
                 SAAJ exists to bring that warmth to you. We choose sarees we would treasure ourselves — rich zari
                 borders, scattered butis, soft everyday drapes — and share them personally, one conversation at a time.
               </p>
-              <p>
-                <Placeholder>Add SAAJ&rsquo;s founder story &amp; weaver partnerships here</Placeholder>
-              </p>
+              {site.showPlaceholderNotes && (
+                <p>
+                  <Placeholder>Add SAAJ&rsquo;s founder story &amp; weaver partnerships here</Placeholder>
+                </p>
+              )}
             </div>
             <Link href="/our-story" className="btn-outline-light mt-7">
               Read our story
@@ -130,28 +132,30 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials — placeholders until genuine reviews are supplied */}
-      <section className="bg-ivory-100 py-14 md:py-16" aria-labelledby="reviews-heading">
-        <div className="container-saaj">
-          <SectionHeading eyebrow="Kind words" title={<span id="reviews-heading">From the SAAJ family</span>} />
-          <ul className="mt-8 grid gap-6 md:grid-cols-3">
-            {[1, 2, 3].map((n) => (
-              <li key={n}>
-                <figure className="flex h-full flex-col border border-sand-300/80 bg-ivory-50 p-8">
-                  <span aria-hidden className="font-display text-6xl leading-none text-gold-500">“</span>
-                  <blockquote className="mt-2 flex-1 font-display text-xl leading-relaxed text-ink-soft italic">
-                    Customer review {n} will appear here.
-                  </blockquote>
-                  <figcaption className="mt-6 space-y-2">
-                    <p className="eyebrow text-navy-800">Customer name</p>
-                    <Placeholder>Replace with a genuine review (see the “customer reviews” highlight on Instagram)</Placeholder>
-                  </figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {/* Testimonials — hidden from visitors until genuine reviews are supplied */}
+      {site.showPlaceholderNotes && (
+        <section className="bg-ivory-100 py-14 md:py-16" aria-labelledby="reviews-heading">
+          <div className="container-saaj">
+            <SectionHeading eyebrow="Kind words" title={<span id="reviews-heading">From the SAAJ family</span>} />
+            <ul className="mt-8 grid gap-6 md:grid-cols-3">
+              {[1, 2, 3].map((n) => (
+                <li key={n}>
+                  <figure className="flex h-full flex-col border border-sand-300/80 bg-ivory-50 p-8">
+                    <span aria-hidden className="font-display text-6xl leading-none text-gold-500">“</span>
+                    <blockquote className="mt-2 flex-1 font-display text-xl leading-relaxed text-ink-soft italic">
+                      Customer review {n} will appear here.
+                    </blockquote>
+                    <figcaption className="mt-6 space-y-2">
+                      <p className="eyebrow text-navy-800">Customer name</p>
+                      <Placeholder>Replace with a genuine review (see the “customer reviews” highlight on Instagram)</Placeholder>
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <Newsletter />
     </>

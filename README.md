@@ -70,7 +70,7 @@ Gold text on ivory doesn't meet contrast requirements, so gold is decorative on 
 - Diwali exhibition details: Krantivira Maidan, Ponda, Stall 70, 28 Oct – 1 Nov, 11am–8pm. The announcement hides itself after the event.
 - All photographs.
 
-**Not available, so marked as placeholders.** With `site.showPlaceholderNotes = true`, these show as dashed rose labels:
+**Not available, so marked as placeholders.** With `site.showPlaceholderNotes = true`, these show as dashed rose labels (hidden on the live site):
 - Product names: descriptive working titles based on the photos.
 - Prices: shown as "Price on request".
 - Fabric, weave, length, blouse piece and care: shown as "Details on request".
@@ -92,4 +92,4 @@ Gold text on ivory doesn't meet contrast requirements, so gold is decorative on 
 - [ ] Contact form: it opens WhatsApp today. Optionally also post to email or a form service.
 - [ ] Instagram: connect the Graph API or a feed service so the gallery updates automatically.
 - [ ] If a custom domain is added, update `site.url` and drop `NEXT_PUBLIC_BASE_PATH` in the workflow (used for canonical URLs, sitemap and JSON-LD).
-- [ ] Replace every placeholder, then set `showPlaceholderNotes: false`.
+- [ ] Replace every placeholder. They are hidden on the live site (`showPlaceholderNotes: false`); set it to `true` locally to see what is left.

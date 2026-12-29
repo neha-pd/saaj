@@ -11,9 +11,11 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <PolicyPage title="Terms & Conditions">
-      <p>
-        <Placeholder>Template outline only — complete with the legal business name and have it reviewed before launch</Placeholder>
-      </p>
+      {site.showPlaceholderNotes && (
+        <p>
+          <Placeholder>Template outline only — complete with the legal business name and have it reviewed before launch</Placeholder>
+        </p>
+      )}
       <h2>About these terms</h2>
       <p>
         These terms apply to purchases from {site.fullName}. By placing an order you agree to them.
@@ -31,10 +33,14 @@ export default function TermsPage() {
       </p>
       <h2>Returns</h2>
       <p>All sales are final — we do not accept returns. See Shipping &amp; Returns for details.</p>
-      <h2>Governing law</h2>
-      <p>
-        <Placeholder>Add jurisdiction, legal entity name &amp; registered address</Placeholder>
-      </p>
+      {site.showPlaceholderNotes && (
+        <>
+          <h2>Governing law</h2>
+          <p>
+            <Placeholder>Add jurisdiction, legal entity name &amp; registered address</Placeholder>
+          </p>
+        </>
+      )}
     </PolicyPage>
   );
 }
