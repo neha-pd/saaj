@@ -11,10 +11,14 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/mcp.ts` | The tools Gemini gets |
 | `src/pages.ts` | Live product pages, sitemap, the "Let Gemini run the shop?" page |
 | `src/photos.ts` | Photo and video storage |
+| `src/site.ts` | First screen, collection pictures, exhibitions and popups (dashboard → Website) |
+| `src/alerts.ts` | The email the team gets for each website order, through Resend |
 | `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag |
 | `migrations/` | The database's structure |
 
 ## Try it on your computer
+
+Once everything below has been done, `npm run local` in the folder above starts it again.
 
 ```bash
 npm install                                   # here and in the folder above
@@ -22,7 +26,7 @@ npm run db:local && npm run seed:local        # a local database with the four s
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 echo 'SETUP_CODE=local-setup-code' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 21 checks, with their own throwaway database
+npm test                                      # 23 checks, with their own throwaway database
 ```
 
 ## Put it live (first time)
@@ -55,6 +59,12 @@ npm test && (cd .. && NEXT_PUBLIC_SITE_URL=<address> npm run build:live) && npm 
 ```
 
 Run `npm run db:live` first if `migrations/` has a new file. Never edit a migration that is already live: add a new one.
+
+## Order emails
+
+The owner pastes a Resend key in Settings, and a test email proves it works. Resend's free plan allows 100 emails a day.
+Without a domain of its own, it only delivers to the address the Resend account was opened with. If Resend is down, the
+hourly job tries again for a day; the order is always in the dashboard.
 
 ## Instagram reels
 

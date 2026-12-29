@@ -38,6 +38,7 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
 
       {s && (
         <Panel title="Photos" action={!s.hidden ? <a className="text-navy-800 underline underline-offset-4" href={`/products/${s.slug}/`}>See its page</a> : undefined}>
+          <p className="mb-3 text-sm text-ink-soft">The main photo shows in the shop. The second one shows when someone points at the saree, and comes next on its page.</p>
           <PhotoPicker
             photos={s.photos}
             name={s.name}

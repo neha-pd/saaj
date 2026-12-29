@@ -25,7 +25,8 @@ async function readImage(value: File | string | null) {
   return { bytes, type };
 }
 
-export async function savePhoto(env: Env, slug: string, form: FormData) {
+/** Stores one photo and returns how the site refers to it. */
+export async function storePhoto(env: Env, form: FormData) {
   const [full, small] = await Promise.all([readImage(form.get("full")), readImage(form.get("small"))]);
   const size = (name: string) => {
     const n = Number(form.get(name));
@@ -37,8 +38,10 @@ export async function savePhoto(env: Env, slug: string, form: FormData) {
     env.PHOTOS.put(id, full.bytes, { metadata: { type: full.type } }),
     env.PHOTOS.put(`${id}-small`, small.bytes, { metadata: { type: small.type } }),
   ]);
-  return addPhoto(env, slug, { src: `/photos/${id}`, alt: String(form.get("alt") ?? "").trim().slice(0, 200), width: size("width"), height: size("height") });
+  return { src: `/photos/${id}`, alt: String(form.get("alt") ?? "").trim().slice(0, 200), width: size("width"), height: size("height") };
 }
+
+export const savePhoto = async (env: Env, slug: string, form: FormData) => addPhoto(env, slug, await storePhoto(env, form));
 
 export async function servePhoto(request: Request, env: Env, url: URL) {
   const id = url.pathname.slice("/photos/".length);

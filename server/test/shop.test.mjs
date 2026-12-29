@@ -33,6 +33,17 @@ const instaServer = createServer((req, res) => {
   }
   send(404, {});
 });
+/** A stand-in for Resend: keeps every email it is given. */
+const post = { status: 200, mails: [] };
+const postServer = createServer((req, res) => {
+  let body = "";
+  req.on("data", (d) => (body += d));
+  req.on("end", () => {
+    if (post.status === 200) post.mails.push({ key: req.headers.authorization, once: req.headers["idempotency-key"], ...JSON.parse(body) });
+    res.writeHead(post.status, { "content-type": "application/json" }).end(JSON.stringify(post.status === 200 ? { id: "x" } : { message: "no" }));
+  });
+});
+const until = async (check) => { for (let i = 0; i < 60; i++) { const v = await check(); if (v) return v; await new Promise((r) => setTimeout(r, 50)); } throw new Error("waited too long"); };
 let server;
 let owner; // cookie
 let staffCookie;
@@ -69,7 +80,8 @@ before(async () => {
     + `\nINSERT INTO sarees (slug,name,price,stock,hidden,added,updated_at) VALUES ('secret','Hidden saree',900,2,1,'2026-12-01','2026-12-01');`);
   run("d1", "execute", "saaj", "--local", "--persist-to", state, "--file", `${state}/seed.sql`);
   await new Promise((done) => instaServer.listen(PORT + 1, done));
-  server = spawn(wrangler, ["dev", "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  await new Promise((done) => postServer.listen(PORT + 2, done));
+  server = spawn(wrangler, ["dev", "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--var", `RESEND_API:http://localhost:${PORT + 2}`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
   let log = "";
   server.stdout.on("data", (d) => (log += d));
   server.stderr.on("data", (d) => (log += d));
@@ -79,7 +91,7 @@ before(async () => {
   }
   throw new Error(`The server didn't start:\n${log}`);
 });
-after(() => { instaServer.close(); try { process.kill(-server.pid, "SIGTERM"); } catch {} });
+after(() => { instaServer.close(); postServer.close(); try { process.kill(-server.pid, "SIGTERM"); } catch {} });
 
 test("first owner: needs the right setup code, works once", async () => {
   assert.equal((await call("GET", "/api/admin/session")).data.needsSetup, true);
@@ -397,6 +409,83 @@ test("Instagram: reels arrive by hashtag, song reels stay silent, deleted ones l
   insta.token = old;
   await call("DELETE", "/api/admin/instagram", { cookie: owner });
   assert.deepEqual([(await admin("GET")).data.connected, (await site()).reels.length], [false, 0]);
+});
+
+test("order email: sent once with the exact order, retried when Resend is down, never blocks the customer", async () => {
+  const alerts = (method, body, cookie = owner) => call(method, "/api/admin/alerts", { cookie, body });
+  const key = "re_test_0123456789";
+  assert.equal((await alerts("PUT", { key, to: ["saaj@example.com"] }, staffCookie)).status, 403);
+  assert.equal((await alerts("PUT", { key: "nope", to: ["saaj@example.com"] })).status, 400);
+  post.status = 403;
+  assert.match((await alerts("PUT", { key, to: ["other@example.com"] })).data.error, /only sends to the email address/);
+  assert.equal((await alerts("GET")).data.connected, false, "a key that doesn't work isn't saved");
+  post.status = 200;
+  const on = await alerts("PUT", { key, to: ["saaj@example.com"] });
+  assert.equal(on.data.connected, true);
+  assert.ok(!JSON.stringify(on.data).includes(key));
+  assert.equal(post.mails.length, 1, "a test email proves it works");
+
+  await call("PATCH", "/api/admin/sarees/counted", { cookie: owner, body: { stock: 10 } });
+  const placed = await order([{ slug: "counted", qty: 2 }], 2000, { name: "Asha <b>Naik</b>", note: "Gift wrap & card" });
+  assert.equal(placed.status, 201);
+  const mail = await until(() => post.mails[1]);
+  assert.deepEqual([mail.to, mail.key, mail.once], [["saaj@example.com"], `Bearer ${key}`, `new-order/${placed.data.id}`]);
+  assert.match(mail.subject, new RegExp(`${placed.data.number}.*₹2,000`));
+  for (const want of ["counted saree × 2", "₹2,000", "9876543210", "12 Temple Road", "403401", "Gift wrap & card", `/dashboard/?order=${placed.data.number}`, "https://wa.me/919876543210"]) assert.ok(mail.text.includes(want), want);
+  assert.ok(mail.html.includes("Asha &#60;b&#62;Naik") && !mail.html.includes("<b>Naik"), "a customer can't put code in the email");
+  await until(async () => (await call("GET", `/api/admin/orders/${placed.data.id}`, { cookie: owner })).data.alert === "sent");
+  assert.equal(await stockOf("counted"), 8, "stock is held at once");
+
+  post.status = 500;
+  const late = await order([{ slug: "counted", qty: 1 }], 1000);
+  assert.equal(late.status, 201, "the customer's order goes through anyway");
+  await until(async () => /tried again/.test((await alerts("GET")).data.error));
+  post.status = 200;
+  await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=17+*+*+*+*`);
+  await until(() => post.mails.some((m) => m.once === `new-order/${late.data.id}`));
+  await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=17+*+*+*+*`);
+  assert.equal(post.mails.filter((m) => m.once === `new-order/${late.data.id}`).length, 1, "only once");
+  await call("POST", "/api/admin/orders", { cookie: owner, body: { items: [{ slug: "counted", qty: 1 }], name: "Stall buyer", phone: "9123456789" } });
+  assert.equal((await alerts("DELETE")).data.connected, false);
+  assert.equal(post.mails.length, 3, "orders staff add themselves send no email");
+});
+
+test("website controls: first screen, pictures, exhibitions and popups", async () => {
+  const admin = (method, path, body, cookie = staffCookie) => call(method, `/api/admin/${path}`, { cookie, body });
+  const site = async () => (await call("GET", "/api/catalogue")).data.site;
+  assert.equal((await call("PATCH", "/api/admin/site", { body: { hero: {} } })).status, 401);
+  assert.equal((await admin("PATCH", "site", { hero: { buttonLink: "javascript:alert(1)" } })).status, 400);
+  assert.equal((await admin("PATCH", "site", { hero: { photoPhone: "https://evil.example/x.jpg" } })).status, 400);
+  assert.equal((await admin("PATCH", "site", { pictures: { nonsense: "/ig/a.jpg" } })).status, 400);
+  const up = await call("POST", "/api/admin/site-photos", { cookie: staffCookie, form: photoForm() });
+  assert.equal(up.status, 201);
+  await admin("PATCH", "site", { hero: { title: "Sankranti </script><b>sarees", photoPhone: up.data.src }, pictures: { "festive-edit": up.data.src } });
+  await admin("PATCH", "site", { hero: { accent: "are here" } });
+  const now = await site();
+  assert.deepEqual([now.hero.title, now.hero.accent, now.hero.photoPhone, now.pictures["festive-edit"]], ["Sankranti </script><b>sarees", "are here", up.data.src, up.data.src]);
+  const home = (await call("GET", "/")).data;
+  if (home.includes("data-hero")) {
+    assert.ok(home.includes("Sankranti &lt;/script&gt;&lt;b&gt;sarees") && home.includes(`${up.data.src}?w=`), "written into the page itself");
+    assert.ok(!home.includes("</script><b>sarees"), "typed text can't become code");
+  }
+  await admin("PATCH", "site", { hero: { title: "", accent: "", photoPhone: "" }, pictures: { "festive-edit": "" } });
+  assert.deepEqual((await site()).pictures, {});
+
+  const day = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOString().slice(0, 10);
+  const add = (more) => admin("POST", "notices", { title: "Expo", inPopup: true, inBar: false, inHome: true, active: true, ...more });
+  assert.equal((await admin("POST", "notices", { title: "" })).status, 400);
+  assert.equal((await add({ startsOn: day(3), endsOn: day(1) })).status, 400);
+  assert.equal((await add({ buttonLabel: "Go" })).status, 400);
+  assert.equal((await add({ buttonLabel: "Go", buttonLink: "http://plain.example" })).status, 400);
+  await add({ title: "Ends today", endsOn: day(0), place: "Ponda" });
+  await add({ title: "Finished", endsOn: day(-1) });
+  const list = (await add({ title: "Always" })).data;
+  assert.deepEqual(list.map((n) => [n.title, n.over]).sort(), [["Always", false], ["Ends today", false], ["Finished", true]]);
+  assert.deepEqual((await site()).notices.map((n) => n.title).sort(), ["Always", "Ends today"], "past ones leave by themselves");
+  await admin("PATCH", `notices/${list.find((n) => n.title === "Always").id}`, { active: false });
+  assert.deepEqual((await site()).notices.map((n) => n.title), ["Ends today"]);
+  for (const n of list) await admin("DELETE", `notices/${n.id}`);
+  assert.deepEqual((await site()).notices, []);
 });
 
 test("unknown pages and hidden sarees give 404, old admin goes to the dashboard", async () => {

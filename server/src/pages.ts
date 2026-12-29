@@ -2,6 +2,7 @@
 import { AuthorizationError, CimdFetchError, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import * as auth from "./auth";
 import { getSaree, listSarees } from "./shop";
+import { publicSite } from "./site";
 import { ShopError, escapeHtml, scriptJson } from "./util";
 
 const BRAND = "SAAJ – Threads of Tradition";
@@ -54,6 +55,33 @@ export async function productPage(request: Request, env: Env, url: URL) {
         ),
     })
     .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin" } }));
+}
+
+/**
+ * The home page with the team's own first screen written in, so visitors never see the
+ * built-in photo flash up first. The page's script reads the same values from #saaj-site.
+ */
+export async function homePage(request: Request, env: Env) {
+  const [page, { hero, pictures }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
+  const changed = Object.entries(hero).some(([k, v]) => (k === "words" ? v !== "light" : v !== "")) || Object.keys(pictures).length > 0;
+  if (page.status !== 200 || !changed || !page.headers.get("content-type")?.startsWith("text/html")) return page;
+
+  const words = (value: string) => ({ element: (e: Element) => void (value && e.setInnerContent(value)) });
+  const srcset = (src: string) => (src.startsWith("/site/") ? [480, 828, 1200, 1920].map((w) => `${src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`) : [`${src}?w=828 720w`, `${src}?w=1920 1800w`]).join(", ");
+  const html = new HTMLRewriter()
+    .on("[data-hero=title]", words(hero.title))
+    .on("[data-hero=accent]", words(hero.accent))
+    .on("[data-hero=text]", words(hero.text))
+    .on("[data-hero=button]", { element: (e) => { if (hero.button) e.setInnerContent(hero.button); if (hero.buttonLink) e.setAttribute("href", hero.buttonLink); } })
+    .on("[data-hero=section]", { element: (e) => void e.setAttribute("data-words", hero.words) })
+    .on("[data-hero=computer]", { element: (e) => void (hero.photoComputer && e.setAttribute("srcset", srcset(hero.photoComputer))) })
+    .on("[data-hero=phone]", { element: (e) => { if (hero.photoPhone) { e.setAttribute("srcset", srcset(hero.photoPhone)); e.setAttribute("src", `${hero.photoPhone}?w=1200`); e.setAttribute("alt", ""); } } })
+    .on("head", { element: (e) => void e.append(`<script id="saaj-site" type="application/json">${scriptJson({ hero, pictures })}</script>`, { html: true }) })
+    .transform(page);
+  const headers = new Headers(html.headers);
+  headers.delete("etag"); // the file's own tag would hide a changed first screen
+  headers.set("cache-control", "public, max-age=0, must-revalidate");
+  return new Response(html.body, { status: 200, headers });
 }
 
 export async function sitemap(env: Env) {

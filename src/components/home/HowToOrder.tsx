@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SitePicture } from "@/components/ui/SitePicture";
 import { whatsappLink } from "@/lib/format";
 import { SHOP_ON } from "@/lib/shop-api";
 import { WhatsAppIcon } from "@/components/ui/Icons";
@@ -20,7 +20,7 @@ export function HowToOrder() {
     <section className="py-14 md:py-24" aria-labelledby="order-heading">
       <div className="container-saaj grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-ivory-200 lg:aspect-[5/6] lg:max-h-[38rem]">
-          <Image src="/site/s-folded.webp" alt="Four folded handloom sarees on a wooden bench beside a window" fill sizes="(min-width: 1024px) 46vw, 94vw" className="object-cover" />
+          <SitePicture slot="ordering" sizes="(min-width: 1024px) 46vw, 94vw" className="object-cover" />
         </div>
         <div>
           <SectionHeading id="order-heading" accent="works">

@@ -7,6 +7,8 @@ import { messageOf } from "@/lib/shop-api";
 import type { Photo } from "./types";
 import { Problem, button } from "./ui";
 
+const mini = "min-h-9 justify-self-start underline underline-offset-2";
+
 /** Shows a saree's photos and adds more. Used in the dashboard and on the upload link. */
 export function PhotoPicker({
   photos,
@@ -52,18 +54,21 @@ export function PhotoPicker({
             <li key={p.src}>
               <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
                 <Image src={p.src} alt={`Photo ${i + 1}`} fill sizes="180px" className="object-cover" />
-                {i === 0 && <span className="absolute bottom-0 left-0 bg-navy-800 px-2 py-0.5 text-xs text-ivory-50">Main photo</span>}
+                {i < 2 && <span className={`absolute bottom-0 left-0 px-1.5 py-1 text-[0.8rem] whitespace-nowrap ${i === 0 ? "bg-navy-800 text-white" : "bg-white text-navy-800"}`}>{i === 0 ? "Main photo" : "Second photo"}</span>}
               </div>
               {onChange && (
-                <div className="mt-1 flex justify-between text-sm">
-                  {i > 0 ? (
-                    <button type="button" className="min-h-9 text-navy-800 underline underline-offset-2" onClick={() => move(i, i - 1)} aria-label={`Move photo ${i + 1} earlier`}>
-                      Earlier
+                <div className="mt-1 grid gap-0.5 text-[0.95rem]">
+                  {i > 0 && (
+                    <button type="button" className={`${mini} text-navy-800`} onClick={() => move(i, 0)} aria-label={`Make photo ${i + 1} the main photo`}>
+                      Make main
                     </button>
-                  ) : (
-                    <span />
                   )}
-                  <button type="button" className="min-h-9 text-rose-700 underline underline-offset-2" onClick={() => onChange(photos.filter((x) => x !== p))} aria-label={`Remove photo ${i + 1}`}>
+                  {i !== 1 && photos.length > 2 && i > 0 && (
+                    <button type="button" className={`${mini} text-navy-800`} onClick={() => move(i, 1)} aria-label={`Make photo ${i + 1} the second photo`}>
+                      Make second
+                    </button>
+                  )}
+                  <button type="button" className={`${mini} text-rose-700`} onClick={() => onChange(photos.filter((x) => x !== p))} aria-label={`Remove photo ${i + 1}`}>
                     Remove
                   </button>
                 </div>

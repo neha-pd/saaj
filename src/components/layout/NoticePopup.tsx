@@ -1,0 +1,68 @@
+"use client";
+
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Overlay } from "@/components/ui/Overlay";
+import { SmartLink } from "@/components/ui/SmartLink";
+import { useStore } from "@/components/store/StoreProvider";
+import { dateRange, useSiteContent } from "@/lib/site-content";
+
+const SEEN = "saaj.popups.v1";
+const seen = (): string[] => {
+  try {
+    return JSON.parse(window.localStorage.getItem(SEEN) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+};
+
+/** Shows the team's popup once per visitor, a moment after the page opens. Never while someone is buying. */
+export function NoticePopup() {
+  const notice = useSiteContent().notices.find((n) => n.inPopup);
+  const quiet = /^\/(checkout|cart|order)\b/.test(usePathname());
+  const { cartOpen, searchOpen, quickView } = useStore();
+  const busy = quiet || cartOpen || searchOpen || quickView != null;
+  const [open, setOpen] = useState<string | null>(null);
+  const id = notice?.id;
+
+  useEffect(() => {
+    if (!id || busy || seen().includes(id)) return;
+    const t = setTimeout(() => {
+      setOpen(id);
+      // Remembered as soon as it shows, so it never comes back on the next page.
+      try {
+        window.localStorage.setItem(SEEN, JSON.stringify([...seen(), id].slice(-20)));
+      } catch {}
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [id, busy]);
+
+  const close = useCallback(() => setOpen(null), []);
+  if (!notice) return null;
+  return (
+    <Overlay open={open === notice.id && !quiet} onClose={close} label={notice.title} className="sm:!max-w-md">
+      {notice.photo && (
+        <div className="relative aspect-[5/4] bg-ivory-200">
+          <Image src={notice.photo} alt="" fill sizes="(min-width: 640px) 28rem, 100vw" className="object-cover" />
+        </div>
+      )}
+      <div className={`p-6 text-center md:p-8 ${notice.photo ? "" : "pt-14"}`}>
+        {dateRange(notice) && <p className="text-lg text-rose-600">{dateRange(notice)}</p>}
+        <h2 className="mt-1 text-[1.9rem] leading-tight">{notice.title}</h2>
+        {(notice.place || notice.timing) && <p className="mt-2 text-lg leading-relaxed text-ink">{[notice.place, notice.timing].filter(Boolean).join(", ")}</p>}
+        {notice.message && <p className="mt-2 leading-relaxed whitespace-pre-line text-ink-soft">{notice.message}</p>}
+        <div className="mt-6 grid gap-2.5">
+          {notice.buttonLabel && notice.buttonLink && (
+            <SmartLink href={notice.buttonLink} onClick={close} className="btn-primary">
+              {notice.buttonLabel}
+            </SmartLink>
+          )}
+          <button type="button" onClick={close} className={notice.buttonLabel ? "min-h-11 text-ink-soft" : "btn-primary"}>
+            {notice.buttonLabel ? "Not now" : "Close"}
+          </button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}

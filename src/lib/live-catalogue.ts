@@ -7,12 +7,15 @@
 import { useSyncExternalStore } from "react";
 import { products as built, type Product } from "./products";
 import { SHOP_ON, api } from "./shop-api";
+import type { SiteContent } from "./site-content";
 
 type Catalogue = {
   products: Product[];
   /** loading: prices may be out of date, so they aren't shown yet. */
   status: "loading" | "live" | "failed";
   ordersOpen: boolean;
+  /** What the team set in the dashboard. Missing until the live answer arrives. */
+  site?: SiteContent;
 };
 
 const initial: Catalogue = { products: built, status: SHOP_ON ? "loading" : "live", ordersOpen: true };
@@ -28,8 +31,8 @@ const publish = (next: Catalogue) => {
 export async function refreshCatalogue() {
   if (!SHOP_ON) return;
   try {
-    const data = await api<{ products: Product[]; ordersOpen: boolean }>("catalogue");
-    publish({ products: data.products, ordersOpen: data.ordersOpen, status: "live" });
+    const data = await api<{ products: Product[]; ordersOpen: boolean; site?: SiteContent }>("catalogue");
+    publish({ products: data.products, ordersOpen: data.ordersOpen, site: data.site, status: "live" });
   } catch {
     if (current.status === "loading") publish({ ...current, status: "failed" });
   }

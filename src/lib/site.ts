@@ -49,21 +49,9 @@ export const site = {
   },
 } as const;
 
-export type Announcement = {
-  text: string;
-  href?: string;
-  /** ISO date-time; the message is hidden after this moment. */
-  expiresAt?: string;
-};
-
-export const announcements: Announcement[] = [
+/** Standing lines in the top bar. Exhibitions and offers are added in the dashboard (Website tab). */
+export const announcements: { text: string; href?: string }[] = [
   { text: "Shipping across India" },
-  {
-    text: "Diwali Exhibition · Krantivira Maidan, Ponda, Goa · Stall 70 · till 1 Nov, 11am–8pm",
-    href: "https://www.instagram.com/saaj_threadsoftradition/",
-    // VERIFIED from the brand's Diwali exhibition posts
-    expiresAt: "2026-11-01T20:00:00+05:30",
-  },
   SHOP_ON ? { text: "Order here, on WhatsApp or by Instagram DM", href: "/shop" } : { text: "Order on WhatsApp or Instagram DM", href: "/contact" },
 ];
 

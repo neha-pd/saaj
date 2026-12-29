@@ -1,9 +1,11 @@
 /** The JSON API behind the website (/api/…) and the dashboard (/api/admin/…). */
 import { z } from "zod";
 import * as auth from "./auth";
+import * as alerts from "./alerts";
 import * as instagram from "./instagram";
-import { savePhoto } from "./photos";
+import { savePhoto, storePhoto } from "./photos";
 import * as shop from "./shop";
+import * as site from "./site";
 import { ShopError, json } from "./util";
 
 const body = async (request: Request) => {
@@ -24,7 +26,7 @@ function sameSite(request: Request, url: URL) {
 
 const withPasscode = z.object({ passcode: z.string().max(80) });
 
-export async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
+export async function handleApi(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const { method } = request;
   if (method !== "GET") sameSite(request, url);
   const path = url.pathname.replace(/^\/api\//, "").replace(/\/$/, "");
@@ -32,14 +34,19 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
   const q = url.searchParams;
 
   /* ---- website ---- */
-  if (route === "GET catalogue") return json(await shop.publicCatalogue(env));
+  if (route === "GET catalogue") {
+    const [catalogue, content] = await Promise.all([shop.publicCatalogue(env), site.publicSite(env)]);
+    return json({ ...catalogue, site: content });
+  }
   if (route === "GET reels") return json(await instagram.publicReels(env), 200, { "cache-control": "public, max-age=300" });
   const reel = method === "GET" && /^reels\/(\d+)\/(cover|video)$/.exec(path);
   if (reel) return instagram.reelFile(env, reel[1], reel[2] as "cover" | "video");
   if (route === "POST orders") {
     const { success } = await env.ORDER_LIMIT.limit({ key: `order:${request.headers.get("cf-connecting-ip") ?? "local"}` });
     if (!success) throw new ShopError(429, "Too many orders from this connection. Wait a minute, or message us on WhatsApp.", "slow_down");
-    const order = await shop.placeWebsiteOrder(env, await body(request));
+    const order = await shop.placeWebsiteOrder(env, await body(request), await alerts.alertsOn(env));
+    // The customer gets their answer now; the team's email follows by itself.
+    if (order.alert === "waiting") ctx.waitUntil(alerts.sendOrderAlert(env, order.id));
     return json({ id: order.id, number: order.number }, 201);
   }
   if (method === "GET" && path.startsWith("orders/")) return json(await shop.customerOrder(env, path.slice(7)));
@@ -141,6 +148,28 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
     case "PATCH settings":
       auth.requireOwner(me);
       return json(await shop.saveSettings(env, await body(request)));
+    case "GET site":
+      return json(await site.adminSite(env));
+    case "PATCH site":
+      return json(await site.saveSite(env, await body(request)));
+    case "POST site-photos":
+      return json(await storePhoto(env, await request.formData()), 201);
+    case "POST notices":
+      return json(await site.saveNotice(env, await body(request)), 201);
+    case "PATCH notices/:id":
+      return json(await site.saveNotice(env, await body(request), ref));
+    case "DELETE notices/:id":
+      return json(await site.deleteNotice(env, ref));
+
+    case "GET alerts":
+      return json(await alerts.alertStatus(env));
+    case "PUT alerts":
+      auth.requireOwner(me);
+      return json(await alerts.saveAlerts(env, await body(request)));
+    case "DELETE alerts":
+      auth.requireOwner(me);
+      return json(await alerts.stopAlerts(env));
+
     case "GET instagram":
       return json(await instagram.instagramStatus(env));
     case "PUT instagram":

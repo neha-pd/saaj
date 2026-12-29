@@ -245,7 +245,7 @@ export async function addPhoto(env: Env, slug: string, photo: Photo) {
 type OrderRow = {
   id: string; number: number; source: string; status: Status; customer_name: string; phone: string; email: string; address: string;
   city: string; state: string; pincode: string; customer_note: string; shipping: number | null; discount: number; courier: string;
-  tracking: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
+  tracking: string; alert: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
 };
 
 /** Indian mobile numbers only: accepts +91, 0 and spaces, keeps the 10 digits. */
@@ -289,10 +289,10 @@ export const staffOrder = z.object({
 
 const CUSTOMER: Actor = { id: "customer", label: "Customer", role: "staff" };
 
-export async function placeWebsiteOrder(env: Env, input: unknown) {
+export async function placeWebsiteOrder(env: Env, input: unknown, alert = false) {
   const data = parse(websiteOrder, input);
   if (!(await getSettings(env)).ordersOpen) throw new ShopError(503, "We've paused website orders for now. Please message us on WhatsApp.", "closed");
-  return createOrder(env, data, "website", CUSTOMER, { visibleOnly: true, expectedTotal: data.expectedTotal });
+  return createOrder(env, data, "website", CUSTOMER, { visibleOnly: true, expectedTotal: data.expectedTotal, alert });
 }
 
 export async function placeStaffOrder(env: Env, input: unknown, actor: Actor) {
@@ -304,7 +304,7 @@ async function createOrder(
   data: Omit<z.infer<typeof staffOrder>, "items"> & { items: { slug: string; colour?: string; qty: number; price?: number }[] },
   source: "website" | "staff",
   actor: Actor,
-  opts: { visibleOnly: boolean; expectedTotal?: number | null },
+  opts: { visibleOnly: boolean; expectedTotal?: number | null; alert?: boolean },
 ) {
   if (data.key) {
     const existing = await env.DB.prepare("SELECT id FROM orders WHERE idempotency_key = ?").bind(data.key).first<{ id: string }>();
@@ -331,9 +331,9 @@ async function createOrder(
   const at = now();
   const statements = [
     env.DB.prepare(
-      `INSERT INTO orders (id, number, source, customer_name, phone, email, address, city, state, pincode, customer_note, idempotency_key, created_at, updated_at)
-       SELECT ?1, COALESCE(MAX(number), 1000) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12 FROM orders`,
-    ).bind(id, source, data.name, data.phone, data.email, data.address, data.city, data.state, data.pincode, data.note, data.key ?? null, at),
+      `INSERT INTO orders (id, number, source, customer_name, phone, email, address, city, state, pincode, customer_note, idempotency_key, created_at, updated_at, alert)
+       SELECT ?1, COALESCE(MAX(number), 1000) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13 FROM orders`,
+    ).bind(id, source, data.name, data.phone, data.email, data.address, data.city, data.state, data.pincode, data.note, data.key ?? null, at, opts.alert ? "waiting" : ""),
     ...priced.flatMap(({ item, saree, price }) => [
       env.DB.prepare(
         `INSERT INTO order_items (order_id, slug, name, colour, photo, qty, price, held)
@@ -418,6 +418,7 @@ export async function getOrder(env: Env, ref: string) {
   ]);
   return {
     ...toOrder(row),
+    alert: row.alert,
     items: items.results as { id: number; slug: string; name: string; colour: string; photo: string; qty: number; price: number | null }[],
     payments: payments.results as { id: number; amount: number; method: string; reference: string; receivedAt: string; recordedBy: string }[],
     events: events.results as { at: string; who: string; what: string }[],

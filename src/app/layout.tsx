@@ -10,6 +10,7 @@ import { Footer } from "@/components/layout/Footer";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 import { FloatingActions } from "@/components/layout/FloatingActions";
 import { ShopOnly } from "@/components/layout/ShopOnly";
+import { NoticePopup } from "@/components/layout/NoticePopup";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { QuickView } from "@/components/product/QuickView";
@@ -90,6 +91,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <SearchDialog />
               <QuickView />
               <FloatingActions />
+              <NoticePopup />
               <MobileTabBar />
             </ShopOnly>
           </ReelViewerProvider>

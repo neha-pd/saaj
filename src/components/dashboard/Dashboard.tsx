@@ -10,10 +10,12 @@ import { SettingsView } from "./Settings";
 import { SignIn } from "./SignIn";
 import type { Staff, Summary } from "./types";
 import { button } from "./ui";
+import { Website } from "./Website";
 
 const TABS = [
   { id: "orders", label: "Orders" },
   { id: "sarees", label: "Sarees" },
+  { id: "website", label: "Website" },
   { id: "settings", label: "Settings" },
 ] as const;
 
@@ -130,10 +132,11 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
       <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6">
         {tab === "orders" && <Orders summary={summary} version={version} changed={changed} />}
         {tab === "sarees" && <Sarees version={version} changed={changed} isOwner={staff.role === "owner"} />}
+        {tab === "website" && <Website isOwner={staff.role === "owner"} />}
         {tab === "settings" && <SettingsView staff={staff} onSignedOut={onSignedOut} />}
       </main>
       {tabs(
-        "fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-sand-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden",
+        "fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-sand-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden",
         (active) => `min-h-15 text-[0.95rem] ${active ? "font-medium text-navy-800 shadow-[inset_0_2px_0_var(--color-navy-800)]" : "text-ink-soft"}`,
       )}
     </div>

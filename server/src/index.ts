@@ -2,9 +2,10 @@ import OAuthProvider, { type OAuthHelpers } from "@cloudflare/workers-oauth-prov
 import { WorkerEntrypoint, env as settings } from "cloudflare:workers";
 import { handleApi } from "./api";
 import { activeStaff } from "./auth";
+import { retryAlerts } from "./alerts";
 import { syncReels } from "./instagram";
 import { handleMcp } from "./mcp";
-import { authorizePage, productPage, redirectAllowed, sitemap } from "./pages";
+import { authorizePage, homePage, productPage, redirectAllowed, sitemap } from "./pages";
 import { servePhoto } from "./photos";
 import { ShopError, json } from "./util";
 
@@ -20,10 +21,11 @@ export class McpHandler extends WorkerEntrypoint<AppEnv, { staffId: string }> {
 type AppEnv = Env & { OAUTH_PROVIDER: OAuthHelpers };
 
 const site = {
-  async fetch(request: Request, env: AppEnv): Promise<Response> {
+  async fetch(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     try {
-      if (url.pathname.startsWith("/api/")) return await handleApi(request, env, url);
+      if (url.pathname.startsWith("/api/")) return await handleApi(request, env, url, ctx);
+      if (url.pathname === "/") return await homePage(request, env);
       if (url.pathname === "/authorize") return await authorizePage(request, env);
       if (url.pathname.startsWith("/photos/")) return await servePhoto(request, env, url);
       if (url.pathname === "/sitemap.xml") return await sitemap(env);
@@ -60,6 +62,8 @@ const app = new OAuthProvider<AppEnv>({
 
 export default {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
-  /** Every hour: look for new Instagram reels. */
-  scheduled: (_event, env) => syncReels(env),
+  /** Every hour: look for new Instagram reels, and send order emails that didn't get through. */
+  async scheduled(_event, env) {
+    await Promise.all([syncReels(env), retryAlerts(env)]);
+  },
 } satisfies ExportedHandler<AppEnv>;
