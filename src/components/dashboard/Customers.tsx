@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
-import { dateRange } from "@/lib/site-content";
 import { go } from "./Dashboard";
 import { PhotoButton } from "./PhotoButton";
-import type { Group, MessageRow, OfferRow, OrderRow, Person } from "./types";
+import { Offers } from "./Offers";
+import type { Group, MessageRow, OrderRow, Person } from "./types";
 import { Overlay } from "@/components/ui/Overlay";
 import { useDesk } from "./desk";
 import { Icon } from "./icons";
@@ -25,7 +25,7 @@ const GROUPS: { id: Audience; label: string; one: string }[] = [
 type People = { counts: Record<Audience | "offers", number>; customers: Person[] };
 const VIEWS = [
   { id: "people", label: "People" },
-  { id: "offers", label: "Offers" },
+  { id: "offers", label: "Vouchers" },
   { id: "messages", label: "Messages" },
 ] as const;
 
@@ -34,7 +34,7 @@ export function Customers({ version }: { version: number }) {
   const view = VIEWS.find((v) => v.id === wanted)?.id ?? "people";
   return (
     <>
-      <PageTitle title="Customers" line={{ people: "Everyone who ordered or joined. The list fills up by itself.", offers: "Codes your customers can use.", messages: "Only people who said yes to offers get these." }[view]}>
+      <PageTitle title="Customers" line={{ people: "Everyone who ordered or joined. The list fills up by itself.", offers: "Offers for everyone, vouchers that work once, and what each one brought in.", messages: "Only people who said yes to offers get these." }[view]}>
         <div role="group" aria-label="Customers" className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
           {VIEWS.map((v) => (
             <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go({ view: v.id === "people" ? null : v.id }, true)} className={choice(view === v.id)}>
@@ -239,121 +239,6 @@ function PersonDetail({ person: c, onNote }: { person: Person; onNote: (note: st
     </div>
   );
 }
-
-/* -------------------------------------------------------------------- offers */
-
-const WHO: { id: OfferRow["audience"]; label: string; hint: string }[] = [
-  { id: "everyone", label: "Everyone", hint: "Shown on every saree’s page." },
-  { id: "first", label: "First order", hint: "Shown on every saree’s page. Works once per mobile number." },
-  { id: "second", label: "Second order", hint: "Shown in the account of someone who has ordered once." },
-  { id: "regular", label: "Regulars", hint: "Shown in the account of someone who has ordered three times or more." },
-];
-
-function Offers() {
-  const [list, setList] = useState<OfferRow[] | null>(null);
-  const [editing, setEditing] = useState<OfferRow | "new" | null>(null);
-  const [who, setWho] = useState<OfferRow["audience"]>("first");
-  const { busy, problem, run } = useAction();
-  useEffect(() => void api<OfferRow[]>("admin/offers").then(setList, () => setList([])), []);
-  if (!list) return <p className="py-10 text-center text-ink-soft" role="status">Opening offers…</p>;
-  const entry = editing === "new" ? undefined : (editing ?? undefined);
-
-  if (editing) {
-    return (
-      <div className="max-w-3xl"><Panel title={entry ? `Change ${entry.code}` : "New offer"}>
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            const n = (k: string) => (String(f.get(k) ?? "").trim() === "" ? null : Math.round(Number(f.get(k))));
-            const percent = f.get("unit") === "percent";
-            void run(async () => {
-              setList(await api<OfferRow[]>("admin/offers", { body: { code: entry?.code ?? f.get("code"), title: f.get("title"), percent: percent ? n("value") : null, amount: percent ? null : n("value"), minTotal: n("minTotal") ?? 0, audience: who, endsOn: f.get("endsOn"), active: true } }));
-              setEditing(null);
-            });
-          }}
-        >
-          <div className="grid items-start gap-4 sm:grid-cols-2">
-            <Field label="Code" hint="What the customer types. Letters and numbers.">
-              {(id) => <input id={id} name="code" required minLength={3} maxLength={20} pattern="[A-Za-z0-9]+" disabled={Boolean(entry)} defaultValue={entry?.code} placeholder="WELCOME10" autoCapitalize="characters" className={`${input} uppercase placeholder:normal-case`} />}
-            </Field>
-            <Field label="What the customer reads">{(id) => <input id={id} name="title" required minLength={3} maxLength={80} defaultValue={entry?.title} placeholder="10% off your first saree" className={input} />}</Field>
-            <Field label="How much off">{(id) => <input id={id} name="value" type="number" inputMode="numeric" min={1} step={1} required defaultValue={entry?.percent ?? entry?.amount ?? ""} className={input} />}</Field>
-            <Field label="Counted in">
-              {(id) => (
-                <select id={id} name="unit" defaultValue={entry?.amount != null ? "amount" : "percent"} className={input}>
-                  <option value="percent">Percent</option>
-                  <option value="amount">Rupees</option>
-                </select>
-              )}
-            </Field>
-            <Field label="Only for orders from (₹, optional)">{(id) => <input id={id} name="minTotal" type="number" inputMode="numeric" min={0} step={1} defaultValue={entry?.minTotal || ""} className={input} />}</Field>
-            <Field label="Last day (optional)">{(id) => <input id={id} name="endsOn" type="date" defaultValue={entry?.endsOn} className={input} />}</Field>
-          </div>
-          <div role="group" aria-label="Who can use it">
-            <p className="field-label">Who can use it</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {WHO.map((w) => (
-                <button key={w.id} type="button" aria-pressed={who === w.id} onClick={() => setWho(w.id)} className={choice(who === w.id)}>
-                  {w.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 text-[0.95rem] text-ink-soft">{WHO.find((w) => w.id === who)!.hint}</p>
-          </div>
-          <Problem>{problem}</Problem>
-          <div className="flex gap-2">
-            <button className={`${button.primary} flex-1`} disabled={busy}>{entry ? "Save" : "Start this offer"}</button>
-            <button type="button" className={button.quiet} onClick={() => setEditing(null)}>Cancel</button>
-          </div>
-        </form>
-      </Panel></div>
-    );
-  }
-  const start = (o: OfferRow | "new") => {
-    setWho(o === "new" ? "first" : o.audience);
-    setEditing(o);
-  };
-  return (
-    <>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((o) => (
-            <article key={o.code} className={`flex flex-col gap-3 rounded-xl p-5 ${o.active && !o.over ? OFFER_COLOUR[o.audience] : "bg-ivory-200"}`}>
-              <div>
-                <p className="font-semibold">{WHO.find((w) => w.id === o.audience)!.label}</p>
-                <h2 className="mt-1 text-[2.2rem]">{o.percent != null ? `${o.percent}% off` : `${inr(o.amount!)} off`}</h2>
-                <p className="mt-2">{o.title}</p>
-                <p className="mt-1">
-                  Code <b className="select-all">{o.code}</b>
-                </p>
-                <p className="mt-1 leading-snug">
-                  {[o.over ? "Ended" : o.active ? "On" : "Switched off", o.minTotal > 0 && `from ${inr(o.minTotal)}`, o.endsOn && !o.over && `until ${dateRange({ startsOn: o.endsOn, endsOn: o.endsOn })}`, `used ${o.used} ${o.used === 1 ? "time" : "times"}`].filter(Boolean).join(", ")}
-                </p>
-              </div>
-              <div className="mt-auto flex flex-wrap items-center gap-2 [&_.btn-outline]:!px-4">
-                <button type="button" className={button.quiet} onClick={() => start(o)}>Change</button>
-                {!o.over && (
-                  <button type="button" className={button.quiet} disabled={busy} onClick={() => run(async () => setList(await api<OfferRow[]>("admin/offers", { body: { ...o, active: !o.active } })))}>
-                    {o.active ? "Switch off" : "Switch on"}
-                  </button>
-                )}
-                <ConfirmButton label="Delete" ask={`Delete ${o.code}? Orders that used it keep their discount.`} yes="Delete" disabled={busy} onYes={() => void run(async () => setList(await api<OfferRow[]>(`admin/offers/${o.code}`, { method: "DELETE" })))} />
-              </div>
-            </article>
-          ))}
-        <button type="button" className="dh-addcard !min-h-52" onClick={() => start("new")}>
-          <Icon name="plus" size={40} />
-          New offer
-        </button>
-      </div>
-      {list.length === 0 && <p className="mt-4 max-w-[60ch] text-ink-soft">No offers yet. A small welcome offer for a first order is a good way to start.</p>}
-      <div className="mt-4 empty:hidden"><Problem>{problem}</Problem></div>
-    </>
-  );
-}
-
-const OFFER_COLOUR: Record<OfferRow["audience"], string> = { everyone: "bg-sky", first: "bg-mint", second: "bg-sun", regular: "bg-blush" };
 
 /* ------------------------------------------------------------------ messages */
 

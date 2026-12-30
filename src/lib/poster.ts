@@ -4,7 +4,9 @@
  */
 import qrcode from "qrcode-generator";
 import { asset } from "./asset";
+import { whatsappLink } from "./format";
 import { site } from "./site";
+import { dateRange } from "./site-content";
 
 export type Look = "parrots" | "peacock" | "gold" | "marigold" | "zari" | "stall" | "photo";
 export type Ground = "sun" | "mint" | "blush" | "coral" | "sky";
@@ -34,6 +36,28 @@ export const SHAPES: { id: Shape; name: string; w: number; h: number }[] = [
   { id: "square", name: "Square", w: 1080, h: 1080 },
   { id: "print", name: "A4 to print", w: 2480, h: 3508 },
 ];
+export type Kind = "event" | "new" | "offer";
+/** The picture each kind starts with. */
+export const START: Record<Kind, Look> = { event: "stall", new: "parrots", offer: "gold" };
+export const groundOf = (look: Look): Ground => LOOKS.find((l) => l.id === look)?.ground ?? "sun";
+
+export const CODES = {
+  site: { name: "Our website", url: site.url, label: "Scan to shop" },
+  instagram: { name: "Instagram", url: site.instagram.url, label: "Scan to follow" },
+  whatsapp: { name: "WhatsApp", url: whatsappLink("Hello SAAJ!"), label: "Scan to chat" },
+} as const;
+export type Code = keyof typeof CODES | "none";
+
+/** A poster asked for in chat (server/src/poster-maker.ts). */
+export type Asked = { kind: Kind; look?: Look; ground?: Ground; shape: Shape; photo: string; code: Code; forPopup?: boolean; title: string; line: string; highlight: string; place: string; timing: string; startsOn: string; endsOn: string };
+export function planFor(a: Asked): PosterPlan {
+  const look = a.look ?? (a.photo ? "photo" : START[a.kind]);
+  return {
+    look, ground: a.ground ?? groundOf(look), shape: a.shape, photo: a.photo, big: a.kind === "offer", popup: a.forPopup, qr: a.code === "none" ? null : CODES[a.code],
+    words: { title: a.title, line: a.line, highlight: a.highlight, dates: dateRange(a), timing: a.timing, place: a.place },
+  };
+}
+
 /** Does this look sit on a colour that can be chosen? */
 export const onColour = (look: Look) => look === "photo" || Boolean(LOOKS.find((l) => l.id === look)?.ground);
 

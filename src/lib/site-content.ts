@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import { useCatalogue } from "./live-catalogue";
 import { HOME, homeWithDefaults, type HomeContent } from "./home-content";
 import type { CollectionSlug } from "./products";
+import { dayRange, type ShownPoster } from "./top-posters";
 
 export type PictureSlot = CollectionSlug | "ordering";
 export type Notice = {
@@ -17,14 +18,14 @@ export type Notice = {
   /** The photo is a finished poster: show it whole, it already says everything. */
   isPoster: boolean;
 };
-export type SiteContent = { pictures: Partial<Record<PictureSlot, string>>; notices: Notice[]; home: HomeContent };
+export type SiteContent = { pictures: Partial<Record<PictureSlot, string>>; notices: Notice[]; home: HomeContent; /** Full-width posters on top of the home page. */ posters: ShownPoster[] };
 
 export const PICTURES: Record<PictureSlot, string> = {
   "new-arrivals": "/site/s-paithani-pallu.webp", "festive-edit": "/site/s-peacock-pallu.webp", "zari-and-buti": "/site/s-lotuspallu-pallu.webp", embroidered: "/site/k-embroidered.webp",
   "everyday-elegance": "/site/s-polka-pallu.webp", ordering: "/site/s-folded.webp",
 };
 
-const EMPTY: SiteContent = { pictures: {}, notices: [], home: HOME };
+const EMPTY: SiteContent = { pictures: {}, notices: [], home: HOME, posters: [] };
 
 let written: SiteContent | undefined;
 
@@ -44,16 +45,10 @@ const never = () => () => {};
 export function useSiteContent(): SiteContent {
   const live = useCatalogue().site;
   const page = useSyncExternalStore(never, fromPage, () => (typeof document === "undefined" ? EMPTY : fromPage()));
-  return live ? { ...live, home: homeWithDefaults(live.home) } : page;
+  return live ? { ...EMPTY, ...live, home: homeWithDefaults(live.home) } : page;
 }
 /** The home page as the team arranged it. */
 export const useHome = () => useSiteContent().home;
 
-const days = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-/** "28 Oct to 1 Nov", "9 to 12 Jan" */
-export function dateRange({ startsOn, endsOn }: Pick<Notice, "startsOn" | "endsOn">) {
-  const show = (d: string) => days.format(new Date(`${d}T00:00:00Z`));
-  if (startsOn && endsOn && startsOn !== endsOn) return `${startsOn.slice(0, 7) === endsOn.slice(0, 7) ? Number(startsOn.slice(8)) : show(startsOn)} to ${show(endsOn)}`;
-  return startsOn ? show(startsOn) : endsOn ? `Until ${show(endsOn)}` : "";
-}
+export const dateRange = dayRange;
 export const isOutside = (href: string) => href.startsWith("https://");

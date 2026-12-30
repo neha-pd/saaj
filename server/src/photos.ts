@@ -26,20 +26,26 @@ async function readImage(value: File | string | null) {
   return { bytes, type };
 }
 
+type Copy = { bytes: ArrayBuffer; type: string };
+
+/** `look` is a tiny one for chat to look at. Only photos sent in through chat have it. */
+export async function storeCopies(env: Env, { full, small, look }: { full: Copy; small: Copy; look?: Copy | null }) {
+  const id = randomId(12);
+  const put = (key: string, c: Copy) => env.PHOTOS.put(key, c.bytes, { metadata: { type: c.type } });
+  await Promise.all([put(id, full), put(`${id}-small`, small), look && put(`${id}-look`, look)]);
+  return `/photos/${id}`;
+}
+
 /** Stores one photo and returns how the site refers to it. */
 export async function storePhoto(env: Env, form: FormData) {
-  const [full, small] = await Promise.all([readImage(form.get("full")), readImage(form.get("small"))]);
+  const [full, small, look] = await Promise.all([readImage(form.get("full")), readImage(form.get("small")), form.has("look") ? readImage(form.get("look")) : null]);
   const size = (name: string) => {
     const n = Number(form.get(name));
     if (!Number.isInteger(n) || n < 1 || n > 10_000) throw new ShopError(400, "The photo's size is missing.");
     return n;
   };
-  const id = randomId(12);
-  await Promise.all([
-    env.PHOTOS.put(id, full.bytes, { metadata: { type: full.type } }),
-    env.PHOTOS.put(`${id}-small`, small.bytes, { metadata: { type: small.type } }),
-  ]);
-  return { src: `/photos/${id}`, alt: String(form.get("alt") ?? "").trim().slice(0, 200), width: size("width"), height: size("height") };
+  const [width, height] = [size("width"), size("height")];
+  return { src: await storeCopies(env, { full, small, look }), alt: String(form.get("alt") ?? "").trim().slice(0, 200), width, height };
 }
 
 /** Adds a photo to a saree. The first one also gives the saree its colours, unless staff already chose them. */

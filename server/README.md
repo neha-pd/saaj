@@ -1,7 +1,7 @@
 # SAAJ backend
 
 One Cloudflare Worker that runs the whole shop: it serves the website and dashboard (built from the folder above), keeps
-sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini its tools at `/mcp`.
+sarees, stock and orders in a D1 database, stores photos in KV, and gives Claude and Gemini their tools at `/mcp`.
 
 | File | What it does |
 | --- | --- |
@@ -9,11 +9,18 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/api.ts` | `/api/…` for the website, `/api/admin/…` for the dashboard |
 | `src/auth.ts` | Staff sign-in: email and password, reset links, passcodes |
 | `src/couriers.ts` | Reads a pasted tracking number, link or courier message, and makes the customer's tracking link |
-| `src/customers.ts` | Customer accounts, first-time / second-time / regular groups, offers |
+| `src/customers.ts` | Customer accounts, first-time / second-time / regular groups |
+| `src/offers.ts` | Offers, vouchers that work once, their limits and what each code brought in |
 | `src/outreach.ts` | Offers and news by email, only to customers who said yes |
 | `src/tryon.ts` | "See it on you", with Cloudflare's free AI |
-| `src/mcp.ts` | The tools Gemini gets |
-| `src/pages.ts` | Live product pages, sitemap, the "Let Gemini run the shop?" page |
+| `src/mcp.ts` | The chat tools: orders, sarees, customers, vouchers, website, closing the shop |
+| `src/mcp-studio.ts` | The chat tools for photos and posters |
+| `src/photo-box.ts` | The box that opens inside the chat, where staff add photos |
+| `src/tray.ts` | Photos sent in for chat to use, and pictures brought in from a link |
+| `src/poster-maker.ts` | Draws a finished poster by opening our own `/poster/` page in Cloudflare's browser |
+| `src/top.ts` | Full-width posters on top of the home page (drawn by `../src/lib/top-posters.ts`) |
+| `src/closed.ts` | Closing the whole shop for a while |
+| `src/pages.ts` | Live product pages, sitemap, the "Let Claude run the shop?" page |
 | `src/photos.ts` | Photo and video storage |
 | `src/site.ts` | The home page (big photo with price tags, sections, words), collection pictures, exhibitions and popups (dashboard → Website). What a new shop starts with is in `../src/lib/home-content.ts` |
 | `src/alerts.ts` | The email the team gets for each website order, through Resend |
@@ -35,7 +42,7 @@ npm run db:local && npm run seed:local        # a local database with the starte
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 40 checks, with their own throwaway database
+npm test                                      # 44 checks, with their own throwaway database
 ```
 
 ## Live since 30 December 2026: https://shopsaaj.com
@@ -82,6 +89,22 @@ hourly job tries again for a day; the order is always in the dashboard.
 - "Continue with Google" needs a free client ID from Google (steps in Settings).
 - "Forgot password" and "Forgot PIN" send links through Resend. Without a domain only the Resend account's own address gets them,
   so other staff use their spare passcode, and staff make customers a new PIN.
+
+## Chat: photos, posters, vouchers
+
+- Address for Claude (Customize, Connectors, Add custom connector) and Gemini: https://shopsaaj.com/mcp. Everyone signs in with their own staff account.
+- A photo attached to a chat can be seen by Claude, but the file never reaches a connector that was added by its address (Claude's rule, December 2026).
+  So `photo_box` opens a box in the chat (an "MCP App") and also gives a link. Both put photos in the tray; `uploaded_photos` lets chat look at them;
+  then they go on new sarees, posters or the home page. Photos nobody used are deleted after two weeks.
+- `make_poster` uses Cloudflare's Browser Run: free for 10 minutes a day, about a second each. When that is used up, chat gives a link that opens the finished poster instead.
+- `picture_from_link` uses Cloudflare Images: free for 5,000 resized pictures a month, then it stops until the next month. It never charges.
+- Vouchers: each code works once. A database trigger (`offer_limits`) holds the limits, so two people can't use the last one in the same second. A cancelled order
+  gives its voucher back. A link such as `https://shopsaaj.com/?code=PONDA7KQ4M2` fills the code in.
+
+## Closing the shop
+
+Dashboard, Settings, or by chat (owner only). Visitors get `/closed/` with status 503, so Google knows it is a break. The team still sees the shop, and customers can still
+open their order. Other Cloudflare servers follow within ten seconds. To only stop new orders, use "Taking orders" instead.
 
 ## Saree previews
 

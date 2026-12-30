@@ -6,8 +6,10 @@
  */
 import { z } from "zod";
 import { hexFor } from "../../src/lib/colours";
-import { personFor, useOffer } from "./customers";
 import { readTracking, trackingLink } from "./couriers";
+import { personFor } from "./customers";
+import { phoneField } from "./fields";
+import { useOffer } from "./offers";
 import { ShopError, now, randomId, rupees, sha256, slugify } from "./util";
 
 /** Whoever is making a change. `label` is what the order history shows. */
@@ -269,20 +271,12 @@ type OrderRow = {
   tracking: string; tracking_url: string; alert: string; offer_code: string; created_at: string; updated_at: string; items_total: number | null; paid: number;
 };
 
-/** Indian mobile numbers only: accepts +91, 0 and spaces, keeps the 10 digits. */
-const phone = z.string().transform((v, ctx) => {
-  const digits = v.replace(/\D/g, "").replace(/^(?:0091|91|0)(?=\d{10}$)/, "");
-  if (/^[6-9]\d{9}$/.test(digits)) return digits;
-  ctx.addIssue({ code: "custom", message: "Enter a 10-digit Indian mobile number." });
-  return z.NEVER;
-});
-
 const orderItem = z.object({ slug: z.string().max(80), colour: text(40).optional(), qty: z.number().int().min(1).max(MAX_QTY), price: z.number().int().positive().optional() });
 
 export const websiteOrder = z.object({
   items: z.array(orderItem.omit({ price: true })).min(1, "Your bag is empty.").max(20),
   name: text(100).min(2, "Enter your full name."),
-  phone,
+  phone: phoneField,
   email: z.union([z.literal(""), z.email("Check the email address.")]).default(""),
   address: text(400).min(8, "Enter your full address: house, street and area."),
   city: text(80).min(2, "Enter your city or town."),
@@ -301,7 +295,7 @@ export const websiteOrder = z.object({
 export const staffOrder = z.object({
   items: z.array(orderItem).min(1, "Add at least one saree.").max(20),
   name: text(100).min(1, "Enter the customer's name."),
-  phone,
+  phone: phoneField,
   email: z.union([z.literal(""), z.email("Check the email address.")]).default(""),
   address: text(400).default(""),
   city: text(80).default(""),
@@ -382,6 +376,7 @@ async function createOrder(
   } catch (e) {
     const message = e instanceof Error ? e.message : "";
     if (/CHECK constraint failed/.test(message)) throw new ShopError(409, "Someone just bought the last piece. Please check your bag.", "sold_out");
+    if (/offer_used_up/.test(message)) throw new ShopError(409, "Someone just used the last of this code. Please check the new total.", "bad_offer");
     if (/UNIQUE.*idempotency_key/.test(message)) {
       const twin = await env.DB.prepare("SELECT id FROM orders WHERE idempotency_key = ?").bind(data.key!).first<{ id: string }>();
       if (twin) return getOrder(env, twin.id);

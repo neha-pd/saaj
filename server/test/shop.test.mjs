@@ -10,6 +10,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
 
 const dir = fileURLToPath(new URL("..", import.meta.url));
 const state = `${dir}.wrangler/test`;
@@ -52,6 +53,22 @@ const postServer = createServer((req, res) => {
     res.writeHead(post.status, { "content-type": "application/json" }).end(JSON.stringify(post.status === 200 ? { id: "x" } : { message: "no" }));
   });
 });
+/** A stand-in for Cloudflare's browser: opens the poster link and sends a picture back, as the /poster/ page does. */
+const drawer = { status: 200, plans: [] };
+const drawServer = createServer(async (req, res) => {
+  const link = new URL(new URL(req.url, "http://localhost").searchParams.get("url"));
+  const tray = `${BASE}/api/tray?t=${link.searchParams.get("t")}`;
+  drawer.plans.push((await (await fetch(tray)).json()).poster);
+  if (drawer.status === 200) await fetch(tray, { method: "POST", body: lookForm("Poster") });
+  res.writeHead(drawer.status).end("{}");
+});
+/** A real 600 x 400 picture, all rani pink. */
+const realPicture = (() => {
+  const chunk = (type, data) => { const b = Buffer.concat([Buffer.from(type), data]); const out = Buffer.alloc(8); out.writeUInt32BE(data.length); out.writeUInt32BE(crc32(b), 4); return Buffer.concat([out.subarray(0, 4), b, out.subarray(4)]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(600); head.writeUInt32BE(400, 4); head.set([8, 2], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(1800, Buffer.from([160, 16, 80]))]);
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.concat(Array(400).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
+})();
 /** Stand-ins for Google's public keys and for Cloudflare's AI. */
 const google = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const googleToken = (claims, key = google.privateKey) => {
@@ -65,6 +82,8 @@ const helpServer = createServer((req, res) => {
   req.on("data", (d) => chunks.push(d));
   req.on("end", () => {
     const send = (code, body) => res.writeHead(code, { "content-type": "application/json" }).end(JSON.stringify(body));
+    if (req.url === "/picture.png") return res.writeHead(200, { "content-type": "image/png" }).end(realPicture);
+    if (req.url === "/page") return res.writeHead(200, { "content-type": "text/html" }).end("<p>hello</p>");
     if (req.url === "/keys") return send(200, { keys: [{ ...google.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
     if (req.url === "/ai/colours") {
       const asked = JSON.parse(Buffer.concat(chunks).toString());
@@ -114,7 +133,8 @@ before(async () => {
   await new Promise((done) => instaServer.listen(PORT + 1, done));
   await new Promise((done) => postServer.listen(PORT + 2, done));
   await new Promise((done) => helpServer.listen(PORT + 3, done));
-  server = spawn(wrangler, ["dev", "--local", "--local-upstream", `localhost:${PORT}`, "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--var", `FACEBOOK_API:http://localhost:${PORT + 1}/fb`, "--var", `RESEND_API:http://localhost:${PORT + 2}`, "--var", `GOOGLE_KEYS:http://localhost:${PORT + 3}/keys`, "--var", `AI_STANDIN:http://localhost:${PORT + 3}/ai`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  await new Promise((done) => drawServer.listen(PORT + 4, done));
+  server = spawn(wrangler, ["dev", "--local", "--local-upstream", `localhost:${PORT}`, "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--var", `FACEBOOK_API:http://localhost:${PORT + 1}/fb`, "--var", `RESEND_API:http://localhost:${PORT + 2}`, "--var", `GOOGLE_KEYS:http://localhost:${PORT + 3}/keys`, "--var", `AI_STANDIN:http://localhost:${PORT + 3}/ai`, "--var", `BROWSER_STANDIN:http://localhost:${PORT + 4}/`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
   let log = "";
   server.stdout.on("data", (d) => (log += d));
   server.stderr.on("data", (d) => (log += d));
@@ -124,7 +144,7 @@ before(async () => {
   }
   throw new Error(`The server didn't start:\n${log}`);
 });
-after(() => { instaServer.close(); postServer.close(); helpServer.close(); try { process.kill(-server.pid, "SIGTERM"); } catch {} });
+after(() => { instaServer.close(); postServer.close(); helpServer.close(); drawServer.close(); try { process.kill(-server.pid, "SIGTERM"); } catch {} });
 
 test("first owner: needs the right setup code, works once", async () => {
   assert.equal((await call("GET", "/api/admin/session")).data.needsSetup, true);
@@ -382,6 +402,8 @@ test("pausing orders closes the website checkout only", async () => {
 });
 
 const png = (n = 0) => new File([Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(64, n)])], "p.png", { type: "image/png" });
+/** What the photo box sends: also a tiny copy for chat to look at. */
+const lookForm = (name = "Front") => { const f = photoForm(); f.set("look", png(3)); f.set("alt", name); return f; };
 const photoForm = (file = png()) => { const f = new FormData(); f.set("full", file); f.set("small", png(1)); f.set("width", "1200"); f.set("height", "1600"); f.set("alt", "Front"); return f; };
 
 test("visits: only totals, only real sarees, no robots, and only for the team to read", async () => {
@@ -562,12 +584,11 @@ test("Gemini: discovery, sign-in with a passcode, tools, and cut-off when staff 
   assert.equal((await use("price_tags", { saree: "racer" })).bad, true, "no tag left to take off");
   await use("change_home_page", { title: "", show: ["stalls"] });
   await call("PATCH", "/api/admin/site", { cookie: owner, body: { home: { photo: "/site/h-veranda.webp", title: "Handloom sarees, picked by hand in Goa", tags: [["midnight-navy-zari-buti-saree", 24, 46], ["peacock-blue-motif-pallu-saree", 65, 57], ["lilac-tonal-embroidered-saree", 84, 36]].map(([slug, x, y]) => ({ slug, x, y })) } } });
-  assert.match((await use("make_poster", { kind: "event", title: "Ponda stall", highlight: "Stall 22" })).text, /highlight=Stall\+22/);
   assert.equal((await use("shop_settings", { ordersOpen: false })).bad, true, "staff can't close the shop through Gemini either");
   assert.match((await use("find_customers", {})).text, /"counts"/);
   assert.equal((await use("send_email_to_customers", { audience: "everyone", subject: "Hello there", body: "A message" })).bad, true);
   await use("add_order_note", { order: "SAAJ-1001", note: "Called her" });
-  assert.ok((await call("GET", "/api/admin/orders/SAAJ-1001", { cookie: owner })).data.events.some((e) => e.who === "Meena (via Gemini)"));
+  assert.ok((await call("GET", "/api/admin/orders/SAAJ-1001", { cookie: owner })).data.events.some((e) => e.who === "Meena (by chat)"));
 
   const fresh = (await call("POST", "/oauth/token", { form: new URLSearchParams({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id }) })).data;
   assert.equal((await mcp("tools/list", {}, fresh.access_token)).status, 200, "stays connected");
@@ -935,6 +956,236 @@ test("a finished poster on the site is marked, so its words aren't repeated", as
   await call("PATCH", `/api/admin/notices/${made.id}`, { cookie: owner, body: { isPoster: false } });
   assert.equal((await live()).isPoster, false);
   await call("DELETE", `/api/admin/notices/${made.id}`, { cookie: owner });
+});
+
+/** Signs a new member of staff in through the chat app's page, and returns their tools. */
+async function chat(name, role = "staff") {
+  const person = role === "owner" ? { passcode: ownerCode } : (await call("POST", "/api/admin/staff", { cookie: owner, body: { name } })).data;
+  const redirect = "https://claude.ai/api/mcp/auth_callback";
+  const { client_id } = (await call("POST", "/oauth/register", { body: { client_name: "Claude", redirect_uris: [redirect], token_endpoint_auth_method: "none" } })).data;
+  const verifier = randomBytes(32).toString("base64url");
+  const ask = `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: redirect, state: "s", scope: "shop", resource: `${BASE}/mcp`, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" })}`;
+  const page = await call("GET", ask);
+  const done = await call("POST", ask, { cookie: page.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "), form: new URLSearchParams({ handle: /name="handle" value="([^"]+)"/.exec(page.data)[1], passcode: person.passcode, decision: "approve" }), headers: ip() });
+  const code = new URL(done.headers.get("location")).searchParams.get("code");
+  const { access_token } = (await call("POST", "/oauth/token", { form: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: redirect, client_id, code_verifier: verifier, resource: `${BASE}/mcp` }) })).data;
+  let id = 0;
+  const mcp = async (method, params = {}) => (await call("POST", "/mcp", { body: { jsonrpc: "2.0", id: ++id, method, params }, headers: { authorization: `Bearer ${access_token}`, accept: "application/json, text/event-stream" } })).data.result;
+  await mcp("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+  const use = async (tool, args = {}) => {
+    const r = await mcp("tools/call", { name: tool, arguments: args });
+    const text = r.content[0].text;
+    let data = text;
+    try { data = JSON.parse(text); } catch {}
+    return { bad: r.isError === true, text, data, content: r.content, box: r.structuredContent };
+  };
+  return { mcp, use };
+}
+const dayFrom = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOString().slice(0, 10);
+
+test("photos by chat: the box, a look at them, and into stock", async () => {
+  const { mcp, use } = await chat("Ritu");
+  const { tools } = await mcp("tools/list");
+  assert.equal(new Set(tools.map((t) => t.name)).size, tools.length);
+  assert.ok(tools.every((t) => t.description.length > 30 && typeof t.annotations.readOnlyHint === "boolean"));
+  const uri = tools.find((t) => t.name === "photo_box")._meta.ui.resourceUri;
+  const [box] = (await mcp("resources/read", { uri })).contents;
+  assert.equal(box.mimeType, "text/html;profile=mcp-app");
+  assert.deepEqual(box._meta.ui.csp, { connectDomains: [BASE] }, "the box may talk to our shop and nothing else");
+  assert.ok(!/<script[^>]+src=|https?:\/\/(?!localhost)/.test(box.text), "and loads nothing from elsewhere");
+
+  assert.match((await use("uploaded_photos")).text, /No photos/);
+  const opened = await use("photo_box");
+  assert.equal(opened.data.link, opened.box.page);
+  const send = new URL(opened.box.send);
+  const tray = (more) => call("POST", send.pathname + send.search, { form: lookForm(), headers: { origin: "https://abc.claudemcpcontent.com" }, ...more });
+  const first = await tray();
+  assert.deepEqual([first.status, first.headers.get("access-control-allow-origin"), first.data.photos.length], [200, "*", 1], "works from inside the chat app");
+  assert.equal((await tray({ form: photoForm(new File(["<svg/>"], "x.png")) })).status, 400);
+  assert.equal((await call("POST", "/api/tray?t=wrong", { form: lookForm() })).status, 403);
+  assert.equal((await call("POST", "/api/admin/site-photos", { cookie: staffCookie, form: photoForm(), headers: { origin: "https://abc.claudemcpcontent.com" } })).status, 403, "everything else still refuses other websites");
+  for (let i = 0; i < 6; i++) await tray();
+
+  const seen = await use("uploaded_photos");
+  assert.deepEqual([seen.data.photos.length, seen.content.filter((c) => c.type === "image").length, seen.data.photos[0].shape], [7, 5, "tall"]);
+  assert.equal((await use("uploaded_photos", { from: 6 })).content.filter((c) => c.type === "image").length, 2);
+  assert.match((await (await chat("Someone else")).use("uploaded_photos")).text, /No photos/, "each person sees their own");
+  const ids = seen.data.photos.map((p) => p.id);
+
+  ai.sees = '{"main": "Red", "border": "Gold"}';
+  assert.equal((await use("add_sarees_from_photos", { sarees: [{ name: "Chat one", price: 2400, stock: 2, photos: ["nope"] }] })).bad, true);
+  const many = await use("add_sarees_from_photos", { sarees: [{ name: "Chat red", price: 2400, stock: 2, photos: [ids[0], ids[1]] }, { name: "Chat red", price: null, stock: null, photos: [ids[2]], colours: [{ name: "Green" }] }] });
+  assert.deepEqual(many.data.added.map((s) => [s.slug, s.price, s.stock, s.onSite, s.photos, s.colours]), [["chat-red", 2400, 2, true, 2, ["Red", "Gold"]], ["chat-red-2", null, "not counted", true, 1, ["Green"]]]);
+  const live = (await call("GET", "/api/catalogue")).data.products.find((p) => p.slug === "chat-red");
+  assert.deepEqual([live.left, live.images[0].src, live.images[0].width], [2, `/photos/${ids[0]}`, 1200], "in the shop at once");
+  assert.equal((await fetch(BASE + live.images[0].src)).status, 200);
+  assert.equal((await use("uploaded_photos")).data.photos.length, 4, "used ones are out of the way");
+  const single = await use("add_saree", { name: "Chat quiet", price: 1200, stock: 1, photos: [ids[3]], showOnSite: false });
+  assert.deepEqual([single.data.added.onSite, single.data.uploadLink], [false, undefined]);
+  await use("add_photos_to_saree", { saree: "chat-red", photos: [ids[4]], asMain: true });
+  assert.equal((await call("GET", "/api/admin/sarees/chat-red", { cookie: owner })).data.photos[0].src, `/photos/${ids[4]}`);
+
+  const web = await use("picture_from_link", { link: `http://localhost:${PORT + 3}/picture.png`, name: "From Canva" });
+  assert.equal(web.bad, false, web.text);
+  const fetched = (await use("uploaded_photos")).data.photos.find((p) => p.id === web.data.id);
+  assert.deepEqual([fetched.name, fetched.shape], ["From Canva", "wide"]);
+  assert.match((await fetch(`${BASE}/photos/${web.data.id}`)).headers.get("content-type"), /image\/webp/);
+  assert.match((await use("picture_from_link", { link: `http://localhost:${PORT + 3}/page` })).text, /opens a page/);
+  assert.match((await use("picture_from_link", { link: "ftp://x.example/a.png" })).text, /couldn't be opened|https/);
+
+  await use("change_home_page", { uploadedPhoto: web.data.id, pictureFor: "about" });
+  assert.equal((await call("GET", "/api/catalogue")).data.site.home.aboutPhoto, `/photos/${web.data.id}`);
+  await call("PATCH", "/api/admin/site", { cookie: owner, body: { home: { aboutPhoto: "/site/s-folded.webp" } } });
+  for (const s of ["chat-red", "chat-red-2", "chat-quiet"]) await call("DELETE", `/api/admin/sarees/${s}`, { cookie: owner });
+  ai.sees = "";
+});
+
+test("posters by chat: drawn, shown, and full width on top of the home page", async () => {
+  const { use } = await chat("Poster maker");
+  const made = await use("make_poster", { kind: "event", title: "Ponda stall", highlight: "Stall 22", startsOn: "2099-01-09", endsOn: "2099-01-12", fromSaree: "racer" });
+  assert.deepEqual([made.bad, made.content[1].type], [false, "image"]);
+  assert.match(made.data.changeByHand, /highlight=Stall\+22/);
+  const plan = drawer.plans.at(-1);
+  assert.deepEqual([plan.look, plan.photo, plan.shape, plan.code], ["photo", "/ig/navy-zari-buti.jpg", "post", "site"]);
+  drawer.status = 429;
+  const later = await use("make_poster", { kind: "offer", title: "On every saree", highlight: "10% off" });
+  assert.deepEqual([later.bad, later.content.length], [false, 1], "no drawing time left today: it still hands over the finished link");
+  assert.match(later.data.open, /tab=posters&kind=offer/);
+  drawer.status = 200;
+
+  const site = async () => (await call("GET", "/api/catalogue")).data.site.posters;
+  assert.deepEqual(await site(), []);
+  assert.equal((await use("put_poster_on_top", { title: "No picture" })).bad, true);
+  const one = await use("put_poster_on_top", { title: "Sankranti </script><b>sarees", line: "New this week", fromSaree: "racer", button: "See them", buttonLink: "/shop", endsOn: dayFrom(5) });
+  assert.equal(one.bad, false, one.text);
+  assert.deepEqual([one.data.poster.state, one.data.poster.kind], ["showing", "words"]);
+  const two = await use("put_poster_on_top", { title: "Ponda stall", uploadedPhoto: made.data.id });
+  assert.equal(two.data.poster.kind, "picture", "a finished poster is shown whole");
+  assert.deepEqual((await site()).map((p) => p.title), ["Ponda stall", "Sankranti </script><b>sarees"], "the newest comes first");
+  assert.ok(!("active" in (await site())[0]));
+  await use("put_poster_on_top", { id: two.data.poster.id, showFrom: dayFrom(2) });
+  assert.equal((await site()).length, 1, "waits for its day");
+  await use("put_poster_on_top", { id: two.data.poster.id, showFrom: "", position: 2 });
+  assert.deepEqual((await site()).map((p) => p.title), ["Sankranti </script><b>sarees", "Ponda stall"]);
+  const page = (await call("GET", "/")).data;
+  if (page.includes("data-top-posters")) {
+    assert.ok(page.includes("<h1>Sankranti &#60;/script&#62;&#60;b&#62;sarees</h1>"), "written into the page itself");
+    assert.ok(!page.includes("</script><b>sarees"), "typed text can't become code");
+  }
+  assert.equal((await use("put_poster_on_top", { id: one.data.poster.id, buttonLink: "javascript:alert(1)" })).bad, true);
+  assert.equal((await use("put_poster_on_top", { id: one.data.poster.id, startsOn: dayFrom(9) })).bad, true);
+  await call("PATCH", `/api/admin/posters/${one.data.poster.id}`, { cookie: staffCookie, body: { active: false } });
+  assert.equal((await use("top_posters")).data.find((p) => p.id === one.data.poster.id).state, "off");
+  assert.equal((await call("POST", "/api/admin/posters", { body: { title: "x" } })).status, 401);
+
+  const ev = (await use("add_event", { title: "Mapusa stall", uploadedPhoto: made.data.id })).data;
+  assert.deepEqual([ev.added.isPoster, ev.added.photo], [true, `/photos/${made.data.id}`]);
+  await use("change_event", { id: ev.added.id, fromSaree: "racer" });
+  assert.deepEqual((await call("GET", "/api/catalogue")).data.site.notices.map((n) => [n.isPoster, n.photo]), [[false, "/ig/navy-zari-buti.jpg"]], "its picture can be changed too");
+  await use("remove_event", { id: ev.added.id });
+  await use("remove_top_poster", { id: one.data.poster.id });
+  await use("remove_top_poster", { id: two.data.poster.id });
+  assert.equal((await use("remove_top_poster", { id: "gone" })).bad, true);
+  assert.deepEqual(await site(), []);
+});
+
+test("vouchers: once each, for the right person, counted from real orders", async () => {
+  const { use } = await chat("Voucher maker");
+  await call("POST", "/api/admin/sarees/counted/stock", { cookie: owner, body: { change: 20 } });
+  const check = (code, itemsTotal, phone = "") => call("POST", "/api/offer-check", { body: { code, itemsTotal, phone }, headers: ip() });
+  const buy = (code, total, phone, more) => order([{ slug: "counted", qty: 1 }], total, { phone, offer: code, name: "Voucher buyer", ...more });
+
+  assert.equal((await use("make_vouchers", { name: "Both", amount: 100, percent: 10, count: 2 })).bad, true);
+  const set = (await use("make_vouchers", { name: "Ponda stall", amount: 200, minTotal: 900, count: 3, endsOn: dayFrom(10) })).data;
+  assert.deepEqual([set.set, set.made, set.title], ["Ponda stall", 3, "₹200 off on ₹900 or more"]);
+  assert.ok(set.vouchers.every((v) => /^PONDA[2-9A-Z]{6}$/.test(v.code) && v.link === `${BASE}/?code=${v.code}`), JSON.stringify(set.vouchers));
+  const [a, b, c] = set.vouchers.map((v) => v.code);
+  const visitors = (await call("GET", "/api/catalogue")).data.offers.map((o) => o.code);
+  assert.ok(!visitors.some((x) => x.startsWith("PONDA")), "vouchers are never shown to other visitors");
+
+  const look = await call("POST", "/api/offer-look", { body: { code: a.toLowerCase() }, headers: ip() });
+  assert.deepEqual([look.status, look.data.title], [200, set.title]);
+  assert.equal((await call("POST", "/api/offer-look", { body: { code: "MADEUP1" }, headers: ip() })).status, 400);
+  assert.equal((await check(a, 1000)).data.needsPhone, true);
+  assert.equal((await check(a, 1000, "9700000001")).data.discount, 200);
+  assert.match((await check(a, 800, "9700000001")).data.error, /₹900 or more/);
+  const both = await Promise.all([buy(a, 800, "9700000001"), buy(a, 800, "9700000002"), buy(a, 800, "9700000003")]);
+  assert.equal(both.filter((r) => r.status === 201).length, 1, "three people at once: one gets it");
+  assert.match((await check(a, 1000, "9700000004")).data.error, /already been used/);
+  const placed = both.find((r) => r.status === 201).data;
+  await call("POST", `/api/admin/orders/${placed.id}/payments`, { cookie: owner, body: { amount: 800, method: "upi" } });
+  const undone = (await buy(b, 800, "9700000005")).data;
+  await call("POST", `/api/admin/orders/${undone.id}/status`, { cookie: owner, body: { status: "cancelled" } });
+  assert.equal((await check(b, 1000, "9700000006")).status, 200, "a cancelled order gives the voucher back");
+
+  const result = (await use("voucher_results", { of: "ponda stall" })).data;
+  assert.deepEqual([result.totals.used, result.totals.sales, result.totals.given, result.totals.received, result.totals.newCustomers], [1, 800, 200, 800, 1]);
+  assert.deepEqual([result.codes.length, result.orders.length, result.orders[0].number], [3, 1, placed.number]);
+  const mine = result.codes.find((x) => x.code === a);
+  assert.deepEqual([mine.state, mine.opened, mine.tried, mine.refused], ["used up", 1, 1, 2]);
+  const all = (await use("voucher_results")).data;
+  assert.deepEqual(all.voucherSets.map((s) => [s.set, s.vouchers, s.used, s.left]), [["Ponda stall", 3, 1, 2]]);
+  assert.ok(all.offers.some((o) => o.code === "FIRST10" && o.used === 1 && o.sales === 900));
+
+  await use("change_voucher_set", { set: "Ponda stall", active: false });
+  assert.match((await check(c, 1000, "9700000007")).data.error, /isn't valid/);
+  assert.deepEqual((await use("change_voucher_set", { set: "Ponda stall", deleteUnused: true })).data.map((s) => s.vouchers), [2], "the unused one goes; the two with orders stay for the results");
+
+  // Made for one person.
+  const own = (await use("make_vouchers", { name: "Asha birthday", percent: 50, maxDiscount: 300, phones: ["+91 90000 00001"] })).data.vouchers[0];
+  assert.match(decodeURIComponent(own.sendOnWhatsApp), new RegExp(`^https://wa\\.me/919000000001\\?text=Namaste Asha! A gift from SAAJ: 50% off\\. Your code is ${own.code}`));
+  assert.match((await check(own.code, 1000, "9700000008")).data.error, /another mobile number/);
+  assert.equal((await check(own.code, 1000, "9000000001")).data.discount, 300, "a percentage stops at the most it may take off");
+  assert.ok((await me("GET", "", undefined, ashaCookie)).data.me.offers.some((o) => o.code === own.code), "and it is in her account");
+
+  // An ordinary offer with limits.
+  await use("save_offer", { code: "FEW", title: "₹50 for the first two", amount: 50, maxUses: 2, perPerson: 1, startsOn: dayFrom(1) });
+  assert.match((await check("FEW", 1000, "9700000010")).data.error, /works from/);
+  const few = (await use("save_offer", { code: "few", startsOn: "", amount: 60 })).data;
+  assert.deepEqual([few.amount, few.maxUses, few.title, few.onSite], [60, 2, "₹50 for the first two", false], "only what was sent changes");
+  assert.equal((await use("save_offer", { code: "FEW", percent: 5 })).data.amount, null, "one kind replaces the other");
+  await use("save_offer", { code: "FEW", amount: 60 });
+  assert.equal((await buy("FEW", 940, "9700000010")).status, 201);
+  assert.match((await check("FEW", 1000, "9700000010")).data.error, /already used/);
+  assert.equal((await buy("FEW", 940, "9700000011")).status, 201);
+  assert.match((await check("FEW", 1000, "9700000012")).data.error, /used up/);
+  const report = (await call("GET", "/api/admin/offers?of=FEW", { cookie: staffCookie })).data;
+  assert.deepEqual([report.totals.used, report.totals.given, report.daily.length, report.daily.at(-1).used], [2, 120, 30, 2]);
+  assert.equal((await call("GET", "/api/admin/offers")).status, 401);
+  for (const code of ["FEW", own.code]) await call("DELETE", `/api/admin/offers/${code}`, { cookie: owner });
+});
+
+test("closing the shop: visitors get a friendly page, the team and orders carry on", async () => {
+  const set = (body, cookie = owner) => call("PUT", "/api/admin/closed", { cookie, body });
+  assert.equal((await set({ closed: true }, staffCookie)).status, 403);
+  assert.equal((await (await chat("Curious")).use("close_shop", { closed: true })).bad, true, "nor through chat");
+  assert.equal((await set({ closed: true, opensAt: "2020-01-01T10:00" })).status, 400);
+  const mine = (await order([{ slug: "counted", qty: 1 }], 1000, { phone: "9700000020" })).data;
+
+  const { use } = await chat("Neha", "owner");
+  const shut = (await use("close_shop", { closed: true, message: "Back after <b>Sankranti</b>", opensAt: "2099-01-15T18:30" })).data;
+  assert.deepEqual([shut.closed, shut.opensAt], [true, "2099-01-15T13:00:00.000Z"]);
+  assert.equal((await use("shop_summary")).data.shopClosed.message, "Back after <b>Sankranti</b>");
+  for (const path of ["/", "/shop/", "/products/counted/"]) {
+    const r = await call("GET", path);
+    assert.deepEqual([r.status, r.headers.get("cache-control"), Number(r.headers.get("retry-after")) > 0], [503, "no-store", true], path);
+    assert.ok(r.data.includes("Back after &lt;b&gt;Sankranti") || r.data.includes("Back after &#60;b&#62;Sankranti"), "the message, never as code");
+  }
+  assert.equal((await order([{ slug: "counted", qty: 1 }], 1000)).data.code, "closed");
+  assert.equal((await call("GET", "/api/catalogue")).data.ordersOpen, false);
+  assert.equal((await call("GET", `/api/orders/${mine.id}`)).status, 200, "customers can still see their order");
+  for (const path of ["/dashboard/", "/order/", "/sitemap.xml", "/authorize"]) assert.notEqual((await call("GET", path)).status, 503, path);
+  assert.notEqual((await call("GET", "/", { cookie: staffCookie })).status, 503, "the team still sees the shop");
+  assert.equal((await call("GET", "/api/catalogue", { cookie: staffCookie })).data.ordersOpen, true);
+  assert.equal((await call("GET", "/api/admin/summary", { cookie: staffCookie })).data.closed.message, "Back after <b>Sankranti</b>");
+
+  await set({ closed: true, opensAt: new Date(Date.now() + 1500).toISOString() });
+  assert.equal((await call("GET", "/shop/")).status, 503);
+  await new Promise((r) => setTimeout(r, 1700));
+  assert.notEqual((await call("GET", "/shop/")).status, 503, "opens by itself");
+  await set({ closed: true, opensAt: "" });
+  assert.equal((await set({ closed: false })).data.closed, null);
+  assert.notEqual((await call("GET", "/shop/")).status, 503);
 });
 
 test("two prices: the usual price shows only when it is higher", async () => {

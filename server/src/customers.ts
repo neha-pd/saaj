@@ -6,13 +6,13 @@
  */
 import { z } from "zod";
 import { mailSetup, resend } from "./alerts";
+import { GROUPS, phoneField, type Group } from "./fields";
+import { offersFor } from "./offers";
 import { customerOrder, getOrder, parse } from "./shop";
 import { ShopError, escapeHtml, now, randomId, sha256 } from "./util";
 
 const COOKIE = "__Host-saaj_me";
 const DAYS = 180;
-export const GROUPS = ["everyone", "new", "first", "second", "regular"] as const;
-export type Group = (typeof GROUPS)[number];
 
 type Row = {
   id: string; phone: string | null; name: string; email: string; google_id: string | null; pin_hash: string; pin_tries: number; pin_locked: string;
@@ -23,12 +23,6 @@ type Row = {
 const COUNTED = "(SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id AND o.status <> 'cancelled')";
 export const groupOf = (orders: number): Exclude<Group, "everyone"> => (orders === 0 ? "new" : orders === 1 ? "first" : orders === 2 ? "second" : "regular");
 
-const phoneField = z.string().transform((v, ctx) => {
-  const digits = v.replace(/\D/g, "").replace(/^(?:0091|91|0)(?=\d{10}$)/, "");
-  if (/^[6-9]\d{9}$/.test(digits)) return digits;
-  ctx.addIssue({ code: "custom", message: "Enter a 10-digit Indian mobile number." });
-  return z.NEVER;
-});
 const pinField = z.string().trim().regex(/^\d{6}$/, "Choose a 6-digit PIN.").refine((p) => !/^(\d)\1{5}$/.test(p) && !"01234567890123456789".includes(p) && !"98765432109876543210".includes(p), "Choose a PIN that's harder to guess.");
 
 /** A PIN is short, so it is mixed with a server-only secret: a copy of the database alone can't reveal it. */
@@ -180,11 +174,11 @@ export async function signInWithGoogle(env: Env, input: unknown) {
 /* ------------------------------------------------------------ the account page */
 
 export async function account(env: Env, me: Row) {
-  const [{ results: orders }, count, offers] = await Promise.all([
+  const [{ results: orders }, count] = await Promise.all([
     env.DB.prepare("SELECT id FROM orders WHERE customer_id = ? AND in_account = 1 ORDER BY number DESC LIMIT 50").bind(me.id).all<{ id: string }>(),
     orderCount(env, me.id),
-    offersFor(env, me.id),
   ]);
+  const offers = await offersFor(env, me, count);
   const last = await env.DB.prepare("SELECT address, city, state, pincode FROM orders WHERE customer_id = ? AND in_account = 1 AND address <> '' ORDER BY number DESC LIMIT 1").bind(me.id).first();
   return {
     name: me.name, phone: me.phone ?? "", email: me.email, wantsOffers: me.wants_offers === 1, group: groupOf(count), offers, address: last,
@@ -260,74 +254,6 @@ export async function resetPin(env: Env, id: string) {
   if (!done.meta.changes) throw new ShopError(400, "This customer has no mobile number yet.");
   await env.DB.prepare("DELETE FROM customer_sessions WHERE customer_id = ?").bind(id).run();
   return { pin };
-}
-
-/* -------------------------------------------------------------------- offers */
-
-type OfferRow = { code: string; title: string; percent: number | null; amount: number | null; min_total: number; audience: string; ends_on: string; active: number; used: number };
-const indiaDay = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
-const toOffer = (r: OfferRow) => ({ code: r.code, title: r.title, percent: r.percent, amount: r.amount, minTotal: r.min_total, audience: r.audience, endsOn: r.ends_on, active: r.active === 1, over: r.ends_on !== "" && r.ends_on < indiaDay(), used: r.used });
-
-export async function listOffers(env: Env) {
-  const { results } = await env.DB.prepare("SELECT f.*, (SELECT COUNT(*) FROM orders o WHERE o.offer_code = f.code AND o.status <> 'cancelled') AS used FROM offers f ORDER BY f.active DESC, f.created_at DESC").all<OfferRow>();
-  return results.map(toOffer);
-}
-
-export async function saveOffer(env: Env, input: unknown) {
-  const d = parse(
-    z.object({
-      code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, "Use 3 to 20 letters and numbers for the code."),
-      title: z.string().trim().min(3, "Say what the offer is.").max(80),
-      percent: z.number().int().min(1).max(90, "At most 90%.").nullable(), amount: z.number().int().positive().max(100_000).nullable(),
-      minTotal: z.number().int().min(0).max(1_000_000).default(0), audience: z.enum(["everyone", "first", "second", "regular"]),
-      endsOn: z.union([z.literal(""), z.iso.date("Choose a date.")]).default(""), active: z.boolean().default(true),
-    }),
-    input,
-  );
-  if ((d.percent == null) === (d.amount == null)) throw new ShopError(400, "Give either a percentage or an amount in rupees.");
-  await env.DB.prepare(
-    "INSERT INTO offers (code, title, percent, amount, min_total, audience, ends_on, active, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT (code) DO UPDATE SET title = ?2, percent = ?3, amount = ?4, min_total = ?5, audience = ?6, ends_on = ?7, active = ?8",
-  ).bind(d.code, d.title, d.percent, d.amount, d.minTotal, d.audience, d.endsOn, Number(d.active), now()).run();
-  return listOffers(env);
-}
-export async function deleteOffer(env: Env, code: string) {
-  await env.DB.prepare("DELETE FROM offers WHERE code = ?").bind(code).run();
-  return listOffers(env);
-}
-
-/** "first" is for someone's first order, "second" for their second, "regular" from the fourth on. */
-const fits = (audience: string, past: number) => audience === "everyone" || (audience === "first" && past === 0) || (audience === "second" && past === 1) || (audience === "regular" && past >= 3);
-
-/** Offers worth showing to every visitor. The ones for returning customers stay in their account. */
-export const publicOffers = async (env: Env) =>
-  (await listOffers(env)).filter((o) => o.active && !o.over && (o.audience === "everyone" || o.audience === "first")).slice(0, 3).map(({ code, title, minTotal, endsOn }) => ({ code, title, minTotal, endsOn }));
-
-async function offersFor(env: Env, id: string) {
-  const past = await orderCount(env, id);
-  return (await listOffers(env)).filter((o) => o.active && !o.over && fits(o.audience, past)).map(({ code, title, minTotal, endsOn }) => ({ code, title, minTotal, endsOn }));
-}
-
-/** Works out the discount, or says plainly why the code can't be used. */
-export async function useOffer(env: Env, typed: string, itemsTotal: number | null, phone: string, customerId = "") {
-  const code = typed.trim().toUpperCase();
-  const row = await env.DB.prepare("SELECT f.*, 0 AS used FROM offers f WHERE code = ?").bind(code).first<OfferRow>();
-  const offer = row && toOffer(row);
-  if (!offer || !offer.active || offer.over) throw new ShopError(400, "That code isn't valid any more.", "bad_offer");
-  if (itemsTotal == null) throw new ShopError(400, "This code can be used once every saree in your bag has a price.", "bad_offer");
-  if (itemsTotal < offer.minTotal) throw new ShopError(400, `This code is for orders of ₹${offer.minTotal.toLocaleString("en-IN")} or more.`, "bad_offer");
-  if (offer.audience !== "everyone") {
-    if (!phone && !customerId) return { code, title: offer.title, discount: 0, needsPhone: true };
-    const past = (await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE (phone = ?1 OR customer_id = ?2) AND status <> 'cancelled'").bind(phone, customerId).first<{ n: number }>())!.n;
-    if (!fits(offer.audience, past)) throw new ShopError(400, offer.audience === "first" ? "This code is for a first order." : offer.audience === "second" ? "This code is for a second order." : "This code is for our regular customers.", "bad_offer");
-  }
-  const discount = Math.min(itemsTotal, offer.percent != null ? Math.round((itemsTotal * offer.percent) / 100) : offer.amount!);
-  return { code, title: offer.title, discount, needsPhone: false };
-}
-
-/** The bag asks this before the order is placed. */
-export async function checkOffer(env: Env, input: unknown, customerId = "") {
-  const d = parse(z.object({ code: z.string().max(30), itemsTotal: z.number().int().nullable(), phone: z.string().max(20).default("") }), input);
-  return useOffer(env, d.code, d.itemsTotal, phoneField.safeParse(d.phone).data ?? "", customerId);
 }
 
 export async function customerSettings(env: Env) {

@@ -4,6 +4,7 @@ import * as auth from "./auth";
 import { COLLECTIONS, getSaree, listSarees } from "./shop";
 import { FAMILIES, colourFromPath, colourPath, familyOf } from "../../src/lib/colours";
 import { SECTIONS, type HomeContent } from "../../src/lib/home-content";
+import { photoSizes, topPostersHtml } from "../../src/lib/top-posters";
 import { publicSite } from "./site";
 import { ShopError, escapeHtml, scriptJson } from "./util";
 
@@ -101,19 +102,20 @@ const arranged = ({ order, off }: HomeContent) =>
  * built-in photo flash up first. The page's script reads the same values from #saaj-site.
  */
 export async function homePage(request: Request, env: Env) {
-  const [page, { home, pictures }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
+  const [page, { home, pictures, posters }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
   if (page.status !== 200 || !page.headers.get("content-type")?.startsWith("text/html")) return page;
 
   const words = (value: string) => ({ element: (e: Element) => void e.setInnerContent(value) });
-  const srcset = (src: string) => (src.startsWith("/site/") ? [480, 828, 1200, 1920].map((w) => `${src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`) : [`${src}?w=828 720w`, `${src}?w=1920 1800w`]).join(", ");
+  const [first] = posters;
   const html = new HTMLRewriter()
+    .on("[data-top-posters]", { element: (e) => void e.setInnerContent(topPostersHtml(posters), { html: true }) })
     .on("[data-hero=title]", words(home.title))
     .on("[data-hero=text]", words(home.text))
     .on("[data-hero=button]", { element: (e) => { e.setInnerContent(home.button); e.setAttribute("href", home.buttonLink); } })
-    .on("[data-hero=photo]", { element: (e) => { e.setAttribute("srcset", srcset(home.photo)); e.setAttribute("src", home.photo.startsWith("/site/") ? home.photo : `${home.photo}?w=1200`); } })
+    .on("[data-hero=photo]", { element: (e) => { if (first) e.setAttribute("loading", "lazy"); e.setAttribute("srcset", photoSizes(home.photo)); e.setAttribute("src", home.photo.startsWith("/site/") ? home.photo : `${home.photo}?w=1200`); } })
     // The browser asks for the first photo before the page's scripts run.
-    .on('link[rel="preload"][as="image"]', { element: (e) => void e.setAttribute("imagesrcset", srcset(home.photo)) })
-    .on("head", { element: (e) => void e.append(`${arranged(home)}<script id="saaj-site" type="application/json">${scriptJson({ home, pictures })}</script>`, { html: true }) })
+    .on('link[rel="preload"][as="image"]', { element: (e) => { if (first?.phonePhoto) return void e.remove(); e.setAttribute("imagesrcset", photoSizes(first?.photo ?? home.photo)); if (first) e.setAttribute("imagesizes", "100vw"); } })
+    .on("head", { element: (e) => void e.append(`${arranged(home)}<script id="saaj-site" type="application/json">${scriptJson({ home, pictures, posters })}</script>`, { html: true }) })
     .transform(page);
   const headers = new Headers(html.headers);
   headers.delete("etag"); // the file's own tag would hide a changed first screen
@@ -139,7 +141,7 @@ export async function sitemap(env: Env) {
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join("")}</urlset>`, { headers: { "content-type": "application/xml" } });
 }
 
-/* ------------------------------------------------------ connecting Gemini */
+/* ------------------------------------------- connecting Claude or Gemini */
 
 /** Apps that may receive access. The Google ones are listed in Google's own connected-apps guide. */
 const ALLOWED_HOSTS = ["oauth-redirect.googleusercontent.com", "oauth-redirect-sandbox.googleusercontent.com", "oauth-redirect-test.googleusercontent.com", "claude.ai", "claude.com"];
@@ -199,7 +201,7 @@ export async function authorizePage(request: Request, env: Env & { OAUTH_PROVIDE
       "Connect to SAAJ",
       `<h1>Let ${escapeHtml(app.clientName)} run the SAAJ shop?</h1>
 <p>Access goes to <strong>${escapeHtml(app.redirectHost)}</strong>. Continue only if you just started this yourself.</p>
-<ul><li>See sarees, orders and customers' addresses</li><li>Change stock, prices and orders</li><li>Record payments</li></ul>
+<ul><li>See sarees, orders and customers' addresses</li><li>Change stock, prices, orders and payments</li><li>Change the website, posters, offers and vouchers, and close the shop (owner only)</li><li>Send emails and Instagram messages for SAAJ</li></ul>
 <form method="post"><input type="hidden" name="handle" value="${escapeHtml(consent.handle)}">
 ${staff ? `<p>Signed in as <strong>${escapeHtml(staff.name)}</strong>.</p>` : `<label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="username" autofocus><label for="passcode" style="margin-top:14px">Password</label><input id="passcode" name="passcode" type="password" autocomplete="current-password"><p style="margin:10px 0 0;font-size:.9rem">With a passcode instead, leave the email empty.</p>`}
 <div class="row"><button class="quiet" name="decision" value="deny">Cancel</button><button name="decision" value="approve">Allow</button></div></form>`,

@@ -2,13 +2,18 @@
 import { z } from "zod";
 import * as auth from "./auth";
 import * as alerts from "./alerts";
+import { closedNow, setClosed } from "./closed";
 import * as people from "./customers";
+import { GROUPS } from "./fields";
 import * as instagram from "./instagram";
 import * as inbox from "./inbox";
+import * as offers from "./offers";
 import * as outreach from "./outreach";
 import { coloursFromPhoto, savePhoto, storePhoto } from "./photos";
 import * as shop from "./shop";
 import * as site from "./site";
+import { deleteTop, saveTop } from "./top";
+import { addToTray, openTray } from "./tray";
 import { countSeen, visitReport } from "./visits";
 import { PROMPT, tryOn, tryOnStatus } from "./tryon";
 import { ShopError, json } from "./util";
@@ -29,19 +34,35 @@ function sameSite(request: Request, url: URL) {
   if (origin && origin !== url.origin) throw new ShopError(403, "This request came from another website.");
 }
 
+/** The photo box inside a chat app sends from another address. Its key is in the link and no cookie is involved, so any page may ask. */
+const FROM_CHAT = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST", "access-control-max-age": "86400" };
+
 const withPasscode = z.object({ passcode: z.string().max(80) });
 
 export async function handleApi(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const { method } = request;
-  if (method !== "GET") sameSite(request, url);
   const path = url.pathname.replace(/^\/api\//, "").replace(/\/$/, "");
   const route = `${method} ${path}`;
   const q = url.searchParams;
 
+  /* ---- the photo tray: the link itself is the key ---- */
+  if (path === "tray") {
+    if (method === "OPTIONS") return new Response(null, { status: 204, headers: FROM_CHAT });
+    try {
+      return json(method === "POST" ? await addToTray(env, q.get("t") ?? "", await request.formData()) : await openTray(env, q.get("t") ?? ""), 200, FROM_CHAT);
+    } catch (e) {
+      if (e instanceof ShopError) return json({ error: e.message, code: e.code }, e.status, FROM_CHAT);
+      throw e;
+    }
+  }
+  if (method !== "GET") sameSite(request, url);
+
   /* ---- website ---- */
   if (route === "GET catalogue") {
-    const [catalogue, content, offers] = await Promise.all([shop.publicCatalogue(env), site.publicSite(env), people.publicOffers(env)]);
-    return json({ ...catalogue, site: content, offers });
+    const [catalogue, content, open, closed] = await Promise.all([shop.publicCatalogue(env), site.publicSite(env), offers.publicOffers(env), closedNow(env)]);
+    // While the shop is closed, the team can still try it out. Everyone else sees that orders are paused.
+    const team = closed != null && (await auth.currentStaff(env, request)) != null;
+    return json({ ...catalogue, ...(closed && { ordersOpen: catalogue.ordersOpen && team, closed: { opensAt: closed.opensAt, team } }), site: content, offers: open });
   }
   if (route === "GET reels") return json(await instagram.publicReels(env), 200, { "cache-control": "public, max-age=300" });
   const reel = method === "GET" && /^reels\/(\d+)\/(cover|video)$/.exec(path);
@@ -49,6 +70,7 @@ export async function handleApi(request: Request, env: Env, url: URL, ctx: Execu
   if (route === "POST orders") {
     const { success } = await env.ORDER_LIMIT.limit({ key: `order:${request.headers.get("cf-connecting-ip") ?? "local"}` });
     if (!success) throw new ShopError(429, "Too many orders from this connection. Wait a minute, or message us on WhatsApp.", "slow_down");
+    if ((await closedNow(env)) && !(await auth.currentStaff(env, request))) throw new ShopError(503, "The shop is closed for a little while. Please message us on WhatsApp.", "closed");
     const order = await shop.placeWebsiteOrder(env, await body(request), await alerts.alertsOn(env), await people.currentCustomer(env, request));
     // The customer gets their answer now; the team's email follows by itself.
     if (order.alert === "waiting") ctx.waitUntil(alerts.sendOrderAlert(env, order.id));
@@ -61,7 +83,7 @@ export async function handleApi(request: Request, env: Env, url: URL, ctx: Execu
   if (method === "GET" && path.startsWith("orders/")) return json(await shop.customerOrder(env, path.slice(7)));
 
   /* ---- customer accounts ---- */
-  if (path === "me" || path.startsWith("me/") || path === "offer-check" || path === "stop-offers" || path === "try-on") return handleCustomer(request, env, url, route, ctx);
+  if (path === "me" || path.startsWith("me/") || path === "offer-check" || path === "offer-look" || path === "stop-offers" || path === "try-on") return handleCustomer(request, env, url, route, ctx);
 
   /* ---- photo upload links (no sign-in: the link itself is the key) ---- */
   if (path === "upload") {
@@ -141,7 +163,10 @@ async function handleCustomer(request: Request, env: Env, url: URL, route: strin
       return json({ ok: true }, 200, { "set-cookie": people.endCustomerCookie });
     case "POST offer-check":
       await auth.limitLogin(env, request);
-      return json(await people.checkOffer(env, await body(request), (await people.currentCustomer(env, request))?.id));
+      return json(await offers.checkOffer(env, await body(request), (await people.currentCustomer(env, request))?.id));
+    case "POST offer-look":
+      await auth.limitLogin(env, request);
+      return json(await offers.lookAtOffer(env, await body(request)));
     // Mail apps send this by themselves when someone presses their own Unsubscribe button.
     case "POST stop-offers":
       await people.stopOffers(env, url.searchParams.get("c") ?? "", url.searchParams.get("k") ?? "");
@@ -169,7 +194,9 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
 
   switch (route) {
     case "GET summary":
-      return json(await shop.summary(env));
+      return json({ ...(await shop.summary(env)), closed: await closedNow(env) });
+    case "PUT closed":
+      return json({ closed: await setClosed(env, await body(request), me) });
     case "GET visits":
       return json(await visitReport(env, q.get("days") === "30" ? 30 : 7));
 
@@ -229,6 +256,12 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
       return json(await site.adminSite(env));
     case "PATCH site":
       return json(await site.saveSite(env, await body(request)));
+    case "POST posters":
+      return json(await saveTop(env, await body(request)), 201);
+    case "PATCH posters/:id":
+      return json(await saveTop(env, await body(request), ref));
+    case "DELETE posters/:id":
+      return json(await deleteTop(env, ref));
     case "POST site-photos":
       return json(await storePhoto(env, await request.formData()), 201);
     case "POST notices":
@@ -239,18 +272,22 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
       return json(await site.deleteNotice(env, ref));
 
     case "GET customers":
-      return json(await people.listCustomers(env, { group: shop.parse(z.enum(people.GROUPS), q.get("group") ?? "everyone"), search: q.get("search") ?? "" }));
+      return json(await people.listCustomers(env, { group: shop.parse(z.enum(GROUPS), q.get("group") ?? "everyone"), search: q.get("search") ?? "" }));
     case "PATCH customers/:id":
       await people.saveCustomerNote(env, ref, await body(request));
       return json({ ok: true });
     case "POST customers/:id/pin":
       return json(await people.resetPin(env, ref));
     case "GET offers":
-      return json(await people.listOffers(env));
+      return json(await offers.offerReport(env, { of: q.get("of") ?? "", days: q.get("days") === "90" ? 90 : 30 }));
     case "POST offers":
-      return json(await people.saveOffer(env, await body(request)), 201);
+      return json(await offers.saveOffer(env, await body(request)), 201);
     case "DELETE offers/:id":
-      return json(await people.deleteOffer(env, ref));
+      return json(await offers.deleteOffer(env, ref));
+    case "POST vouchers":
+      return json(await offers.makeVouchers(env, await body(request)), 201);
+    case "PATCH vouchers":
+      return json(await offers.changeSet(env, await body(request)));
     case "GET messages":
       return json(await outreach.listMessages(env));
     case "POST messages":

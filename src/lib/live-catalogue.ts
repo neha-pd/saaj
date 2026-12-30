@@ -18,6 +18,8 @@ type Catalogue = {
   /** What the team set in the dashboard. Missing until the live answer arrives. */
   site?: SiteContent;
   offers: Offer[];
+  /** Only while the shop is closed. `team`: this is someone who works here, so everything still works for them. */
+  closed?: { opensAt: string; team: boolean };
 };
 
 const initial: Catalogue = { products: built, status: SHOP_ON ? "loading" : "live", ordersOpen: true, offers: [] };
@@ -33,8 +35,8 @@ const publish = (next: Catalogue) => {
 export async function refreshCatalogue() {
   if (!SHOP_ON) return;
   try {
-    const data = await api<{ products: Product[]; ordersOpen: boolean; site?: SiteContent; offers?: Offer[] }>("catalogue");
-    publish({ products: data.products, ordersOpen: data.ordersOpen, site: data.site, offers: data.offers ?? [], status: "live" });
+    const data = await api<{ products: Product[]; ordersOpen: boolean; site?: SiteContent; offers?: Offer[]; closed?: Catalogue["closed"] }>("catalogue");
+    publish({ products: data.products, ordersOpen: data.ordersOpen, site: data.site, offers: data.offers ?? [], closed: data.closed, status: "live" });
   } catch {
     if (current.status === "loading") publish({ ...current, status: "failed" });
   }

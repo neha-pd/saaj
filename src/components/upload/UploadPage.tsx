@@ -10,9 +10,44 @@ import { api, messageOf } from "@/lib/shop-api";
 
 type View = { name: string; slug: string; photos: Photo[]; hidden: boolean; max: number };
 
-/** Opened from the link Gemini or the dashboard gives. The link is the key, so there is no sign-in. */
+/** Opened from a link that chat or the dashboard gives. The link is the key, so there is no sign-in. */
 export function UploadPage() {
-  const token = useSearchParams().get("t") ?? "";
+  const params = useSearchParams();
+  const box = params.get("box");
+  return box ? <PhotoTray token={box} /> : <SareePhotos token={params.get("t") ?? ""} />;
+}
+
+/** Photos for chat to use: for new sarees, posters or the home page. The same as the box inside the chat. */
+function PhotoTray({ token }: { token: string }) {
+  const path = `tray?t=${encodeURIComponent(token)}`;
+  const [photos, setPhotos] = useState<Photo[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const show = (t: { photos: { src: string; name: string }[] }) => setPhotos(t.photos.map((p) => ({ src: p.src, alt: p.name, width: 3, height: 4 })));
+  useEffect(() => void api<{ photos: { src: string; name: string }[] }>(path).then(show, (e) => setProblem(messageOf(e))), [path]);
+  return (
+    <div className="mx-auto w-full max-w-lg space-y-5 px-4 py-8">
+      <Logo />
+      <Problem>{problem}</Problem>
+      {!photos && !problem && <p role="status">Opening…</p>}
+      {photos && (
+        <>
+          <div>
+            <h1 className="text-[2.25rem]">Photos for the chat</h1>
+            <p className="mt-2 text-ink-soft">Add one or many. They go to your chat, not onto the website yet.</p>
+          </div>
+          <PhotoPicker photos={photos} name="" numbers look upload={async (form) => show(await api(path, { form }))} />
+          {photos.length > 0 && (
+            <p className="rounded-lg bg-mint p-4 text-lg leading-snug" role="status">
+              {photos.length === 1 ? "1 photo is" : `${photos.length} photos are`} ready. Go back to the chat and say what to do, for example “Add these to stock, ₹2,400 each, one piece”.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function SareePhotos({ token }: { token: string }) {
   const path = `upload?t=${encodeURIComponent(token)}`;
   const [saree, setSaree] = useState<View | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

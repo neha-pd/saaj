@@ -4,6 +4,7 @@
 import { memo, useState } from "react";
 import type { HomeContent } from "@/lib/home-content";
 import type { Notice, SiteContent } from "@/lib/site-content";
+import type { TopPoster } from "@/lib/top-posters";
 import type { Photo, Saree } from "./types";
 import { input, inr } from "./ui";
 
@@ -15,7 +16,8 @@ export type AdminReel = { id: string; code: string; title: string; tags: string[
 export type InstagramStatus = { connected: boolean; username: string; error: string; syncedAt: string; groups: { tag: string; label: string }[]; byWords: boolean; reels: AdminReel[] };
 
 export type NoticeEntry = Notice & { active: boolean; over: boolean };
-export type AdminSite = Omit<SiteContent, "notices" | "home"> & { notices: NoticeEntry[]; home: HomeContent };
+export type PosterEntry = TopPoster & { state: "showing" | "off" | "over" | "waiting" };
+export type AdminSite = Omit<SiteContent, "notices" | "home" | "posters"> & { notices: NoticeEntry[]; home: HomeContent; posters: PosterEntry[] };
 
 export const priceOf = (s: Pick<Saree, "price">) => (s.price == null ? "Price on request" : inr(s.price));
 /** A small picture that uses the 480 px copy, wherever the photo lives. */

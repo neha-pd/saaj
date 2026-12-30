@@ -38,6 +38,10 @@
   ],
   // "See it on you" runs on Cloudflare's AI. Only the live shop uses it (see tryOnReady in src/tryon.ts).
   "ai": { "binding": "AI" },
+  // Opens our own poster page and lets it draw a poster asked for in chat (src/poster-maker.ts). Free: 10 minutes a day.
+  "browser": { "binding": "BROWSER" },
+  // Makes the shop's sizes of a picture that comes from a link (src/tray.ts). Free: 5,000 a month, then it stops instead of charging.
+  "images": { "binding": "IMAGES" },
 
   // SETUP_CODE is used once, to create the first owner. APP_KEY protects customers' PINs: set it once and never change it.
   "secrets": { "required": ["SETUP_CODE", "APP_KEY"] }

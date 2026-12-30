@@ -3,13 +3,13 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { whatsappLink } from "@/lib/format";
-import { GROUNDS, LOOKS, SHAPES, drawPoster, onColour, posterFile, type Ground, type Look, type PosterPlan, type Shape } from "@/lib/poster";
+import { CODES, GROUNDS, LOOKS, SHAPES, START, drawPoster, groundOf, onColour, posterFile, type Code, type Ground, type Kind, type Look, type PosterPlan, type Shape } from "@/lib/poster";
 import { readEvent } from "@/lib/quick-event";
 import { photoForm } from "@/lib/resize-photo";
 import { api } from "@/lib/shop-api";
 import { site } from "@/lib/site";
 import { dateRange } from "@/lib/site-content";
+import { NEW_POSTER } from "@/lib/top-posters";
 import { PhotoButton } from "./PhotoButton";
 import type { Saree } from "./types";
 import { CopyButton, Field, PageTitle, Panel, Problem, button, choice, input, useAction } from "./ui";
@@ -18,22 +18,12 @@ const KINDS = {
   event: { name: "Stall or event", title: "Meet SAAJ in person", line: "Handloom sarees, chosen with love", highlight: "Stall number", example: "Stall 70 at Krantivira Maidan, Ponda, 9 to 12 Jan, 11am to 8pm" },
   new: { name: "New sarees", title: "New sarees are here", line: "Come and see what just arrived", highlight: "Small label", example: "" },
   offer: { name: "Offer", title: "On every handloom saree", line: "", highlight: "The offer", example: "10% off till 14 Jan" },
-} as const;
-type Kind = keyof typeof KINDS;
-/** The picture each kind starts with. */
-const START: Record<Kind, Look> = { event: "stall", new: "parrots", offer: "gold" };
-const groundOf = (look: Look): Ground => LOOKS.find((l) => l.id === look)?.ground ?? "sun";
+} as const satisfies Record<Kind, unknown>;
 /** So many saree photos in the row; search finds the others. */
 const FEW = 12;
 
 /** On this computer the shop's own address would be useless in a QR code. */
 const LOCAL = /localhost|127\.0\.0\.1/.test(site.url);
-const CODES = {
-  site: { name: "Our website", url: site.url, label: "Scan to shop" },
-  instagram: { name: "Instagram", url: site.instagram.url, label: "Scan to follow" },
-  whatsapp: { name: "WhatsApp", url: whatsappLink("Hello SAAJ!"), label: "Scan to chat" },
-} as const;
-type Code = keyof typeof CODES | "none";
 
 const blank = (kind: Kind) => ({ title: KINDS[kind].title as string, line: KINDS[kind].line as string, highlight: "", place: "", timing: "", startsOn: "", endsOn: "" });
 const ownPhoto = (src: string | null) => (src && /^\/(photos|site|ig|products)\/[\w./-]+$/.test(src) ? src : "");
@@ -219,6 +209,8 @@ export function Posters() {
   );
 }
 
+const directions = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+
 const Thumb = ({ src, name, on, onPick }: { src: string; name: string; on: boolean; onPick: () => void }) => (
   <button type="button" aria-label={name} aria-pressed={on} onClick={onPick} className="relative bg-ivory-200">
     <Image src={src} alt="" fill sizes="86px" />
@@ -227,7 +219,7 @@ const Thumb = ({ src, name, on, onPick }: { src: string; name: string; on: boole
 
 function Actions({ plan, words, kind, code }: { plan: PosterPlan; words: ReturnType<typeof blank>; kind: Kind; code: Code }) {
   const { busy, problem, run } = useAction();
-  const [where, setWhere] = useState({ inPopup: true, inHome: true, inBar: true });
+  const [where, setWhere] = useState({ onTop: false, inPopup: true, inHome: true, inBar: true });
   const [putting, setPutting] = useState(false);
   const [done, setDone] = useState<PosterPlan | null>(null);
   // The dashboard only ever draws in the browser, so this can be asked straight away.
@@ -289,12 +281,23 @@ function Actions({ plan, words, kind, code }: { plan: PosterPlan; words: ReturnT
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
+              const { onTop, ...places } = where;
+              // On top, the website writes the words itself, over the poster's picture, so they fit a phone and a wide screen.
+              if (onTop) {
+                await api("admin/posters", {
+                  body: {
+                    ...NEW_POSTER, photo: plan.look === "photo" && plan.photo ? plan.photo : LOOKS.find((l) => l.id === plan.look)!.src, highlight, title: title || "SAAJ", line, place, timing, startsOn: words.startsOn, endsOn: words.endsOn,
+                    ...(kind === "event" && place ? { button: "Get directions", buttonLink: directions(place) } : {}),
+                  },
+                });
+              }
+              if (!places.inPopup && !places.inHome && !places.inBar) return setDone(plan);
               const file = await make("post", true);
               const { src } = await api<{ src: string }>("admin/site-photos", { form: await photoForm(file, title) });
               await api("admin/notices", {
                 body: {
-                  title: (kind === "offer" ? [highlight, title].filter(Boolean).join(" ") : title) || "SAAJ", message: line, place: [kind === "event" && highlight, place].filter(Boolean).join(", "), timing, startsOn: words.startsOn, endsOn: words.endsOn, photo: src, isPoster: true, active: true, ...where,
-                  ...(kind === "event" ? (place ? { buttonLabel: "Get directions", buttonLink: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : {}) : { buttonLabel: "Shop sarees", buttonLink: "/shop" }),
+                  title: (kind === "offer" ? [highlight, title].filter(Boolean).join(" ") : title) || "SAAJ", message: line, place: [kind === "event" && highlight, place].filter(Boolean).join(", "), timing, startsOn: words.startsOn, endsOn: words.endsOn, photo: src, isPoster: true, active: true, ...places,
+                  ...(kind === "event" ? (place ? { buttonLabel: "Get directions", buttonLink: directions(place) } : {}) : { buttonLabel: "Shop sarees", buttonLink: "/shop" }),
                 },
               });
               setDone(plan);
@@ -303,7 +306,7 @@ function Actions({ plan, words, kind, code }: { plan: PosterPlan; words: ReturnT
         >
           <fieldset>
             <legend className="mb-1 font-semibold text-navy-800">Where it shows</legend>
-            {([["inPopup", "Popup, once per visitor"], ["inHome", "Home page"], ["inBar", "Top bar"]] as const).map(([k, label]) => (
+            {([["onTop", "Top of the home page, full width"], ["inPopup", "Popup, once per visitor"], ["inHome", "Home page"], ["inBar", "Top bar"]] as const).map(([k, label]) => (
               <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input type="checkbox" checked={where[k]} onChange={(e) => setWhere((x) => ({ ...x, [k]: e.target.checked }))} className="size-5 accent-navy-800" />
                 {label}
@@ -314,7 +317,7 @@ function Actions({ plan, words, kind, code }: { plan: PosterPlan; words: ReturnT
           {done === plan ? (
             <p role="status" className="font-semibold text-[#17603c]">It&rsquo;s on the website now. Change or remove it in Website.</p>
           ) : (
-            <button className={`${button.primary} w-full`} disabled={busy || !(where.inPopup || where.inHome || where.inBar)}>
+            <button className={`${button.primary} w-full`} disabled={busy || !Object.values(where).some(Boolean)}>
               {busy ? "Putting it up…" : "Put it up now"}
             </button>
           )}

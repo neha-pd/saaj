@@ -17,7 +17,7 @@ import { SettingsView } from "./Settings";
 import { SignIn } from "./SignIn";
 import { Today } from "./Today";
 import type { Staff, Summary } from "./types";
-import { PageTitle, button } from "./ui";
+import { PageTitle, button, textButton, when } from "./ui";
 import { Visitors } from "./Visitors";
 import { Website } from "./Website";
 
@@ -173,6 +173,12 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
           </Link>
         </nav>
         <div className="dh-main min-w-0 max-[799px]:!pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+          {summary?.closed && tab !== "settings" && (
+            <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-sun py-1 pr-2 pl-4 leading-snug font-semibold">
+              {summary.closed.opensAt ? `The shop is closed for visitors. It opens by itself on ${when(summary.closed.opensAt)}.` : "The shop is closed for visitors."}
+              <button type="button" className={textButton} onClick={() => open("settings")}>{isOwner ? "Open it or change this" : "See Settings"}</button>
+            </p>
+          )}
           {tab === "today" && <Today staff={staff} summary={summary} chats={chats} version={version} onOpen={open} />}
           {tab === "orders" && <Orders summary={summary} version={version} />}
           {tab === "sarees" && <Sarees version={version} changed={changed} isOwner={isOwner} />}
@@ -181,7 +187,7 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
           {tab === "posters" && <Posters />}
           {tab === "visitors" && <Visitors />}
           {tab === "website" && <Website />}
-          {tab === "settings" && <SettingsView staff={staff} onSignedOut={onSignedOut} />}
+          {tab === "settings" && <SettingsView staff={staff} closed={summary ? (summary.closed ?? null) : undefined} onChanged={changed} onSignedOut={onSignedOut} />}
           {tab === "more" && (
             <>
               <PageTitle title="More" />

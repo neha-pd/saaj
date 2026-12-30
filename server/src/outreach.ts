@@ -6,17 +6,17 @@
  */
 import { z } from "zod";
 import { mailSetup, resend } from "./alerts";
-import { GROUPS, groupOf, listCustomers, stopKey, type Group } from "./customers";
+import { groupOf, listCustomers, stopKey } from "./customers";
+import { GROUPS, link, picture, type Group } from "./fields";
 import { parse, type Actor } from "./shop";
 import { ShopError, escapeHtml, now, randomId } from "./util";
 
 const PER_DAY = 80;
 const day = () => new Date().toISOString().slice(0, 10); // Resend counts days in UTC
 
-const link = z.union([z.literal(""), z.string().trim().max(500).regex(/^(\/(?!\/)|https:\/\/)\S*$/, "Use a link that starts with https:// or a page such as /shop.")]);
 const message = z.object({
   audience: z.enum(GROUPS), subject: z.string().trim().min(3, "Write a subject.").max(120), body: z.string().trim().min(5, "Write the message.").max(3000),
-  photo: z.union([z.literal(""), z.string().regex(/^\/(photos|site|ig)\/[\w./-]+$/)]).default(""), link: link.default(""), linkLabel: z.string().trim().max(30).default(""),
+  photo: picture.default(""), link: link.default(""), linkLabel: z.string().trim().max(30).default(""),
 });
 
 type Message = { id: string; subject: string; body: string; photo: string; link: string; link_label: string };

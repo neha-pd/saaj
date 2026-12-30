@@ -1,13 +1,10 @@
 /** The parts of the website the team changes themselves: the home page, collection pictures, exhibitions and popups. */
 import { z } from "zod";
+import { day, line, link, picture } from "./fields";
 import { COLLECTIONS, parse } from "./shop";
-import { ShopError, now, randomId } from "./util";
+import { listTop, shownTop } from "./top";
+import { ShopError, indiaDay, now, randomId } from "./util";
 import { SECTIONS, homeWithDefaults, type HomeContent } from "../../src/lib/home-content";
-
-const line = (max: number) => z.string().trim().max(max);
-const picture = z.union([z.literal(""), z.string().regex(/^\/(photos|site|ig)\/[\w./-]+$/, "Choose a photo again.")]);
-/** A page on our own site ("/shop") or a full https link. Never javascript: or http:. */
-const link = z.union([z.literal(""), z.string().trim().max(500).regex(/^(\/(?!\/)|https:\/\/)\S*$/, "Use a link that starts with https:// or a page such as /shop.")]);
 
 const SLOTS = [...COLLECTIONS, "ordering"] as const;
 const pictures = z.partialRecord(z.enum(SLOTS), picture);
@@ -49,7 +46,6 @@ export async function saveSite(env: Env, input: unknown) {
 
 /* ------------------------------------------------------ exhibitions and popups */
 
-const day = z.union([z.literal(""), z.iso.date("Choose a date.")]);
 const notice = z
   .object({
     title: line(80).min(1, "Give it a title."), message: line(400), place: line(160), timing: line(80), startsOn: day, endsOn: day, photo: picture,
@@ -66,12 +62,9 @@ const COLUMN = {
 const toNotice = (r: Record<string, string | number>): Notice =>
   ({ id: r.id, ...Object.fromEntries(Object.entries(COLUMN).map(([k, c]) => [k, /^(in_|is_|active)/.test(c) ? r[c] === 1 : r[c]])) }) as Notice;
 
-/** Today's date in India. */
-export const indiaToday = (date = new Date()) => new Date(date.getTime() + 330 * 60_000).toISOString().slice(0, 10);
-
 export async function listNotices(env: Env) {
   const { results } = await env.DB.prepare("SELECT * FROM notices ORDER BY active DESC, updated_at DESC").all<Record<string, string | number>>();
-  const today = indiaToday();
+  const today = indiaDay();
   return results.map(toNotice).map((n) => ({ ...n, over: n.endsOn !== "" && n.endsOn < today }));
 }
 
@@ -97,7 +90,7 @@ export async function deleteNotice(env: Env, id: string) {
 
 /** What visitors get: only what is switched on and not over. */
 export async function publicSite(env: Env) {
-  const [site, notices] = await Promise.all([stored(env), listNotices(env)]);
-  return { ...site, notices: notices.filter((n) => n.active && !n.over && (n.inPopup || n.inBar || n.inHome)).map(({ active: _a, over: _o, ...n }) => n) };
+  const [site, notices, posters] = await Promise.all([stored(env), listNotices(env), shownTop(env)]);
+  return { ...site, posters, notices: notices.filter((n) => n.active && !n.over && (n.inPopup || n.inBar || n.inHome)).map(({ active: _a, over: _o, ...n }) => n) };
 }
-export const adminSite = async (env: Env) => ({ ...(await stored(env)), notices: await listNotices(env) });
+export const adminSite = async (env: Env) => ({ ...(await stored(env)), notices: await listNotices(env), posters: await listTop(env) });

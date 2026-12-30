@@ -5,10 +5,10 @@ import { api, messageOf } from "@/lib/shop-api";
 import { AlertsPanel } from "./AlertsPanel";
 import { Switch } from "./content-bits";
 import { Passcode } from "./SignIn";
-import type { Settings, Staff } from "./types";
+import type { Settings, Staff, Summary } from "./types";
 import { ConfirmButton, CopyButton, Field, PageTitle, Panel, Problem, button, input, useAction, when } from "./ui";
 
-export function SettingsView({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => void }) {
+export function SettingsView({ staff, closed, onChanged, onSignedOut }: { staff: Staff; closed: Summary["closed"]; onChanged: () => void; onSignedOut: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const isOwner = staff.role === "owner";
@@ -31,9 +31,10 @@ export function SettingsView({ staff, onSignedOut }: { staff: Staff; onSignedOut
       <div className="mb-4 empty:hidden"><Problem>{problem}</Problem></div>
       <div className="dh-cols">
         <div className="grid min-w-0 gap-3.5">
+          {isOwner && closed !== undefined && <ClosePanel key={closed?.since ?? "open"} closed={closed} onChanged={onChanged} />}
           {settings && isOwner && <ShopSettings settings={settings} onSaved={(s) => setSettings((now) => now && { ...now, ...s })} />}
           <AlertsPanel isOwner={isOwner} />
-          {settings && <GeminiPanel url={settings.geminiUrl} />}
+          {settings && <ChatPanel url={settings.geminiUrl} />}
         </div>
         <div className="grid min-w-0 gap-3.5">
           <OwnSignIn />
@@ -73,6 +74,55 @@ function ShopSettings({ settings, onSaved }: { settings: Settings; onSaved: (s: 
           {saved ? "Saved" : "Save"}
         </button>
       </form>
+    </Panel>
+  );
+}
+
+/** The date and time in India, the way a date field wants it. */
+const forField = (utc: string) => (utc ? new Date(Date.parse(utc) + 330 * 60_000).toISOString().slice(0, 16) : "");
+
+/** For repairs or a holiday: visitors get a friendly page, the team still sees the shop. */
+function ClosePanel({ closed, onChanged }: { closed: Summary["closed"]; onChanged: () => void }) {
+  const { busy, problem, run } = useAction();
+  const [asking, setAsking] = useState(false);
+  const put = (body: object) => run(async () => (await api("admin/closed", { method: "PUT", body }), setAsking(false), onChanged()));
+  return (
+    <Panel title="Close the shop for a while">
+      {closed ? (
+        <p className="rounded-lg bg-sun px-4 pt-3 pb-2.5 leading-snug font-semibold">
+          The shop has been closed for visitors since {when(closed.since)}. {closed.opensAt ? `It opens by itself on ${when(closed.opensAt)}.` : "It stays closed until you open it."}
+        </p>
+      ) : (
+        <p className="leading-snug text-ink-soft">For repairs, new photos or a holiday. Visitors see one page with your message, WhatsApp and Instagram. You still see the whole shop, and customers can still open their order.</p>
+      )}
+      {(closed || asking) && (
+        <form
+          className="mt-4 space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void put({ closed: true, message: String(f.get("message")), opensAt: String(f.get("opensAt")) });
+          }}
+        >
+          <Field label="What visitors read">{(id) => <textarea id={id} name="message" rows={3} maxLength={300} defaultValue={closed?.message ?? ""} placeholder="We're making some changes to the shop. Please come back soon." className={input} />}</Field>
+          <Field label="Opens by itself on (optional)" hint="Leave it empty to open the shop yourself.">{(id) => <input id={id} name="opensAt" type="datetime-local" defaultValue={forField(closed?.opensAt ?? "")} className={input} />}</Field>
+          <div className="flex flex-wrap gap-2">
+            {closed ? (
+              <>
+                <button type="button" className={button.primary} disabled={busy} onClick={() => void put({ closed: false })}>Open the shop now</button>
+                <button className={button.quiet} disabled={busy}>Save the changes</button>
+              </>
+            ) : (
+              <>
+                <button className={button.primary} disabled={busy}>Close the shop now</button>
+                <button type="button" className={button.quiet} onClick={() => setAsking(false)}>Keep it open</button>
+              </>
+            )}
+          </div>
+        </form>
+      )}
+      {!closed && !asking && <button type="button" className={`${button.quiet} mt-4`} onClick={() => setAsking(true)}>Close the shop</button>}
+      <div className="mt-4 empty:hidden"><Problem>{problem}</Problem></div>
     </Panel>
   );
 }
@@ -182,7 +232,7 @@ function StaffPanel({ me }: { me: Staff }) {
                 <button type="button" className={button.quiet} disabled={busy} onClick={() => run(async () => setFresh({ name: p.name, ...(await api<{ passcode: string }>(`admin/staff/${p.id}/passcode`, { body: {} })) }))}>
                   New passcode
                 </button>
-                <ConfirmButton label="Remove" ask={`Remove ${p.name}? They're signed out everywhere, including Gemini.`} yes="Remove" disabled={busy} onYes={() => void run(async () => (await api(`admin/staff/${p.id}`, { method: "DELETE" }), await load()))} />
+                <ConfirmButton label="Remove" ask={`Remove ${p.name}? They're signed out everywhere, and their chat stops working.`} yes="Remove" disabled={busy} onYes={() => void run(async () => (await api(`admin/staff/${p.id}`, { method: "DELETE" }), await load()))} />
               </span>
             )}
           </li>
@@ -223,21 +273,29 @@ function StaffPanel({ me }: { me: Staff }) {
   );
 }
 
-const GeminiPanel = ({ url }: { url: string }) => (
-  <Panel title="Run the shop from Gemini">
-    <p className="leading-snug text-ink-soft">Orders, sarees, the home page, price tags, exhibitions, posters, offers, customers and messages: everything in this dashboard can also be done by chat. Gemini asks before it changes anything, and changes are live straight away.</p>
+const ChatPanel = ({ url }: { url: string }) => (
+  <Panel title="Run the shop by chat">
+    <p className="leading-snug text-ink-soft">Nearly everything in this dashboard can also be done by writing to Claude: orders, stock, photos, posters, vouchers and the home page. Claude asks before it changes anything, and changes are live straight away.</p>
     <ul className="mt-4 grid gap-1.5">
-      {["Who still has to pay?", "Sunita paid by UPI", "Send Sunita's order, tracking EG123456789IN", "Set the stock of SK-102 to 3", "Add our stall 70 at Krantivira Maidan, Ponda, 9 to 12 January, and make the poster", "Make a 10% offer for second orders, till Sunday"].map((x) => (
+      {[
+        "Add these sarees to stock, ₹2,400 each, one piece (add the photos in the box Claude opens)",
+        "Make a poster for our stall 70 at Krantivira Maidan, Ponda, 9 to 12 January, and put it on top of the home page",
+        "Sunita paid by UPI",
+        "Make 20 vouchers of ₹200 for the Ponda stall, till the end of January",
+        "How many people used the Ponda vouchers?",
+        "Close the shop till 6 pm, we are taking new photos",
+      ].map((x) => (
         <li key={x} className="rounded-lg bg-ivory-100 px-3.5 pt-2.5 pb-2 leading-snug">“{x}”</li>
       ))}
     </ul>
-    <ol className="mt-4 list-decimal space-y-2 pl-5 leading-snug">
-      <li>On a computer, open gemini.google.com and go to its connectors or connected apps.</li>
-      <li>Add a custom app and paste this address.</li>
-      <li>Sign in with your own SAAJ email and password. After that it also works in the Gemini phone app.</li>
+    <h3 className="mt-5 text-[1.15rem]">Set it up once</h3>
+    <ol className="mt-2 list-decimal space-y-2 pl-5 leading-snug">
+      <li>On a computer, open claude.ai and go to Customize, Connectors.</li>
+      <li>Press “+ Add”, then “Add custom connector”, and paste this address.</li>
+      <li>Sign in with your own SAAJ email and password, and press Allow. After that it also works in the Claude phone app.</li>
     </ol>
     <p className="my-4 rounded-lg border-[1.5px] border-sand-300 px-3.5 pt-3 pb-2.5 font-semibold break-all select-all">{url}</p>
     <CopyButton text={url} label="Copy address" />
-    <p className="mt-3 text-[0.95rem] leading-snug text-ink-soft">Google says custom apps are for people in the US for now, so this may not appear in every account.</p>
+    <p className="mt-3 text-[0.95rem] leading-snug text-ink-soft">Whoever connects can see customers&rsquo; addresses, so only your team should. Remove someone under Staff and their chat stops working too. The same address works in Gemini, where Google allows custom apps.</p>
   </Panel>
 );

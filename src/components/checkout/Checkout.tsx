@@ -11,6 +11,7 @@ import { STATES } from "@/lib/india";
 import { refreshCatalogue, useCatalogue } from "@/lib/live-catalogue";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
 import { site } from "@/lib/site";
+import { saveCode, savedCode } from "@/lib/voucher";
 
 type Fields = "name" | "phone" | "email" | "address" | "city" | "state" | "pincode";
 type Errors = Partial<Record<Fields, string>>;
@@ -32,7 +33,10 @@ export function Checkout() {
   const { status, ordersOpen, offers: open } = useCatalogue();
   const { me, status: account } = useAccount();
   const [offer, setOffer] = useState<{ code: string; title: string; discount: number } | null>(null);
-  const [code, setCode] = useState("");
+  // A code from a voucher's link is already filled in.
+  const [code, setCode] = useState(() => (typeof window === "undefined" ? "" : savedCode()));
+  /** The code the shop refused, so it doesn't stand in the way of the order. */
+  const [refused, setRefused] = useState("");
   const [offerProblem, setOfferProblem] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
@@ -70,19 +74,26 @@ export function Checkout() {
   const total = sarees == null ? null : sarees - (offer?.discount ?? 0);
   const offers = [...(me?.offers ?? []), ...open].filter((o, i, all) => all.findIndex((x) => x.code === o.code) === i);
 
-  async function applyCode(typed: string) {
+  /** `quietly`: nobody pressed "Use", so nothing jumps and a missing number isn't complained about. */
+  async function applyCode(typed: string, quietly = false) {
     setOfferProblem(null);
     setCode(typed);
     try {
       const phone = String(new FormData(form.current!).get("phone") ?? "");
       const found = await api<{ code: string; title: string; discount: number; needsPhone: boolean }>("offer-check", { body: { code: typed, itemsTotal: sarees, phone } });
       if (found.needsPhone) {
+        if (quietly) return false;
         setOfferProblem("Enter your WhatsApp number first, then use this code.");
         form.current?.querySelector<HTMLElement>('[name="phone"]')?.focus();
-      } else setOffer(found);
+        return false;
+      }
+      setOffer(found);
+      return true;
     } catch (e) {
+      setRefused(typed);
       setOffer(null);
       setOfferProblem(messageOf(e));
+      return false;
     }
   }
   const short = cartLines.some((l) => l.product.left != null && l.item.qty > l.product.left);
@@ -100,6 +111,14 @@ export function Checkout() {
       e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
+    // A code that was typed but never used: put it in first, and let them see the new total.
+    if (code && !offer && refused !== code && sarees != null) {
+      setState("sending");
+      const used = await applyCode(code);
+      setState("idle");
+      setProblem(used ? "Your code is in. Check the new total, then place the order." : "The code didn't work. Look at the message beside it, or place the order without it.");
+      return;
+    }
     setState("sending");
     key.current ??= crypto.randomUUID();
     try {
@@ -111,6 +130,7 @@ export function Checkout() {
       });
       setState("placed");
       clearCart();
+      saveCode("");
       if (me) void refreshMe();
       router.push(`/order?id=${order.id}`);
     } catch (failed) {
@@ -147,6 +167,11 @@ export function Checkout() {
         onChange={(e) => {
           const name = (e.target as unknown as HTMLInputElement).name as Fields;
           if (errors[name]) setErrors({ ...errors, [name]: undefined });
+        }}
+        // The code from a voucher's link goes in as soon as we know their number.
+        onBlur={(e) => {
+          const { name, value } = e.target as unknown as HTMLInputElement;
+          if (name === "phone" && value && code && !offer && sarees != null && refused !== code) void applyCode(code, true);
         }}
         noValidate className="order-2 space-y-5 lg:order-1">
         <h2 className="text-[1.75rem]">Where should we send it?</h2>
@@ -267,7 +292,7 @@ export function Checkout() {
                 <span>
                   <strong className="font-bold text-rose-600">{offer.code}</strong> {offer.title}
                 </span>
-                <button type="button" className="link min-h-10" onClick={() => (setOffer(null), setCode(""))}>
+                <button type="button" className="link min-h-10" onClick={() => (setOffer(null), setCode(""), saveCode(""))}>
                   Remove
                 </button>
               </p>

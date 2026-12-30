@@ -11,6 +11,9 @@ export class ShopError extends Error {
 
 export const now = () => new Date().toISOString();
 
+/** The date in India, today or some days from now. */
+export const indiaDay = (add = 0) => new Date(Date.now() + 330 * 60_000 + add * 86_400_000).toISOString().slice(0, 10);
+
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
 

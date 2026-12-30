@@ -15,6 +15,8 @@ export function PhotoPicker({
   name,
   upload,
   onChange,
+  numbers = false,
+  look = false,
 }: {
   photos: SareePhoto[];
   name: string;
@@ -22,6 +24,10 @@ export function PhotoPicker({
   upload: (form: FormData) => Promise<unknown>;
   /** Reorder, mark and remove. Left out on the upload link, which can only add. */
   onChange?: (photos: SareePhoto[]) => void;
+  /** Only numbers: none of them is a main photo. */
+  numbers?: boolean;
+  /** Also send a tiny copy, for chat to look at. */
+  look?: boolean;
 }) {
   const [progress, setProgress] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -31,7 +37,7 @@ export function PhotoPicker({
     try {
       for (const [i, file] of files.entries()) {
         setProgress(`Adding photo ${i + 1} of ${files.length}…`);
-        await upload(await photoForm(file, name));
+        await upload(await photoForm(file, name || file.name.replace(/\.[a-z0-9]+$/i, ""), look));
       }
     } catch (e) {
       setProblem(messageOf(e));
@@ -54,7 +60,7 @@ export function PhotoPicker({
             <li key={p.src}>
               <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-ivory-200">
                 <Image src={p.src} alt={`Photo ${i + 1}`} fill sizes="200px" className="object-cover object-top" />
-                <span className="absolute bottom-1.5 left-1.5 rounded-[5px] bg-white px-2 pt-1 pb-px text-[0.95rem] leading-snug font-bold">{i === 0 ? "1, main photo" : i + 1}</span>
+                <span className="absolute bottom-1.5 left-1.5 rounded-[5px] bg-white px-2 pt-1 pb-px text-[0.95rem] leading-snug font-bold">{i === 0 && !numbers ? "1, main photo" : i + 1}</span>
               </div>
               {onChange && (
                 <div className="mt-1 grid">

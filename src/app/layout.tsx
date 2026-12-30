@@ -12,6 +12,8 @@ import { FloatingActions } from "@/components/layout/FloatingActions";
 import { ShopOnly } from "@/components/layout/ShopOnly";
 import { NoticePopup } from "@/components/layout/NoticePopup";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { ClosedRibbon } from "@/components/layout/ClosedRibbon";
+import { VoucherLink } from "@/components/layout/VoucherLink";
 import { CountVisit } from "@/components/layout/CountVisit";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { ReelViewerProvider } from "@/components/reels/ReelViewer";
@@ -92,6 +94,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <StoreProvider>
           <ReelViewerProvider reels={getReels()}>
             <ShopOnly>
+              <ClosedRibbon />
               <Header />
             </ShopOnly>
             <main id="main" className="flex-1">
@@ -103,6 +106,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <SearchDialog />
               <FloatingActions />
               <NoticePopup />
+              <VoucherLink />
               <MobileTabBar />
               <CountVisit />
             </ShopOnly>

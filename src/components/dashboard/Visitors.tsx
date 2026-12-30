@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, messageOf } from "@/lib/shop-api";
+import { Daily } from "./Daily";
 import { go } from "./Dashboard";
 import { PageTitle, Pic, Problem, choice, textButton } from "./ui";
 
@@ -48,7 +49,7 @@ export function Visitors() {
               <div className="dh-hd">
                 <h2 className="text-[1.45rem]">Visits each day</h2>
               </div>
-              {report.visits.now ? <Daily days={report.daily} /> : <p className="text-ink-soft">No visits in these days yet.</p>}
+              {report.visits.now ? <Daily days={report.daily.map((d) => ({ day: d.day, count: d.visits }))} words={["visit", "visits"]} /> : <p className="text-ink-soft">No visits in these days yet.</p>}
             </section>
             <section className="dh-box">
               <div className="dh-hd">
@@ -98,33 +99,6 @@ export function Visitors() {
         </>
       )}
     </>
-  );
-}
-
-const weekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" });
-const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-
-/** One bar a day. With 30 of them only a few get a name, so nothing runs together. */
-function Daily({ days }: { days: Report["daily"] }) {
-  const most = Math.max(1, ...days.map((d) => d.visits));
-  const long = days.length > 7;
-  return (
-    <ol className={`dh-vbars list-none ${long ? "!gap-[3px]" : ""}`}>
-      {days.map((d, i) => {
-        const at = new Date(`${d.day}T00:00:00Z`);
-        const today = i === days.length - 1;
-        return (
-          <li key={d.day} title={`${date.format(at)}: ${n(d.visits)}`} className="flex h-full min-w-0 flex-col justify-end text-center text-[0.9rem] font-semibold text-ink-soft">
-            {!long && <b className="text-ink">{d.visits ? n(d.visits) : ""}</b>}
-            <i style={{ "--v": `${Math.max(3, Math.round((d.visits / most) * 118))}px` } as React.CSSProperties} />
-            <span className={long ? "relative h-6" : ""}>
-              {long ? (i % 7 === 0 || today) && <span className={`absolute top-0.5 whitespace-nowrap ${today ? "right-0" : "left-0"}`}>{today ? "Today" : i > 24 ? "" : date.format(at)}</span> : today ? "Today" : weekday.format(at)}
-            </span>
-            <span className="sr-only">{n(d.visits)} visits</span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

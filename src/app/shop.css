@@ -63,6 +63,60 @@
 .sj-pin small{display:block;font-size:14px;font-weight:550}
 @media(hover:hover){
 .sj-pin:hover span{background:var(--rani);color:#fff}}
+/*
+ * Full-width posters on top (src/lib/top-posters.ts). They measure their own box, not the window, so the dashboard's phone shows them right.
+ * Their height can be set from outside with --tp. While there is one, it stands in for the big photo below it.
+ */
+.sj-tops{--high:var(--tp,clamp(430px,100svh - 170px,920px));position:relative;container-type:inline-size;background:var(--green);color:#fff}
+.sj-tops:empty{display:none}
+.sj-tops:not(:empty)~[data-section=hero]{display:none}
+.sj-tp-rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.sj-tp{position:relative;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;height:var(--high);overflow:hidden;display:grid}
+.sj-tp-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:sj-breathe 16s ease-in-out infinite alternate}
+@keyframes sj-breathe{to{transform:scale(1.05)}}
+/* Dark only where the words stand, so the cloth keeps its colour. */
+.sj-tp:not(.sj-tp-pic)::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(8 20 37/.9),rgb(8 20 37/.78) 34%,rgb(8 20 37/.4) 56%,rgb(8 20 37/0) 78%)}
+.sj-tp.sj-tp-right::after{scale:-1 1}
+.sj-tp.sj-tp-center::after{background:radial-gradient(75% 95% at 50% 50%,rgb(8 20 37/.84),rgb(8 20 37/.66) 55%,rgb(8 20 37/.3))}
+.sj-tp-say{position:relative;z-index:1;align-self:center;width:min(46cqw,760px);margin-left:var(--pad)}
+.sj-tp-right .sj-tp-say{margin:0 var(--pad) 0 auto}
+.sj-tp-center .sj-tp-say{width:min(70cqw,980px);margin:0 auto;text-align:center}
+.sj-tp h1, .sj-tp h2{color:#fff;font:400 clamp(38px,5.2cqw,96px)/1.06 var(--font-gilda),Georgia,serif;font-stretch:100%;letter-spacing:-.005em;text-wrap:balance;overflow-wrap:break-word}
+.sj-tp-mark{display:inline-block;background:var(--sun);color:var(--ink);border-radius:5px;padding:8px 16px 4px;margin-bottom:18px;font-weight:750;font-size:clamp(18px,1.7cqw,28px);line-height:1.2}
+.sj-tp-line{font-size:clamp(18px,1.7cqw,27px);line-height:1.35;margin-top:clamp(12px,1.4cqw,22px);max-width:34ch}
+.sj-tp-center .sj-tp-line{margin-inline:auto}
+.sj-tp-when{color:var(--color-gold-300);font-size:clamp(18px,1.55cqw,25px);font-weight:650;line-height:1.35;margin-top:clamp(12px,1.4cqw,20px)}
+.sj-tp-say .sj-btn{margin-top:clamp(20px,2.4cqw,36px);background:var(--sun);color:var(--color-navy-950);min-width:min(15rem,100%)}
+@media(hover:hover){.sj-tp-say .sj-btn:hover{background:#fff}}
+/* A finished poster is shown whole. The room beside a tall one is filled with the same picture, out of focus. */
+.sj-tp.sj-tp-pic{display:block}
+.sj-tp-pic a{display:block;height:100%;outline-offset:-4px}
+.sj-tp-blur{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(26px) brightness(.62) saturate(1.1)}
+.sj-tp-whole{position:relative;display:block;height:100%}
+.sj-tp-whole img{width:100%;height:100%;object-fit:contain}
+.sj-tp-pic:only-child[style]{height:min(calc(100cqw/var(--r)),var(--high))}
+/* In the middle: the round WhatsApp button owns the corner. */
+.sj-tp-bar{position:absolute;z-index:2;left:50%;translate:-50% 0;bottom:14px;display:flex;align-items:center;gap:6px;padding:4px;border-radius:99px;background:rgb(8 20 37/.72)}
+.sj-tp-bar button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:background .2s}
+.sj-tp-bar button:hover{background:#ffffff2b}
+.sj-tp-bar [data-tp=back] svg{rotate:180deg}
+.sj-tp-bar span{display:flex;gap:7px}
+.sj-tp-bar i{width:9px;height:9px;border-radius:50%;background:#ffffff75;transition:background .2s}
+.sj-tp-bar i.sj-on{background:var(--sun)}
+.sj-tp-go, [aria-pressed=true] .sj-tp-two{display:none}
+[aria-pressed=true] .sj-tp-go{display:inline}
+/* On a phone the cloth fills the top, and the words stand at the bottom. */
+@container(max-width:760px){
+.sj-tp{height:min(var(--high),150cqw)}
+.sj-tp:not(.sj-tp-pic)::after, .sj-tp.sj-tp-right::after, .sj-tp.sj-tp-center::after{scale:none;background:linear-gradient(0deg,rgb(8 20 37/.93),rgb(8 20 37/.82) 38%,rgb(8 20 37/.42) 60%,rgb(8 20 37/0) 80%)}
+.sj-tp .sj-tp-say{align-self:end;width:auto;margin:0;padding:0 var(--pad) 24px;text-align:left}
+.sj-tp h1, .sj-tp h2{font-size:clamp(33px,9.4cqw,52px)}
+.sj-tp-mark{margin-bottom:10px;padding:6px 12px 3px}
+.sj-tp-line, .sj-tp-center .sj-tp-line{margin:8px 0 0}
+.sj-tp-when{margin-top:8px}
+.sj-tp-say .sj-btn{width:100%;margin-top:16px}
+.sj-tp-rail:has(>:nth-child(2)) .sj-tp-say{padding-bottom:74px}
+.sj-tp-bar{bottom:10px;background:none}}
 .sj-motif{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--gold);width:100%;margin-bottom:-4px}
 .sj-motif::before, .sj-motif::after{content:"";width:clamp(44px,6vw,92px);height:1px;background:linear-gradient(90deg,transparent,currentColor)}
 .sj-motif::after{scale:-1 1}
@@ -177,7 +231,7 @@
 .sj-sneha .sj-pic{position:relative;overflow:hidden;aspect-ratio:4/5;width:min(100% - var(--pad),440px);justify-self:center;margin:clamp(40px,4.500vw,72px) var(--pad) clamp(52px,5vw,84px) 0;border-radius:999px 999px 6px 6px;outline:1.5px solid var(--color-gold-500);outline-offset:7px}
 .sj-sneha .sj-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* About sits right under Stalls. After anything white it needs air, and so does the last white section. */
-.sj-home>:not([data-section=stalls])+[data-section=about]>*, .sj-home>*+[data-section=hero]>*{margin-top:clamp(70px,9vw,130px)}
+.sj-home>:not([data-section=stalls])+[data-section=about]>*, .sj-home>[data-section]+[data-section=hero]>*{margin-top:clamp(70px,9vw,130px)}
 /* Cream sections end with some space before the footer; the coloured ones meet it directly. */
 .sj-home{padding-bottom:clamp(48px,6vw,96px)}
 .sj-home:has(>:is([data-section=about],[data-section=prices],[data-section=stalls]):last-child){padding-bottom:0}
@@ -452,5 +506,6 @@ body:has(.sj-tabs) .sj-sticky{bottom:calc(65px + env(safe-area-inset-bottom));pa
 @media(prefers-reduced-motion:reduce){
 .sj-belt{width:100%;overflow-x:auto;padding-inline:var(--pad);animation:none}
 .sj-belt>[aria-hidden]{display:none}
+.sj-tp-photo img{animation:none}
 .sj-pin i::before{animation:none}}
 }

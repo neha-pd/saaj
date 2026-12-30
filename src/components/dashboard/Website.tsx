@@ -13,6 +13,7 @@ import { HomePhoto } from "./HomePhoto";
 import { HomePreview, fabricsOf, isCustomers, type Part } from "./HomePreview";
 import { Notices } from "./Notices";
 import { PhotoButton } from "./PhotoButton";
+import { TopPostersPart } from "./TopPostersPart";
 import { Field, PageTitle, Problem, button, input, inr, useAction } from "./ui";
 
 type Loaded = { site: AdminSite; sarees: FullSaree[]; reels: AdminReel[] };
@@ -61,8 +62,9 @@ function Editor({ site, sarees, reels: startReels }: Loaded) {
   const [draft, setDraft] = useState(() => waitingDraft(homeWithDefaults(site.home)));
   const [notices, setNotices] = useState(site.notices);
   const [pictures, setPictures] = useState(site.pictures);
+  const [posters, setPosters] = useState(site.posters);
   const [reels, setReels] = useState(startReels);
-  const [part, setPart] = useState<Part | "top" | null>("hero");
+  const [part, setPart] = useState<Part | null>("hero");
   const [looking, setLooking] = useState(false);
   const [done, setDone] = useState(false);
   /** The draft that was refused: its message goes away with the next change. */
@@ -94,7 +96,7 @@ function Editor({ site, sarees, reels: startReels }: Loaded) {
     });
 
   const fabrics = useMemo(() => fabricsOf(sarees), [sarees]);
-  const preview = <HomePreview home={homeWithDefaults(draft)} sarees={sarees} reels={reels} notices={notices} part={part === "top" ? null : part} />;
+  const preview = <HomePreview home={homeWithDefaults(draft)} sarees={sarees} reels={reels} notices={notices} posters={posters} part={part} />;
   const move = (s: Section, by: number) => {
     const order = [...draft.order];
     const i = order.indexOf(s);
@@ -228,6 +230,10 @@ function Editor({ site, sarees, reels: startReels }: Loaded) {
 
       <div className="dh-half dh-web max-[1099px]:!grid-cols-[minmax(0,1fr)]">
         <div className="dh-parts">
+          <section className={`dh-part ${part === "posters" ? "dh-on" : ""}`}>
+            <div className="dh-ptop">{head("posters", "Full-width posters on top", posters.some((p) => p.state === "showing") ? `${posters.filter((p) => p.state === "showing").length} showing, instead of the big photo` : "None showing")}</div>
+            {part === "posters" && <div className="dh-pbody"><TopPostersPart list={posters} sarees={sarees} onChange={setPosters} /></div>}
+          </section>
           {draft.order.map((s, i) => {
             const on = !draft.off.includes(s);
             return (
