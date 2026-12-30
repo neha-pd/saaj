@@ -1,3 +1,5 @@
+# The shop moved to https://shopsaaj.com. This address now only sends people there.
+# To bring the old site back, undo the commit that added these lines.
 name: Deploy to GitHub Pages
 
 on:
@@ -18,26 +20,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      # `npm install` (not `npm ci`): the lock file is made on macOS and lacks a few
-      # Linux-only optional packages, which makes `npm ci` refuse to run.
-      - run: npm install --no-audit --no-fund
-
-      - name: Build static site
-        run: npm run build
-        env:
-          GITHUB_PAGES: "true"
-          # Served from https://<user>.github.io/<repo>/
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
-
-      # Let files and folders that start with "_" (like _next) be served.
-      - run: touch out/.nojekyll
+      # GitHub Pages can't answer with a real redirect, so every old page becomes a tiny one that moves on at once.
+      - name: Write the redirect pages
+        run: |
+          page() {
+            mkdir -p "out/$1"
+            to="https://shopsaaj.com/$1"
+            printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SAAJ has moved to shopsaaj.com</title><link rel="canonical" href="%s"><meta http-equiv="refresh" content="0; url=%s"><meta name="viewport" content="width=device-width"></head><body><p>SAAJ has moved. <a href="%s">Open shopsaaj.com</a></p></body></html>' "$to" "$to" "$to" > "out/$1index.html"
+          }
+          page ""
+          for p in shop collections our-story handloom-craft contact shipping-returns privacy-policy terms \
+            products/lilac-tonal-embroidered-saree products/midnight-navy-zari-buti-saree \
+            products/peacock-blue-motif-pallu-saree products/rani-pink-buti-saree; do page "$p/"; done
+          cp out/index.html out/404.html
+          touch out/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
         with:
