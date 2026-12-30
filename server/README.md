@@ -56,6 +56,9 @@ To set it up again somewhere else: create the database and the two stores, put t
 
 ## Later updates
 
+For about three minutes after `npx wrangler deploy`, Cloudflare's servers can answer with a mix of the old and the new version (seen on 30 Dec 2026),
+so a page may miss a file and show no prices until it is opened again. Update when few people are shopping, and check the shop after five minutes, not at once.
+
 A page that was open during an update reloads itself once if a file is missing (`src/lib/fresh-start.ts`, put first on every page by
 `scripts/first-things-first.mjs` after the build).
 
