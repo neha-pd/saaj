@@ -11,6 +11,9 @@ import { useShownHome } from "./shown";
 
 /** Captions such as "Day 2" and "Last day tomorrow" are filmed at the stall itself. The others mostly announce one. */
 const AT_THE_STALL = /\b(days?|sale)\b/i;
+/** A shopper going through the sarees at the Panjim stall. It opens the section for as long as it is on Instagram. */
+const OUR_STALL = "DfUndIaINCL";
+const order = (r: { code: string; title: string }) => (r.code === OUR_STALL ? 0 : AT_THE_STALL.test(r.title) ? 1 : 2);
 
 /** The next stall first (an exhibition notice switched on for the home page, which leaves by itself after its last day), then the ones before it. */
 export function Stalls() {
@@ -19,7 +22,7 @@ export function Stalls() {
   const { reels, open } = useReels();
   const clips = reels
     .filter((r) => r.tags.includes("exhibition") && r.video)
-    .sort((a, b) => Number(!AT_THE_STALL.test(a.title)) - Number(!AT_THE_STALL.test(b.title)))
+    .sort((a, b) => order(a) - order(b))
     .slice(0, 12);
 
   return (
