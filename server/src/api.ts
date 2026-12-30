@@ -8,6 +8,7 @@ import * as outreach from "./outreach";
 import { coloursFromPhoto, savePhoto, storePhoto } from "./photos";
 import * as shop from "./shop";
 import * as site from "./site";
+import { countSeen, visitReport } from "./visits";
 import { PROMPT, tryOn, tryOnStatus } from "./tryon";
 import { ShopError, json } from "./util";
 
@@ -51,6 +52,10 @@ export async function handleApi(request: Request, env: Env, url: URL, ctx: Execu
     // The customer gets their answer now; the team's email follows by itself.
     if (order.alert === "waiting") ctx.waitUntil(alerts.sendOrderAlert(env, order.id));
     return json({ id: order.id, number: order.number }, 201);
+  }
+  if (route === "POST seen") {
+    await countSeen(env, request, await body(request));
+    return new Response(null, { status: 204 });
   }
   if (method === "GET" && path.startsWith("orders/")) return json(await shop.customerOrder(env, path.slice(7)));
 
@@ -164,6 +169,8 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
   switch (route) {
     case "GET summary":
       return json(await shop.summary(env));
+    case "GET visits":
+      return json(await visitReport(env, q.get("days") === "30" ? 30 : 7));
 
     case "GET orders": {
       const queue = q.get("queue") ?? "all";

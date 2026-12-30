@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { collections, getProduct, relatedProducts } from "@/lib/products";
 import { site } from "@/lib/site";
@@ -8,6 +9,7 @@ import { CameraIcon, ChevronDownIcon, InstagramIcon, ShareIcon, TruckIcon } from
 import { SeeItOnYou } from "@/components/tryon/SeeItOnYou";
 import { whatsappLink } from "@/lib/format";
 import { SHOP_ON } from "@/lib/shop-api";
+import { count } from "@/lib/visits";
 import { Placeholder, SectionHeading } from "@/components/ui/SectionHeading";
 import { Availability, PriceLine, isSoldOut } from "./ProductBits";
 import { ProductCard } from "./ProductCard";
@@ -26,6 +28,10 @@ async function share(name: string) {
 export function ProductView({ slug }: { slug: string }) {
   const { products, status, offers } = useCatalogue();
   const product = getProduct(slug, products);
+  const onSite = Boolean(product) && status === "live";
+  useEffect(() => {
+    if (onSite) count("view", slug);
+  }, [onSite, slug]);
 
   if (!product) {
     return (
@@ -89,7 +95,7 @@ export function ProductView({ slug }: { slug: string }) {
             {primaryCollection && (
               <>
                 <span aria-hidden> / </span>
-                <Link href={`/shop?collection=${primaryCollection.slug}`} className="hover:text-navy-800">
+                <Link href={`/collections/${primaryCollection.slug}`} className="hover:text-navy-800">
                   {primaryCollection.name}
                 </Link>
               </>

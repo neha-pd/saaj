@@ -1,7 +1,8 @@
 /** Pages the server writes itself: product pages with live details, the sitemap, and the Gemini permission page. */
 import { AuthorizationError, CimdFetchError, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import * as auth from "./auth";
-import { getSaree, listSarees } from "./shop";
+import { COLLECTIONS, getSaree, listSarees } from "./shop";
+import { FAMILIES, colourFromPath, colourPath, familyOf } from "../../src/lib/colours";
 import { publicSite } from "./site";
 import { ShopError, escapeHtml, scriptJson } from "./util";
 
@@ -30,13 +31,14 @@ export async function productPage(request: Request, env: Env, url: URL) {
   const title = `${saree.name} | ${BRAND}`;
   const images = saree.photos.map((p) => `${env.PUBLIC_URL}${p.src}`);
   const about = saree.description || `${saree.name} from ${BRAND}.`;
-  const data = {
+  const product = {
     "@context": "https://schema.org", "@type": "Product", name: saree.name, description: about, image: images, ...(saree.code && { sku: saree.code }),
     brand: { "@type": "Brand", name: BRAND }, ...(saree.colours.length && { color: saree.colours.map((c) => c.name).join(", ") }), ...(saree.fabric && { material: saree.fabric }),
     ...(saree.price != null && {
-      offers: { "@type": "Offer", price: saree.price, priceCurrency: "INR", availability: `https://schema.org/${saree.stock === 0 ? "SoldOut" : "InStock"}`, url: link },
+      offers: { "@type": "Offer", price: saree.price, priceCurrency: "INR", availability: `https://schema.org/${saree.stock === 0 ? "SoldOut" : "InStock"}`, itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${env.PUBLIC_URL}/#store` }, url: link },
     }),
   };
+  const data = [product, breadcrumb([["Home", `${env.PUBLIC_URL}/`], ["Sarees", `${env.PUBLIC_URL}/shop/`], [saree.name, link]])];
   const set = (attribute: string, value: string) => ({ element: (e: Element) => void e.setAttribute(attribute, value) });
   const drop = { element: (e: Element) => void e.remove() };
   return new HTMLRewriter()
@@ -55,6 +57,24 @@ export async function productPage(request: Request, env: Env, url: URL) {
         ),
     })
     .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin" } }));
+}
+
+const breadcrumb = (path: [string, string][]) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: path.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
+
+type Shown = Awaited<ReturnType<typeof listSarees>>[number];
+const ofColour = (s: Shown, family: string) => Boolean(s.colours[0]) && familyOf(s.colours[0]) === family;
+
+/** /sarees/pink/ and /collections/festive-edit/: tells Google which sarees are on the page now, or to skip it while it is empty. */
+export async function listPage(request: Request, env: Env, url: URL) {
+  const page = await env.ASSETS.fetch(request);
+  const [, kind, name] = /^\/(sarees|collections)\/([a-z-]+)\/$/.exec(url.pathname) ?? [];
+  if (!name || page.status !== 200) return page;
+  const family = colourFromPath(name);
+  const mine = (await listSarees(env, { onlyVisible: true })).filter((s) => (kind === "sarees" ? family && ofColour(s, family) : (s.collections as string[]).includes(name)));
+  const list = { "@context": "https://schema.org", "@type": "ItemList", itemListElement: mine.slice(0, 50).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: `${env.PUBLIC_URL}/products/${s.slug}/`, name: s.name })) };
+  return new HTMLRewriter()
+    .on("head", { element: (e) => void e.append(mine.length ? `<script type="application/ld+json">${scriptJson(list)}</script>` : '<meta name="robots" content="noindex, follow">', { html: true }) })
+    .transform(page);
 }
 
 /**
@@ -88,8 +108,19 @@ export async function homePage(request: Request, env: Env) {
 export async function sitemap(env: Env) {
   const pages = ["", "shop/", "collections/", "our-story/", "handloom-craft/", "contact/", "shipping-returns/", "privacy-policy/", "terms/"];
   const sarees = await listSarees(env, { onlyVisible: true });
-  const urls = [...pages.map((p) => `<url><loc>${env.PUBLIC_URL}/${p}</loc></url>`), ...sarees.map((s) => `<url><loc>${env.PUBLIC_URL}/products/${s.slug}/</loc><lastmod>${s.updatedAt.slice(0, 10)}</lastmod></url>`)];
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`, { headers: { "content-type": "application/xml" } });
+  // Only colours and collections that have something to show.
+  const lists = [
+    ...FAMILIES.map((f) => ({ path: `sarees/${colourPath(f.name)}/`, has: sarees.filter((s) => ofColour(s, f.name)) })),
+    ...COLLECTIONS.map((c) => ({ path: `collections/${c}/`, has: sarees.filter((s) => (s.collections as string[]).includes(c)) })),
+  ].filter((l) => l.has.length);
+  const newest = (list: Shown[]) => list.reduce((d, s) => (s.updatedAt > d ? s.updatedAt : d), "").slice(0, 10);
+  const pictures = (s: Shown) => s.photos.slice(0, 10).map((p) => `<image:image><image:loc>${escapeHtml(env.PUBLIC_URL + p.src)}</image:loc></image:image>`).join("");
+  const urls = [
+    ...pages.map((p) => `<url><loc>${env.PUBLIC_URL}/${p}</loc></url>`),
+    ...lists.map((l) => `<url><loc>${env.PUBLIC_URL}/${l.path}</loc><lastmod>${newest(l.has)}</lastmod></url>`),
+    ...sarees.map((s) => `<url><loc>${env.PUBLIC_URL}/products/${s.slug}/</loc><lastmod>${s.updatedAt.slice(0, 10)}</lastmod>${pictures(s)}</url>`),
+  ];
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join("")}</urlset>`, { headers: { "content-type": "application/xml" } });
 }
 
 /* ------------------------------------------------------ connecting Gemini */

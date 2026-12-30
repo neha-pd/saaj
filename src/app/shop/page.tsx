@@ -6,8 +6,8 @@ import { ShopView } from "@/components/shop/ShopView";
 import { ProductCard } from "@/components/product/ProductCard";
 
 export const metadata: Metadata = {
-  title: "Shop All Sarees",
-  description: "Browse SAAJ handloom sarees — zari borders, butis, embroidered and festive drapes. Shipping across India.",
+  title: "Shop Handloom Sarees Online",
+  description: "All handloom sarees from SAAJ, Goa. Filter by colour, price and collection, see how many pieces are left, and order online. Shipping across India.",
   alternates: { canonical: "/shop" },
 };
 

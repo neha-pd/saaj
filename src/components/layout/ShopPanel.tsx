@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { familiesOf } from "@/lib/colours";
+import { colourPath, familiesOf } from "@/lib/colours";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { collections } from "@/lib/products";
 import { PICTURES, useSiteContent } from "@/lib/site-content";
@@ -20,7 +20,7 @@ export function ShopPanel({ onGo }: { onGo: () => void }) {
         <ul>
           {colours.slice(0, 7).map(({ name, hex }) => (
             <li key={name}>
-              <Link href={`/shop?colour=${encodeURIComponent(name)}`} onClick={onGo} className={line}>
+              <Link href={`/sarees/${colourPath(name)}`} onClick={onGo} className={line}>
                 <span aria-hidden className="size-5 rounded-full ring-1 ring-navy-800/15" style={{ backgroundColor: hex }} />
                 {name}
               </Link>
@@ -33,7 +33,7 @@ export function ShopPanel({ onGo }: { onGo: () => void }) {
         <ul>
           {collections.map((c) => (
             <li key={c.slug}>
-              <Link href={`/shop?collection=${c.slug}`} onClick={onGo} className={line}>
+              <Link href={`/collections/${c.slug}`} onClick={onGo} className={line}>
                 {c.name}
               </Link>
             </li>
@@ -42,7 +42,7 @@ export function ShopPanel({ onGo }: { onGo: () => void }) {
       </div>
       <div className="grid grid-cols-2 gap-4">
         {(["festive-edit", "everyday-elegance"] as const).map((slug) => (
-          <Link key={slug} href={`/shop?collection=${slug}`} onClick={onGo} className="group relative block min-h-60 overflow-hidden rounded-2xl bg-ivory-200">
+          <Link key={slug} href={`/collections/${slug}`} onClick={onGo} className="group relative block min-h-60 overflow-hidden rounded-2xl bg-ivory-200">
             <Image src={pictures[slug] ?? PICTURES[slug]} alt="" fill sizes="26vw" className="object-cover object-[78%_40%] transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.03]" />
             <span className="pill absolute bottom-3 left-3 !px-5">{collections.find((c) => c.slug === slug)?.name}</span>
           </Link>

@@ -9,6 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { getProduct, type Product } from "@/lib/products";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { SHOP_ON } from "@/lib/shop-api";
+import { count } from "@/lib/visits";
 
 export type CartItem = { slug: string; colour?: string; qty: number };
 
@@ -89,6 +90,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [toast]);
 
   const addToCart = useCallback((slug: string, colour?: string, qty = 1, opts?: { quiet?: boolean }) => {
+    count("bag", slug);
     setCart((prev) => {
       const existing = prev.find((i) => sameLine(i, slug, colour));
       if (existing) {

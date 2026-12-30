@@ -378,6 +378,24 @@ test("pausing orders closes the website checkout only", async () => {
 const png = (n = 0) => new File([Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(64, n)])], "p.png", { type: "image/png" });
 const photoForm = (file = png()) => { const f = new FormData(); f.set("full", file); f.set("small", png(1)); f.set("width", "1200"); f.set("height", "1600"); f.set("alt", "Front"); return f; };
 
+test("visits: only totals, only real sarees, no robots, and only for the team to read", async () => {
+  const see = (body, headers = {}) => call("POST", "/api/seen", { body, headers: { "user-agent": "Mozilla/5.0 (iPhone)", ...headers } });
+  const v4 = { "cf-connecting-ip": "10.9.9.1" };
+  for (const from of ["instagram", "instagram", "google"]) assert.equal((await see({ kind: "visit", from }, v4)).status, 204);
+  await see({ kind: "view", slug: "counted" }, v4);
+  await see({ kind: "bag", slug: "counted" }, v4);
+  await see({ kind: "view", slug: "secret" }, v4);
+  await see({ kind: "view", slug: "made-up" }, v4);
+  await see({ kind: "visit", from: "google" }, { ...v4, "user-agent": "Googlebot/2.1" });
+  assert.equal((await see({ kind: "visit", from: "<script>" }, v4)).status, 400);
+  assert.equal((await see({ kind: "visit", from: "google" }, { ...v4, origin: "https://elsewhere.example" })).status, 403);
+  assert.equal((await call("GET", "/api/admin/visits")).status, 401);
+  const r = (await call("GET", "/api/admin/visits?days=7", { cookie: staffCookie })).data;
+  assert.deepEqual([r.visits.now, r.views.now, r.bags.now], [3, 1, 1]);
+  assert.deepEqual(r.sources, [{ from: "Instagram", visits: 2 }, { from: "Google", visits: 1 }]);
+  assert.deepEqual(r.sarees.map((s) => [s.slug, s.views, s.bags]), [["counted", 1, 1]]);
+});
+
 test("colours: found from the first photo, with or without the AI, and never over what staff chose", async () => {
   const add = async (body) => (await call("POST", "/api/admin/sarees", { cookie: staffCookie, body })).data;
   const upload = async (slug, colours) => { const f = photoForm(); if (colours !== undefined) f.set("colours", colours); return (await call("POST", `/api/admin/sarees/${slug}/photos`, { cookie: staffCookie, form: f })).data.colours; };

@@ -128,6 +128,7 @@ function GooglePanel() {
           </li>
           <li>Create a client of the type “Web application”.</li>
           <li>Under “Authorised JavaScript origins” add this shop&rsquo;s address.</li>
+          <li>Open Audience and press “Publish app”, so every customer can use it, not only test users.</li>
           <li>Copy the Client ID and paste it here. The secret isn&rsquo;t needed.</li>
         </ol>
         <form

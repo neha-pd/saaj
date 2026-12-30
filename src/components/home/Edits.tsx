@@ -26,7 +26,7 @@ export function Edits() {
 
 function Wide({ slot, title, button, light = false }: { slot: PictureSlot; title: string; button: string; light?: boolean }) {
   return (
-    <Link href={`/shop?collection=${slot}`} className="group relative col-span-2 block aspect-[4/3] overflow-hidden rounded-2xl bg-ivory-200 sm:aspect-[3/2] lg:col-span-8 lg:aspect-auto lg:h-[32rem]">
+    <Link href={`/collections/${slot}`} className="group relative col-span-2 block aspect-[4/3] overflow-hidden rounded-2xl bg-ivory-200 sm:aspect-[3/2] lg:col-span-8 lg:aspect-auto lg:h-[32rem]">
       <SitePicture slot={slot} sizes="(min-width: 1024px) 62vw, 94vw" className={`${zoom} object-[80%_40%]`} />
       <span className="absolute inset-y-0 left-0 flex w-1/2 flex-col items-start gap-3 p-4 md:justify-center md:gap-5 md:p-10">
         <span className={`font-display text-[1.75rem] leading-none italic md:text-5xl ${light ? "text-navy-800" : "text-white"}`}>{title}</span>
@@ -37,7 +37,7 @@ function Wide({ slot, title, button, light = false }: { slot: PictureSlot; title
 }
 
 const Tall = ({ slot, title }: { slot: PictureSlot; title: string }) => (
-  <Link href={`/shop?collection=${slot}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-ivory-200 lg:col-span-4 lg:aspect-auto lg:h-[32rem]">
+  <Link href={`/collections/${slot}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-ivory-200 lg:col-span-4 lg:aspect-auto lg:h-[32rem]">
     <SitePicture slot={slot} sizes="(min-width: 1024px) 31vw, 46vw" className={`${zoom} object-bottom`} />
     <span className="pill absolute inset-x-2.5 bottom-2.5 md:inset-x-4 md:bottom-4">{title}</span>
   </Link>

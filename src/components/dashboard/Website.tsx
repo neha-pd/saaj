@@ -23,6 +23,10 @@ export function Website({ isOwner }: { isOwner: boolean }) {
       <div>
         <h1 className="text-3xl">Website</h1>
         <p className="mt-1 text-ink-soft">Changes show on the site as soon as you save.</p>
+        <div className="mt-3 flex gap-2 lg:hidden">
+          <button type="button" className={button.quiet} onClick={() => go({ tab: "visitors" })}>Visitors</button>
+          <button type="button" className={button.quiet} onClick={() => go({ tab: "posters" })}>Posters</button>
+        </div>
       </div>
       <Problem>{problem}</Problem>
       {site ? (

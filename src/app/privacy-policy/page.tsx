@@ -24,6 +24,10 @@ export default function PrivacyPage() {
       </p>
       {SHOP_ON && (
         <>
+          <h2>Counting visits</h2>
+          <p>
+            We count how many people visit, which website they came from and which sarees are looked at. We keep only daily totals: no cookies, and nothing that shows who you are.
+          </p>
           <h2>When you place an order</h2>
           <p>
             We save your name, phone number, delivery address, email (if you give it), what you ordered and the payments we receive for it.

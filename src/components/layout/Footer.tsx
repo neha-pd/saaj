@@ -6,7 +6,7 @@ import { collections } from "@/lib/products";
 import { site } from "@/lib/site";
 
 const columns = [
-  { title: "Shop", links: [{ label: "All sarees", href: "/shop" }, ...collections.map((c) => ({ label: c.name, href: `/shop?collection=${c.slug}` }))] },
+  { title: "Shop", links: [{ label: "All sarees", href: "/shop" }, ...collections.map((c) => ({ label: c.name, href: `/collections/${c.slug}` }))] },
   {
     title: "SAAJ",
     links: [

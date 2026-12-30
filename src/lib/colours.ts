@@ -192,6 +192,10 @@ export function coloursIn(pixels: ArrayLike<number>, width: number, height: numb
   return other && familyOf(other) !== familyOf(main) ? [main, other] : [main];
 }
 
+/** The address of a colour's own page: /sarees/pink */
+export const colourPath = (family: string) => family.toLowerCase();
+export const colourFromPath = (path: string) => FAMILIES.find((f) => colourPath(f.name) === path)?.name;
+
 /** The filter's buttons for these sarees. "main" counts only each saree's own colour, not its border. */
 export function familiesOf(sarees: { colours: Colour[] }[], which: "main" | "all") {
   const here = new Set(sarees.flatMap((s) => (which === "main" ? s.colours.slice(0, 1) : s.colours).map(familyOf)));

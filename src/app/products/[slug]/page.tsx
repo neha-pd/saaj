@@ -30,7 +30,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   if (!product) notFound();
 
   // Only include `offers` when a real price exists — never publish an invented price.
-  const jsonLd = {
+  const url = `${site.url}/products/${product.slug}/`;
+  const saree = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
@@ -45,10 +46,13 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         price: product.price,
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
-        url: `${site.url}/products/${product.slug}`,
+        itemCondition: "https://schema.org/NewCondition",
+        url,
       },
     }),
   };
+  const path = [{ name: "Home", item: `${site.url}/` }, { name: "Sarees", item: `${site.url}/shop/` }, { name: product.name, item: url }];
+  const jsonLd = [saree, { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: path.map((p, i) => ({ "@type": "ListItem", position: i + 1, ...p })) }];
 
   return (
     <>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import * as people from "./customers";
 import * as instagram from "./instagram";
 import * as outreach from "./outreach";
+import { visitReport } from "./visits";
 import * as shop from "./shop";
 import * as site from "./site";
 import { ShopError, rupees } from "./util";
@@ -48,6 +49,12 @@ export function buildServer(env: Env, me: shop.Actor) {
 
   server.registerTool("shop_summary", { title: "Shop summary", description: "New orders, money still to collect, orders ready to ship, low stock and this month's payments.", annotations: READ }, () =>
     guard(() => shop.summary(env)),
+  );
+
+  server.registerTool(
+    "shop_visitors",
+    { title: "Visitors", description: "How many people visited the website in the last 7 or 30 days compared with the days before, where they came from, and which sarees were looked at, added to the bag and ordered.", inputSchema: { days: z.enum(["7", "30"]).default("7") }, annotations: READ },
+    ({ days }) => guard(() => visitReport(env, days === "30" ? 30 : 7)),
   );
 
   server.registerTool(

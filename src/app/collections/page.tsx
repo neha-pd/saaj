@@ -25,7 +25,7 @@ export default function CollectionsPage() {
         {collections.map((c, i) => (
           // The first two are wide on a computer, the other three share the next row.
           <li key={c.slug} className={i === 0 ? "col-span-2 lg:col-span-3" : i === 1 ? "col-span-2 lg:col-span-3" : i === 4 ? "col-span-2 lg:col-span-2" : "lg:col-span-2"}>
-            <Link href={`/shop?collection=${c.slug}`} className="group block">
+            <Link href={`/collections/${c.slug}`} className="group block">
               <span className={`relative block overflow-hidden rounded-2xl bg-ivory-200 ${i < 2 || i === 4 ? "aspect-[4/3]" : "aspect-[3/4]"} lg:aspect-[4/3] ${i > 1 ? "lg:aspect-[3/4]" : ""}`}>
                 <SitePicture slot={c.slug} alt={c.image.alt} priority={i < 2} sizes={i < 2 ? "(min-width: 1024px) 47vw, 94vw" : "(min-width: 1024px) 31vw, 94vw"} className="object-cover transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.02]" style={{ objectPosition: c.image.height > c.image.width ? "50% 6%" : "75% 30%" }} />
               </span>

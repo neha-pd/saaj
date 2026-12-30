@@ -92,7 +92,7 @@ export function SearchDialog() {
                 {collections.map((c) => (
                   <li key={c.slug}>
                     <Link
-                      href={`/shop?collection=${c.slug}`}
+                      href={`/collections/${c.slug}`}
                       onClick={close}
                       className="flex min-h-11 items-center rounded-full border border-navy-800/20 px-4 text-navy-800 transition-colors hover:border-navy-800"
                     >

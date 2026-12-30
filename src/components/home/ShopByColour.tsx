@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { familiesOf, familyOf } from "@/lib/colours";
+import { colourPath, familiesOf, familyOf } from "@/lib/colours";
 import { useCatalogue } from "@/lib/live-catalogue";
 
 /** Close-ups of the cloth. A colour without one shows the saree's own photo. */
@@ -29,7 +29,7 @@ export function ShopByColour() {
         <ul className="mt-6 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-4 md:gap-5">
           {colours.slice(0, 8).map(({ name, photo }) => (
             <li key={name}>
-              <Link href={`/shop?colour=${encodeURIComponent(name)}`} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-ivory-200">
+              <Link href={`/sarees/${colourPath(name)}`} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-ivory-200">
                 <Image src={photo} alt="" fill sizes="(min-width: 768px) 24vw, 46vw" className="object-cover transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.03]" />
                 <span className="pill absolute inset-x-2.5 bottom-2.5 md:inset-x-4 md:bottom-4">{name}</span>
               </Link>

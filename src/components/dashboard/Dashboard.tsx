@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
+import { thisIsTheTeam } from "@/lib/visits";
 import { BagIcon, FilterIcon, GlobeIcon, ShopIcon, UserIcon } from "@/components/ui/Icons";
 import { Coin } from "@/components/ui/Logo";
 import { Customers } from "./Customers";
@@ -14,6 +15,7 @@ import { SettingsView } from "./Settings";
 import { SignIn } from "./SignIn";
 import type { Staff, Summary } from "./types";
 import { button } from "./ui";
+import { Visitors } from "./Visitors";
 import { Website } from "./Website";
 
 const TABS = [
@@ -21,8 +23,9 @@ const TABS = [
   { id: "sarees", label: "Sarees", icon: ShopIcon },
   { id: "customers", label: "Customers", icon: UserIcon },
   { id: "website", label: "Website", icon: GlobeIcon },
-  // On phones Posters is reached from Website, so five tabs fit the bar.
+  // On phones Posters and Visitors are reached from Website, so five tabs fit the bar.
   { id: "posters", label: "Posters", icon: null },
+  { id: "visitors", label: "Visitors", icon: null },
   { id: "settings", label: "Settings", icon: FilterIcon },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -74,6 +77,7 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
   const [summary, setSummary] = useState<Summary | null>(null);
   /** Goes up whenever something changed, so lists reload. */
   const [version, setVersion] = useState(0);
+  useEffect(thisIsTheTeam, []);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
@@ -141,13 +145,14 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
         {tab === "sarees" && <Sarees version={version} changed={changed} isOwner={staff.role === "owner"} />}
         {tab === "customers" && <Customers version={version} />}
         {tab === "posters" && <Posters />}
+        {tab === "visitors" && <Visitors />}
         {tab === "website" && <Website isOwner={staff.role === "owner"} />}
         {tab === "settings" && <SettingsView staff={staff} onSignedOut={onSignedOut} />}
       </main>
       <nav aria-label="Dashboard tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-sand-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {TABS.map((t) => {
           if (!t.icon) return null;
-          const on = tab === t.id || (t.id === "website" && tab === "posters");
+          const on = tab === t.id || (t.id === "website" && (tab === "posters" || tab === "visitors"));
           return (
             <button key={t.id} type="button" aria-current={on ? "page" : undefined} onClick={() => open(t.id)} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.8rem] font-medium ${on ? "text-rose-600" : "text-navy-800"}`}>
               <t.icon size={23} />

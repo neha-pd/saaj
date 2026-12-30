@@ -5,9 +5,10 @@ import { activeStaff } from "./auth";
 import { retryAlerts } from "./alerts";
 import { syncReels } from "./instagram";
 import { handleMcp } from "./mcp";
-import { authorizePage, homePage, productPage, redirectAllowed, sitemap } from "./pages";
+import { authorizePage, homePage, listPage, productPage, redirectAllowed, sitemap } from "./pages";
 import { servePhoto } from "./photos";
 import { sendWaiting } from "./outreach";
+import { KEY, KEY_FILE, tellSearchEngines } from "./search-engines";
 import { ShopError, json } from "./util";
 
 /** Gemini's requests, after the access token has been checked. */
@@ -33,6 +34,8 @@ const site = {
       if (url.pathname.startsWith("/photos/")) return await servePhoto(request, env, url);
       if (url.pathname === "/sitemap.xml") return await sitemap(env);
       if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return Response.redirect(`${url.origin}/dashboard/`, 302);
+      if (url.pathname.startsWith("/sarees/") || url.pathname.startsWith("/collections/")) return await listPage(request, env, url);
+      if (url.pathname === KEY_FILE) return new Response(KEY, { headers: { "content-type": "text/plain" } });
       if (url.pathname.startsWith("/products/")) return await productPage(request, env, url);
       return await env.ASSETS.fetch(request);
     } catch (e) {
@@ -65,8 +68,8 @@ const app = new OAuthProvider<AppEnv>({
 
 export default {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
-  /** Every hour: look for new Instagram reels, and send order emails that didn't get through. */
+  /** Every hour: new Instagram reels, order emails that didn't get through, and news for search engines. */
   async scheduled(_event, env) {
-    await Promise.all([syncReels(env), retryAlerts(env).then(() => sendWaiting(env))]);
+    await Promise.all([syncReels(env), retryAlerts(env).then(() => sendWaiting(env)), tellSearchEngines(env)]);
   },
 } satisfies ExportedHandler<AppEnv>;

@@ -12,6 +12,7 @@ import { FloatingActions } from "@/components/layout/FloatingActions";
 import { ShopOnly } from "@/components/layout/ShopOnly";
 import { NoticePopup } from "@/components/layout/NoticePopup";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { CountVisit } from "@/components/layout/CountVisit";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { QuickView } from "@/components/product/QuickView";
 import { ReelViewerProvider } from "@/components/reels/ReelViewer";
@@ -23,7 +24,7 @@ const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", displa
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.fullName} | Handloom Sarees`,
+    default: `Handloom Sarees Online | ${site.fullName}`,
     template: `%s | ${site.fullName}`,
   },
   description: site.description,
@@ -42,10 +43,14 @@ export const viewport: Viewport = {
   themeColor: "#1d2a4f",
 };
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
+const store = {
+  "@type": "OnlineStore",
+  "@id": `${site.url}/#store`,
   name: site.fullName,
+  alternateName: site.name,
+  description: site.description,
+  // As the shop's own policy says: all sales are final.
+  hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "IN", returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" },
   url: site.url,
   logo: `${site.url}/brand/saaj-logo.jpg`,
   sameAs: [site.instagram.url],
@@ -58,6 +63,11 @@ const organizationJsonLd = {
     contactType: "customer service",
     areaServed: "IN",
   },
+};
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  // The second part tells Google which name to show above the shop's results.
+  "@graph": [store, { "@type": "WebSite", "@id": `${site.url}/#website`, url: `${site.url}/`, name: site.name, alternateName: [site.fullName, "SAAJ Sarees", "shopsaaj.com"], inLanguage: "en-IN", publisher: { "@id": `${site.url}/#store` } }],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -93,6 +103,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <FloatingActions />
               <NoticePopup />
               <MobileTabBar />
+              <CountVisit />
             </ShopOnly>
           </ReelViewerProvider>
         </StoreProvider>
