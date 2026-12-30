@@ -7,7 +7,7 @@ import { Overlay } from "@/components/ui/Overlay";
 import { SECTION_NAMES, homeWithDefaults, type HomeContent, type Section, type Stall } from "@/lib/home-content";
 import { api, messageOf } from "@/lib/shop-api";
 import { PICTURES, type PictureSlot } from "@/lib/site-content";
-import { FACE, SareeSelect, Switch, type AdminReel, type AdminSite, type FullSaree, type InstagramStatus } from "./content-bits";
+import { CLOTH, SareeSelect, Switch, type AdminReel, type AdminSite, type FullSaree, type InstagramStatus } from "./content-bits";
 import { go } from "./Dashboard";
 import { HomePhoto } from "./HomePhoto";
 import { HomePreview, fabricsOf, isCustomers, type Part } from "./HomePreview";
@@ -132,7 +132,7 @@ function Editor({ site, sarees, reels: startReels }: Loaded) {
           const chosen = f.sarees.find((s) => s.slug === draft.fabricPictures[f.name]);
           return (
             <div key={f.name} className={`dh-tagrow !grid-cols-[54px_minmax(0,1fr)_auto] !items-end ${on ? "" : "opacity-60"}`}>
-              <span className="relative h-16 w-13.5 overflow-hidden rounded-t-full rounded-b-md bg-ivory-200"><Image src={(chosen ?? f.sarees[0]).photos[0].src} alt="" fill sizes="54px" className={FACE} /></span>
+              <span className="relative h-16 w-13.5 overflow-hidden rounded-t-full rounded-b-md bg-ivory-200"><Image src={(chosen ?? f.sarees[0]).photos[0].src} alt="" fill sizes="54px" className={CLOTH} /></span>
               <Field label={`${f.name}, ${f.sarees.length} ${f.sarees.length === 1 ? "saree" : "sarees"}`}>
                 {(id) => (
                   <SareeSelect id={id} value={chosen?.slug ?? ""} none="Chosen for you" sarees={f.sarees} onPick={(slug) => {
@@ -291,7 +291,7 @@ function Fresh({ draft, sarees, set, heading }: { draft: HomeContent; sarees: Fu
               const s = sarees.find((x) => x.slug === slug);
               return (
                 <li key={i} className="dh-tagrow !items-end">
-                  <span className="relative h-14.5 w-11.5 overflow-hidden rounded-md bg-ivory-200">{s?.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="46px" className={FACE} />}</span>
+                  <span className="relative h-14.5 w-11.5 overflow-hidden rounded-md bg-ivory-200">{s?.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="46px" className={CLOTH} />}</span>
                   <Field label={`Place ${i + 1}`}>{(id) => <SareeSelect id={id} value={slug} sarees={shown} onPick={(x) => put(i, x)} />}</Field>
                   <button type="button" className="dh-x" aria-label={`Remove place ${i + 1}`} onClick={() => set({ freshPicks: picks.filter((_, n) => n !== i) })}><CloseIcon size={20} /></button>
                 </li>

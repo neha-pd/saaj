@@ -117,7 +117,7 @@ const Shell = ({ title, children }: { title: string; children: React.ReactNode }
     <div className="w-full max-w-[26rem]">
       <p className="mb-7 flex items-center justify-center gap-4 text-[2.6rem] leading-none font-extrabold tracking-tight text-white [font-stretch:125%]">
         <Roundel className="size-[4.5rem] ring-2 ring-sun" />
-        <span className="pt-1.5">SAAJ</span>
+        <span className="sj-word pt-1">SAAJ</span>
       </p>
       <div className="space-y-5 rounded-xl bg-white p-6 sm:p-8">
         <h1 className="text-[2rem]">{title}</h1>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ReelClip } from "@/components/reels/ReelClip";
 import { useReels } from "@/components/reels/ReelViewer";
 import { WhatsAppIcon } from "@/components/ui/Icons";
+import { Motif } from "@/components/ui/Motif";
 import { SmartLink } from "@/components/ui/SmartLink";
 import { whatsappLink } from "@/lib/format";
 import { dateRange, useSiteContent } from "@/lib/site-content";
@@ -33,6 +34,7 @@ export function Stalls() {
         </button>
       )}
       <div className="sj-txt">
+        <Motif left />
         <h2 id="stalls-heading" className="h-section">
           {stallsTitle}
         </h2>

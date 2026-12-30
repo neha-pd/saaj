@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default function CollectionsPage() {
-  const name = "mt-3 block text-[1.35rem] leading-tight font-bold text-navy-800 transition-colors group-hover:text-rose-600 md:text-[1.75rem]";
+  const name = "mt-3 block font-display text-[1.4rem] leading-tight text-navy-800 transition-colors group-hover:text-rose-600 md:text-[1.75rem]";
   return (
     <>
       <PageHeader title="Collections" />

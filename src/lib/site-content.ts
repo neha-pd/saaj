@@ -20,8 +20,8 @@ export type Notice = {
 export type SiteContent = { pictures: Partial<Record<PictureSlot, string>>; notices: Notice[]; home: HomeContent };
 
 export const PICTURES: Record<PictureSlot, string> = {
-  "new-arrivals": "/site/w-paithani-1.webp", "festive-edit": "/site/w-lotuspallu-1.webp", "zari-and-buti": "/site/w-lotus-1.webp", embroidered: "/site/w-lilac-1.webp",
-  "everyday-elegance": "/site/w-polka-1.webp", ordering: "/site/s-folded.webp",
+  "new-arrivals": "/site/s-paithani-pallu.webp", "festive-edit": "/site/s-peacock-pallu.webp", "zari-and-buti": "/site/s-lotuspallu-pallu.webp", embroidered: "/site/k-embroidered.webp",
+  "everyday-elegance": "/site/s-polka-pallu.webp", ordering: "/site/s-folded.webp",
 };
 
 const EMPTY: SiteContent = { pictures: {}, notices: [], home: HOME };

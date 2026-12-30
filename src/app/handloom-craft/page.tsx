@@ -72,7 +72,7 @@ export default function CraftPage() {
           <dl className="mt-4 md:mt-10 md:grid md:grid-cols-2 md:gap-x-14 lg:grid-cols-3">
             {glossary.map((g) => (
               <div key={g.term} className="border-b border-navy-800/10 py-5">
-                <dt className="text-[1.4rem] font-bold text-navy-800">{g.term}</dt>
+                <dt className="font-display text-[1.5rem] text-navy-800">{g.term}</dt>
                 <dd className="mt-1 text-lg leading-relaxed">{g.text}</dd>
               </div>
             ))}

@@ -17,7 +17,7 @@ export function ShopPanel({ id, onGo }: { id: string; onGo: () => void }) {
   const fabrics = fabricsOf(products, home).slice(0, 7);
   const colours = familiesOf(products, "main").slice(0, 9);
   const newest = [...products].filter((p) => p.left !== 0 && p.images[0]).sort((a, b) => a.listedOrder - b.listedOrder)[0];
-  const picture = newest && (newest.images[1] ?? newest.images[0]);
+  const picture = newest && (newest.images[0]);
   const heading = "!text-ink-soft";
 
   return (

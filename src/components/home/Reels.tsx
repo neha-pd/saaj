@@ -7,6 +7,7 @@ import { ReelClip } from "@/components/reels/ReelClip";
 import { useReels } from "@/components/reels/ReelViewer";
 import { useStore } from "@/components/store/StoreProvider";
 import { ArrowRightIcon, PlayIcon, PlusIcon } from "@/components/ui/Icons";
+import { Motif } from "@/components/ui/Motif";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { useShownHome } from "./shown";
 
@@ -35,7 +36,8 @@ export function Reels() {
 
   return (
     <section className="sj-watch" aria-labelledby="reels-heading">
-      <div className="sj-top">
+      <div className="sj-top sj-mid">
+        <Motif />
         <h2 id="reels-heading" className="h-section !text-white">
           {reelsTitle}
         </h2>

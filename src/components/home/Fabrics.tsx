@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "@/components/ui/Icons";
+import { Motif } from "@/components/ui/Motif";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { fabricLink, fabricsOf, useShownHome } from "./shown";
 
@@ -15,11 +16,18 @@ export function Fabrics() {
   const fabrics = fabricsOf(products, useShownHome()).slice(0, 14);
   if (!fabrics.length) return null;
   return (
-    <nav aria-label="Shop by fabric" className="sj-arches" style={{ "--cols": Math.max(5, Math.min(ROW, fabrics.length) + 1) } as React.CSSProperties}>
+    <section className="sj-sec sj-weaves" aria-labelledby="weaves-heading">
+      <div className="sj-top sj-mid">
+        <Motif />
+        <h2 id="weaves-heading" className="h-section">
+          Shop by weave
+        </h2>
+      </div>
+    <nav aria-labelledby="weaves-heading" className="sj-arches" style={{ "--cols": Math.max(5, Math.min(ROW, fabrics.length) + 1) } as React.CSSProperties}>
       {fabrics.map((f, i) => (
         <Link key={f.name} href={fabricLink(f.name)} className={`sj-arch ${i >= ROW ? "min-[900px]:hidden" : ""}`}>
           <div className="relative">
-            <Image src={f.saree.images[0].src} alt="" fill sizes="(max-width: 899px) 100px, 15vw" />
+            <Image src={f.saree.images[0].src} alt="" fill sizes="(max-width: 899px) 120px, 14vw" />
           </div>
           {f.name}
         </Link>
@@ -31,5 +39,6 @@ export function Fabrics() {
         All sarees
       </Link>
     </nav>
+    </section>
   );
 }

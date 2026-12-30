@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { ProductLink } from "@/components/product/ProductBits";
+import { Motif } from "@/components/ui/Motif";
 import { SmartLink } from "@/components/ui/SmartLink";
 import { formatPrice } from "@/lib/format";
 import { HOME } from "@/lib/home-content";
@@ -45,7 +46,7 @@ export function Hero() {
           <Image
             data-hero="photo"
             src={home.photo}
-            alt={!awake || home.photo === HOME.photo ? "Three women in navy, peacock blue and lilac sarees on the veranda of a yellow Goan house" : ""}
+            alt={!awake || home.photo === HOME.photo ? "Handloom sarees in navy, lilac, peacock blue, mustard, green and rani pink on a line between two palms" : ""}
             width={1920}
             height={1280}
             sizes="(max-width: 899px) 80vh, 62vw"
@@ -68,9 +69,10 @@ export function Hero() {
         </div>
       </div>
       <div className="sj-say">
+        <Motif left />
         <h1 data-hero="title" className="min-[900px]:!text-white">{home.title}</h1>
         <p data-hero="text">{home.text}</p>
-        <SmartLink key={awake ? "live" : "built"} data-hero="button" href={home.buttonLink} className="btn sj-btn bg-rose-600 text-white hover:bg-navy-800 min-[900px]:bg-white min-[900px]:text-navy-800 min-[900px]:hover:bg-rose-600 min-[900px]:hover:text-white">
+        <SmartLink key={awake ? "live" : "built"} data-hero="button" href={home.buttonLink} className="btn sj-btn bg-rose-600 text-white hover:bg-navy-800 min-[900px]:bg-sun min-[900px]:text-navy-950 min-[900px]:hover:bg-white">
           {home.button}
         </SmartLink>
       </div>

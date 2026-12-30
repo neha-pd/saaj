@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ReelClip } from "@/components/reels/ReelClip";
 import { useReels } from "@/components/reels/ReelViewer";
+import { Motif } from "@/components/ui/Motif";
 import type { Reel } from "@/lib/reels";
 import { useShownHome } from "./shown";
 
@@ -31,7 +32,8 @@ export function Customers() {
 
   return (
     <section className="sj-folk" aria-labelledby="customers-heading">
-      <div className="sj-top">
+      <div className="sj-top sj-mid">
+        <Motif />
         <h2 id="customers-heading" className="h-section">
           {customersTitle}
         </h2>

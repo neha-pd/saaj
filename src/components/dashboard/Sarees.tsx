@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { CameraIcon, PlusIcon, SearchIcon } from "@/components/ui/Icons";
 import { api, messageOf } from "@/lib/shop-api";
-import { FACE, Switch, type FullSaree } from "./content-bits";
+import { CLOTH, Switch, type FullSaree } from "./content-bits";
 import { go } from "./Dashboard";
 import { SareeEditor } from "./SareeEditor";
 import { PageTitle, Problem, button, choice, input, useAction } from "./ui";
@@ -131,7 +131,7 @@ const SareeCard = memo(function SareeCard({ saree: s, onChange }: { saree: FullS
   return (
     <li id={`saree-${s.slug}`} className={`dh-sr [contain-intrinsic-size:auto_440px] [content-visibility:auto] ${s.hidden ? "dh-off" : ""}`}>
       <button type="button" className="dh-ph bg-ivory-200" onClick={() => go({ saree: s.slug })} aria-label={`Change ${s.name}`}>
-        {s.photos[0] ? <Image src={s.photos[0].src} alt="" fill sizes="(min-width: 800px) 280px, 112px" className={FACE} /> : <span className="grid h-full place-items-center text-ink-soft">No photo</span>}
+        {s.photos[0] ? <Image src={s.photos[0].src} alt="" fill sizes="(min-width: 800px) 280px, 112px" className={CLOTH} /> : <span className="grid h-full place-items-center text-ink-soft">No photo</span>}
       </button>
       <div className="dh-bd">
         <button type="button" className="min-h-11 text-left" onClick={() => go({ saree: s.slug })}>

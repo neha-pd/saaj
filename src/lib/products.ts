@@ -78,10 +78,10 @@ export const collections: Collection[] = [
     name: "New Arrivals",
     blurb: "Fresh from the loom and newly restocked.",
     image: {
-      src: "/site/p-rani.webp",
-      alt: "Rani pink saree with gold butis, worn in front of a teak door",
+      src: "/site/s-bigborder-pallu.webp",
+      alt: "Royal blue Maheshwari saree, its gold banded pallu open",
       width: 1200,
-      height: 1800,
+      height: 1500,
     },
   },
   {
@@ -89,10 +89,10 @@ export const collections: Collection[] = [
     name: "Festive Edit",
     blurb: "Rich colour and gleaming borders for celebrations.",
     image: {
-      src: "/site/b-festive.webp",
-      alt: "Peacock blue saree by lamplight on stone steps",
+      src: "/site/poster-navy.webp",
+      alt: "Two folded silk sarees by a lit brass lamp, with marigolds",
       width: 1200,
-      height: 800,
+      height: 1800,
     },
   },
   {
@@ -100,10 +100,10 @@ export const collections: Collection[] = [
     name: "Zari & Buti",
     blurb: "Scattered motifs and shimmering borders.",
     image: {
-      src: "/site/k-zari.webp",
-      alt: "Navy saree with gold butis, its zari border held open",
+      src: "/site/s-lotuspallu-pallu.webp",
+      alt: "Maroon pallu woven with gold lotuses",
       width: 1200,
-      height: 1800,
+      height: 1500,
     },
   },
   {
@@ -122,10 +122,10 @@ export const collections: Collection[] = [
     name: "Everyday Elegance",
     blurb: "Soft drapes for days that deserve grace.",
     image: {
-      src: "/site/b-everyday.webp",
-      alt: "Lilac saree on a sunny veranda",
+      src: "/site/s-kota-pallu.webp",
+      alt: "Indigo Kota doria saree with a hand block print",
       width: 1200,
-      height: 800,
+      height: 1500,
     },
   },
 ];

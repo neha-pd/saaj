@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Latin } from "next/font/google";
+import { Anek_Latin, Gilda_Display } from "next/font/google";
 import "./globals.css";
 import { RELOAD_IF_FILES_ARE_MISSING } from "@/lib/fresh-start";
 import { site } from "@/lib/site";
@@ -18,6 +18,8 @@ import { ReelViewerProvider } from "@/components/reels/ReelViewer";
 import { getReels } from "@/lib/reels.server";
 
 const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
+/** Headings and saree names, in letters close to the ones in the logo. */
+const gilda = Gilda_Display({ subsets: ["latin"], weight: "400", variable: "--font-gilda", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -31,7 +33,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: site.fullName,
     locale: "en_IN",
-    images: [{ url: "/site/share.jpg", width: 1200, height: 630, alt: "Four women in SAAJ handloom sarees: blue Paithani, rose Maheshwari, peach polka dots and purple tissue" }],
+    images: [{ url: "/site/share.jpg", width: 1200, height: 630, alt: "Four SAAJ handloom sarees side by side: Paithani with parrots, maroon with gold lotuses, peacock blue with woven birds, royal blue with gold bands" }],
   },
   twitter: { card: "summary_large_image" },
   alternates: { canonical: "/" },
@@ -70,7 +72,7 @@ const organizationJsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={anek.variable}>
+    <html lang="en-IN" className={`${anek.variable} ${gilda.variable}`}>
       {/* Ask for live prices early, before the page's scripts have loaded. */}
       <head>
         <script dangerouslySetInnerHTML={{ __html: RELOAD_IF_FILES_ARE_MISSING }} />

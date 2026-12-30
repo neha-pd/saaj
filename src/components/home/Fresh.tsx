@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { Swatch } from "@/components/layout/ShopPanel";
 import { ProductCard } from "@/components/product/ProductCard";
 import { CLOTH } from "@/components/shop/ColourPicker";
+import { Motif } from "@/components/ui/Motif";
 import { colourPath, familiesOf, familyOf, type Family } from "@/lib/colours";
 import { useCatalogue } from "@/lib/live-catalogue";
 import type { Product } from "@/lib/products";
@@ -41,13 +42,11 @@ export function Fresh() {
   if (!products.length) return null;
   return (
     <section className="sj-sec" aria-labelledby="fresh-heading">
-      <div className="sj-top">
+      <div className="sj-top sj-mid">
+        <Motif />
         <h2 id="fresh-heading" className="h-section">
           {freshTitle}
         </h2>
-        <Link href={colour ? `/sarees/${colourPath(colour)}` : "/shop?sort=newest"} className="link min-h-11 content-center text-lg">
-          See all {products.length > SHOWN || colour ? all.length : ""} {word ? `${word} ` : ""}sarees
-        </Link>
       </div>
       {colours.length > 1 && (
         <div role="group" aria-label="Show one colour" className="sj-dots">
@@ -66,6 +65,11 @@ export function Fresh() {
           </li>
         ))}
       </ul>
+      <div className="sj-more">
+        <Link href={colour ? `/sarees/${colourPath(colour)}` : "/shop?sort=newest"} className="btn-outline">
+          See all {products.length > SHOWN || colour ? all.length : ""} {word ? `${word} ` : ""}sarees
+        </Link>
+      </div>
     </section>
   );
 }

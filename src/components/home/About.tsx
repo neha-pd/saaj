@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppIcon } from "@/components/ui/Icons";
+import { Motif } from "@/components/ui/Motif";
 import { whatsappLink } from "@/lib/format";
 import { HOME } from "@/lib/home-content";
 import { useShownHome } from "./shown";
@@ -12,6 +13,7 @@ export function About() {
   return (
     <section id="about" aria-labelledby="about-heading" className="sj-sneha scroll-mt-16 min-[900px]:scroll-mt-28">
       <div className="sj-txt">
+        <Motif left />
         <h2 id="about-heading" className="h-section">
           {aboutTitle}
         </h2>
@@ -26,7 +28,7 @@ export function About() {
         </div>
       </div>
       <div className="sj-pic">
-        <Image src={aboutPhoto} alt={aboutPhoto === HOME.aboutPhoto ? "Hands folding the pleats of a navy saree" : ""} fill sizes="(max-width: 899px) 100vw, 42vw" />
+        <Image src={aboutPhoto} alt={aboutPhoto === HOME.aboutPhoto ? "Folded handloom sarees on a wooden bench" : ""} fill sizes="(max-width: 899px) 100vw, 42vw" />
       </div>
     </section>
   );

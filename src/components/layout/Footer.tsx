@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { fabricLink, fabricsOf, useShownHome } from "@/components/home/shown";
@@ -18,7 +17,6 @@ export function Footer() {
   const { products } = useCatalogue();
   const home = useShownHome();
   const path = usePathname();
-  const front = path === "/";
 
   if (BUSY.test(path)) {
     return (
@@ -72,11 +70,6 @@ export function Footer() {
 
   return (
     <footer className="sj-foot">
-      {front && (
-        <div className="sj-pic">
-          <Image src="/site/h-line.webp" alt="Handloom sarees drying on a line between two palms at sunset" width={1920} height={1280} sizes="100vw" />
-        </div>
-      )}
       <div className="sj-cols">
         <div className="sj-say">
           <Link href="/" className="sj-name" aria-label={`${site.name}, home page`}>

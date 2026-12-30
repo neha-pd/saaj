@@ -19,7 +19,7 @@ export type AdminSite = Omit<SiteContent, "notices" | "home"> & { notices: Notic
 
 export const priceOf = (s: Pick<Saree, "price">) => (s.price == null ? "Price on request" : inr(s.price));
 /** A small picture that uses the 480 px copy, wherever the photo lives. */
-export const FACE = "object-cover object-[50%_8%]";
+export const CLOTH = "object-cover";
 
 /** On or off, in words and in colour. */
 export function Switch({ on, label, onChange, disabled, bare = false }: { on: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean; /** Only the switch: the words beside it already say what it is. */ bare?: boolean }) {

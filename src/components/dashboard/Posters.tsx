@@ -21,7 +21,7 @@ const KINDS = {
 } as const;
 type Kind = keyof typeof KINDS;
 /** The picture each kind starts with. */
-const START: Record<Kind, Look> = { event: "stall", new: "scooter", offer: "jump" };
+const START: Record<Kind, Look> = { event: "stall", new: "parrots", offer: "gold" };
 const groundOf = (look: Look): Ground => LOOKS.find((l) => l.id === look)?.ground ?? "sun";
 /** So many saree photos in the row; search finds the others. */
 const FEW = 12;

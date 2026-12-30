@@ -4,7 +4,7 @@
 
 /*
  * SAAJ's colours, taken from the official logo: its deep navy ground, its gold lines and the rani pink of the saree.
- * White pages, so the sarees bring the colour. The soft wall colours (mint, blush, sky, coral, sun) are for panels.
+ * Warm cream pages, like handmade paper, so the sarees bring the colour. The soft colours (mint, blush, sky, coral, sun) are for panels.
  */
 @theme {
   --color-navy-950: #081425;
@@ -24,21 +24,21 @@
   --color-rose-200: #f3c8d8;
   --color-rose-50: #fbf0f4;
 
-  --color-ivory-50: #ffffff;
-  --color-ivory-100: #f7f5f8;
-  --color-ivory-200: #eeebf0;
-  --color-sand-300: #e2dfe7;
+  --color-ivory-50: #fdf8ef;
+  --color-ivory-100: #f8efdf;
+  --color-ivory-200: #f1e4cc;
+  --color-sand-300: #e4d4b7;
 
   --color-sun: #edc468;
   --color-mint: #c9e0d2;
-  --color-blush: #f4dad8;
+  --color-blush: #f7e2d8;
   --color-sky: #bccfe0;
   --color-coral: #e6a493;
 
   --color-ink: #14213a;
-  --color-ink-soft: #565d72;
+  --color-ink-soft: #5a5a68;
 
-  --font-display: var(--font-anek), system-ui, sans-serif;
+  --font-display: var(--font-gilda), Georgia, serif;
   --font-sans: var(--font-anek), system-ui, sans-serif;
 
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
@@ -87,18 +87,24 @@
   }
   h1, h2, h3, h4 {
     @apply font-display text-navy-800;
-    font-weight: 720;
-    font-stretch: 110%;
-    letter-spacing: -0.022em;
-    line-height: 1.04;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    line-height: 1.12;
     text-wrap: balance;
   }
   /* Names used by shop.css and dash.css. */
   :root {
-    --ink: var(--color-ink); --soft: var(--color-ink-soft); --line: var(--color-sand-300); --paper: #fff; --bg: var(--color-ivory-100);
+    --ink: var(--color-ink); --soft: var(--color-ink-soft); --line: var(--color-sand-300); --paper: #fffdf9; --bg: var(--color-ivory-100); --gold: #b88a35;
     --rani: var(--color-rose-600); --green: var(--color-navy-800); --sun: var(--color-sun); --coral: var(--color-coral);
     --blue: var(--color-sky); --mint: var(--color-mint); --blush: var(--color-blush);
     --pad: clamp(16px, 3.2vw, 52px); --ease: var(--ease-silk);
+    /* The stepped triangles woven along a saree's border, pointing up. Navy with a gold edge. */
+    --temple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='13' viewBox='0 0 22 13'%3E%3Cpath d='M-1 13h2.500v-3h3v-3h3V4h2V1h3v3h2v3h3v3h3v3H23' fill='%2310233f' stroke='%23c79f4d' stroke-width='1.1'/%3E%3C/svg%3E");
+  }
+  /* The staff dashboard stays in the plain letters: it is a tool, not a shop window. */
+  body:has([class*="dh-"]) {
+    --font-display: var(--font-anek), system-ui, sans-serif; --paper: #fff;
+    & :is(h1, h2, h3, h4) { font-weight: 720; font-stretch: 110%; letter-spacing: -0.022em; line-height: 1.04; }
   }
   ::selection {
     @apply bg-rose-600 text-ivory-50;
@@ -127,10 +133,10 @@
 }
 /* Section heading. */
 @utility h-section {
-  @apply font-display text-[2rem] leading-[1.04] text-navy-800 md:text-[3.2rem];
+  @apply font-display text-[1.95rem] leading-[1.12] text-navy-800 md:text-[2.9rem];
 }
 @utility btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 pt-0.5 text-[1.05rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-6 pt-0.5 text-[1.05rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
 }
 @utility btn-primary {
   @apply btn bg-rose-600 text-white hover:bg-navy-800;

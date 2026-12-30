@@ -4,13 +4,12 @@ import Image from "next/image";
 import type { Product } from "@/lib/products";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { useStore } from "@/components/store/StoreProvider";
-import { PlusIcon } from "@/components/ui/Icons";
 import { PriceLine, ProductLink, isSoldOut, piecesLeft } from "./ProductBits";
 import { WishlistButton } from "./WishlistButton";
 
 const SIZES = "(min-width: 1181px) 25vw, (min-width: 900px) 32vw, 50vw";
 
-/** One saree in a grid. Pointing at it shows the next photo, usually the pallu held open. */
+/** One saree in a grid: only the cloth, no model. Pointing at it shows the next photo. */
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { addToCart } = useStore();
   const { status } = useCatalogue();
@@ -27,20 +26,17 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         </ProductLink>
         {tag && <span className="sj-tag">{tag}</span>}
         <WishlistButton slug={product.slug} name={product.name} />
-        {!soldOut && (
-          <button type="button" onClick={(e) => addToCart(product.slug, undefined, 1, { from: e.currentTarget })} aria-label={`Add ${product.name} to your bag`} className="btn-white sj-add max-[899px]:!min-h-0 max-[899px]:!rounded-full max-[899px]:!p-0">
-            <PlusIcon size={22} />
-            <span>Add to bag</span>
-          </button>
-        )}
       </div>
       <ProductLink slug={product.slug} tabIndex={-1} className="block">
-        <h3>{product.name}</h3>
         {product.fabric && <p className="sj-fab">{product.fabric}</p>}
+        <h3>{product.name}</h3>
         <p className="sj-cost">
           <PriceLine product={product} />
         </p>
       </ProductLink>
+      <button type="button" disabled={soldOut} onClick={(e) => addToCart(product.slug, undefined, 1, { from: e.currentTarget })} aria-label={soldOut ? undefined : `Add ${product.name} to your bag`} className="sj-add">
+        {soldOut ? "Sold out" : "Add to bag"}
+      </button>
     </article>
   );
 }

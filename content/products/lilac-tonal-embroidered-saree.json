@@ -8,17 +8,8 @@
   "stock": 3,
   "images": [
     {
-      "src": "/site/w-lilac-1.webp",
+      "src": "/site/s-lilac-pallu.webp",
       "alt": "Lilac saree embroidered all over in the same colour"
-    },
-    {
-      "src": "/site/w-lilac-2.webp",
-      "alt": "Lilac Tonal Embroidered, the pallu held open"
-    },
-    {
-      "src": "/ig/lilac-embroidered.jpg",
-      "alt": "Woman wearing a lilac embroidered saree",
-      "own": true
     }
   ],
   "colours": [

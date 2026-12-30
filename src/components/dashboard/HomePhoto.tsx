@@ -4,17 +4,14 @@ import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import { CloseIcon } from "@/components/ui/Icons";
 import { HOME, type HomeContent, type Tag } from "@/lib/home-content";
-import { FACE, SareeSelect, type FullSaree } from "./content-bits";
+import { CLOTH, SareeSelect, type FullSaree } from "./content-bits";
 import { PhotoButton } from "./PhotoButton";
 import { Field, button, input, inr } from "./ui";
 
 const MOST = 12;
 /** Wide photos that are ready to use. */
 const READY = [
-  { src: "/site/h-veranda.webp", name: "Three women on a veranda" },
   { src: "/site/h-line.webp", name: "Sarees on a line at sunset" },
-  { src: "/site/b-festive.webp", name: "Peacock blue saree by lamplight" },
-  { src: "/site/b-everyday.webp", name: "Lilac saree on a sunny veranda" },
 ];
 const keepIn = (n: number, low: number, high: number) => Math.round(Math.min(high, Math.max(low, n)) * 10) / 10;
 /** Near the right edge a tag opens to the left, so its price is never cut off. */
@@ -145,7 +142,7 @@ export function HomePhoto({ home, live, sarees, set }: { home: HomeContent; live
             const s = bySlug.get(t.slug);
             return (
               <li key={i} className={`dh-tagrow !items-end rounded-lg p-2 ${i === at ? "bg-blush/60" : "bg-ivory-100"}`} onFocus={() => setAt(i)} onPointerDown={() => setAt(i)}>
-                <span className="relative h-14.5 w-11.5 overflow-hidden rounded-md bg-ivory-200">{s?.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="46px" className={FACE} />}</span>
+                <span className="relative h-14.5 w-11.5 overflow-hidden rounded-md bg-ivory-200">{s?.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="46px" className={CLOTH} />}</span>
                 <Field label={`Saree on tag ${i + 1}`}>{(id) => <SareeSelect id={id} value={t.slug} sarees={sarees} onPick={(slug) => change(i, { slug })} />}</Field>
                 <button type="button" className={`${button.quiet} !min-h-13 max-sm:!px-3`} onClick={() => remove(i)} aria-label={`Remove tag ${i + 1}`}>
                   <CloseIcon size={20} className="sm:hidden" />

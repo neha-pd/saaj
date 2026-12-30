@@ -2,14 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { TryOnForm, useTryOnStatus } from "@/components/tryon/TryOnForm";
 import { CameraIcon } from "@/components/ui/Icons";
 import { COLOUR_NAMES, hexFor, type Colour } from "@/lib/colours";
 import { coloursInPhoto } from "@/lib/photo-colours";
 import { collections } from "@/lib/products";
 import { photoForm } from "@/lib/resize-photo";
 import { api, messageOf } from "@/lib/shop-api";
-import { FACE, Switch, type FullSaree, type SareePhoto } from "./content-bits";
+import { CLOTH, Switch, type FullSaree, type SareePhoto } from "./content-bits";
 import { go } from "./Dashboard";
 import { PhotoPicker } from "./PhotoPicker";
 import { ConfirmButton, CopyButton, Field, PageTitle, Panel, Problem, button, choice, input, inr, textButton, useAction } from "./ui";
@@ -221,7 +220,7 @@ export function SareeEditor({ saree, all, changed, isOwner }: { saree?: FullSare
                 return (
                   <label key={id} className={`dh-slot focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-rose-600 ${src ? "dh-has" : ""} ${quick.busy ? "pointer-events-none opacity-60" : ""}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a photo that is still only on this device has no address the site can resize */}
-                    {src ? s ? <Image src={src} alt="" fill sizes="240px" className={FACE} /> : <img src={src} alt="" className={FACE} /> : <CameraIcon size={26} />}
+                    {src ? s ? <Image src={src} alt="" fill sizes="240px" className={CLOTH} /> : <img src={src} alt="" className={CLOTH} /> : <CameraIcon size={26} />}
                     {src ? <b>{name}</b> : name}
                     <input
                       type="file"
@@ -271,7 +270,6 @@ export function SareeEditor({ saree, all, changed, isOwner }: { saree?: FullSare
               </>
             )}
           </Panel>
-          {s && s.photos.length > 0 && <ModelPhoto saree={s} add={async (form) => update(await api<FullSaree>(`${path}/photos`, { form }))} />}
 
           <form
             noValidate
@@ -423,45 +421,3 @@ const openPhoto = (src: string) =>
     img.onerror = () => done(null);
     img.src = src;
   });
-
-/** Models from the shop's own pictures, to drape a saree on. */
-const MODELS = ["/site/w-rani-1.webp", "/site/w-mustard-1.webp", "/site/w-lotuspallu-1.webp", "/site/w-paithani-1.webp"];
-
-function ModelPhoto({ saree, add }: { saree: FullSaree; add: (form: FormData) => Promise<unknown> }) {
-  const [open, setOpen] = useState(false);
-  const [made, setMade] = useState(0);
-  const [added, setAdded] = useState<string | null>(null);
-  const status = useTryOnStatus("admin/try-on", open, made);
-  const { busy, problem, run } = useAction();
-  return (
-    <Panel
-      title="Model photo"
-      action={
-        <button type="button" className={button.quiet} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? "Close" : "Make one"}
-        </button>
-      }
-    >
-      <p className="text-ink-soft">Shows this saree on a model, from its own photo. Check the colour and border against the real saree before you use it.</p>
-      {open && status && (
-        <div className="mt-4 max-w-md">
-          <TryOnForm status={status} path="admin/try-on" name={saree.name} sareePhotos={saree.photos} people={MODELS} personLabel="The model" agree="If I add someone's photo, they are 18 or older and said yes." onResult={() => setMade((n) => n + 1)}>
-            {(picture) => (
-              <>
-                <button
-                  type="button"
-                  className={`${button.primary} sm:col-span-2`}
-                  disabled={busy || added === picture.url}
-                  onClick={() => void run(async () => (await add(await photoForm(new File([picture.blob], "model.jpg", { type: picture.blob.type }), `${saree.name}, worn`)), setAdded(picture.url)))}
-                >
-                  {added === picture.url ? "Added to this saree" : busy ? "Adding…" : "Add to this saree"}
-                </button>
-                <div className="empty:hidden sm:col-span-2"><Problem>{problem}</Problem></div>
-              </>
-            )}
-          </TryOnForm>
-        </div>
-      )}
-    </Panel>
-  );
-}

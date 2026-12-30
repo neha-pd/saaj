@@ -6,7 +6,7 @@ import { Roundel } from "@/components/ui/Logo";
 import { priceBands, type HomeContent, type Section } from "@/lib/home-content";
 import { announcements } from "@/lib/site";
 import { dateRange } from "@/lib/site-content";
-import { FACE, priceOf, type AdminReel, type FullSaree, type NoticeEntry } from "./content-bits";
+import { CLOTH, priceOf, type AdminReel, type FullSaree, type NoticeEntry } from "./content-bits";
 import { spot } from "./HomePhoto";
 import { inr } from "./ui";
 
@@ -22,7 +22,6 @@ export function fabricsOf(sarees: FullSaree[]) {
 }
 /** SAAJ's customers' reels: the group whose hashtag is #review. */
 export const isCustomers = (r: AdminReel) => !r.hidden && r.tags.some((t) => t.startsWith("review"));
-const DOORS = [["/site/d-boss.webp", "--mint"], ["/site/d-scooter.webp", "--sun"], ["/site/d-jump.webp", "--coral"]] as const;
 
 /** The home page as a customer's phone will show it, drawn from what is being typed. It jumps to the part being changed. */
 export function HomePreview({ home, sarees, reels, notices, part }: { home: HomeContent; sarees: FullSaree[]; reels: AdminReel[]; notices: NoticeEntry[]; part: Part | null }) {
@@ -42,7 +41,7 @@ export function HomePreview({ home, sarees, reels, notices, part }: { home: Home
   const on = notices.filter((n) => n.active && !n.over);
   const bar = on.find((n) => n.inBar);
   const popup = part === "notices" && on.find((n) => n.inPopup);
-  const picture = (s: FullSaree, w: number, h: number) => <Image src={s.photos[0].src} alt="" width={w} height={h} sizes={`${w}px`} className={FACE} />;
+  const picture = (s: FullSaree, w: number, h: number) => <Image src={s.photos[0].src} alt="" width={w} height={h} sizes={`${w}px`} className={CLOTH} />;
 
   const section: Record<Section, () => React.ReactNode> = {
     hero: () => (
@@ -99,13 +98,13 @@ export function HomePreview({ home, sarees, reels, notices, part }: { home: Home
     },
     prices: () => (
       <div className="dh-dr">
-        {priceBands(home).map((b, i) => {
-          const n = shown.filter((s) => s.price != null && b.test(s.price)).length;
+        {priceBands(home).map((b) => {
+          const its = shown.filter((s) => s.price != null && b.test(s.price)).sort((x, y) => (y.price ?? 0) - (x.price ?? 0));
           return (
-            <div key={b.id} style={{ background: `var(${DOORS[i][1]})` }}>
-              <span className="relative z-1 block max-w-[8ch]">{b.label}</span>
-              <small className="text-xs font-semibold">{n} {n === 1 ? "saree" : "sarees"}</small>
-              <Image src={DOORS[i][0]} alt="" width={90} height={112} sizes="90px" className="!w-auto" />
+            <div key={b.id}>
+              {its[0] && picture(its[0], 90, 112)}
+              <span className="block">{b.label}</span>
+              <small className="text-xs font-semibold">{its.length} {its.length === 1 ? "saree" : "sarees"}</small>
             </div>
           );
         })}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CameraIcon, InstagramIcon, PlusIcon, ShareIcon } from "@/components/ui/Icons";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Motif } from "@/components/ui/Motif";
 import { SeeItOnYou } from "@/components/tryon/SeeItOnYou";
 import { colourPath, familyOf } from "@/lib/colours";
 import { whatsappLink } from "@/lib/format";
@@ -195,10 +195,13 @@ export function ProductView({ slug }: { slug: string }) {
 
       {more.length > 0 && (
         <section className="sj-sec pb-[clamp(70px,9vw,120px)]" aria-labelledby="more-heading">
-          <SectionHeading id="more-heading" link={{ href: "/shop", label: "See all" }}>
-            You may also like
-          </SectionHeading>
-          <div className="sj-grid sj-four mt-6">
+          <div className="sj-top sj-mid">
+            <Motif />
+            <h2 id="more-heading" className="h-section">
+              You may also like
+            </h2>
+          </div>
+          <div className="sj-grid sj-four">
             {more.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}

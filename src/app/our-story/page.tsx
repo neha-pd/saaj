@@ -25,7 +25,7 @@ export default function OurStoryPage() {
       />
       <section className="container-saaj grid gap-8 pb-14 md:pb-24 lg:grid-cols-2 lg:items-center lg:gap-[clamp(40px,6vw,96px)]">
         <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-ivory-200 lg:aspect-[5/6] lg:max-h-[42rem]">
-          <Image src="/site/h-hands.webp" alt="Hands folding the pleats of a navy saree" fill priority sizes="(min-width: 1024px) 46vw, 94vw" className="object-cover" />
+          <Image src="/site/s-folded.webp" alt="Folded handloom sarees on a carved wooden bench" fill priority sizes="(min-width: 1024px) 46vw, 94vw" className="object-cover" />
         </div>
         <div className="prose-saaj text-lg md:text-xl">
           <Placeholder>Confirm the meaning of “SAAJ” and the brand&rsquo;s founding story</Placeholder>
@@ -57,7 +57,7 @@ export default function OurStoryPage() {
       <section className="container-saaj grid gap-8 py-14 md:py-24 lg:grid-cols-2 lg:items-center lg:gap-[clamp(40px,6vw,96px)]">
         <div className="lg:order-last">
           <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-ivory-200 lg:aspect-[5/6] lg:max-h-[38rem]">
-            <Image src="/site/w-garbh-2.webp" alt="Lavender blue handloom saree held open to show its woven border" fill sizes="(min-width: 1024px) 46vw, 94vw" className="object-cover" />
+            <Image src="/site/s-garbh-pallu.webp" alt="Lavender blue handloom saree open to show its woven border" fill sizes="(min-width: 1024px) 46vw, 94vw" className="object-cover" />
           </div>
         </div>
         <div>

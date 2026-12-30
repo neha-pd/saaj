@@ -5,7 +5,9 @@
 
 .dh-app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100svh}
 .dh-rail{position:sticky;top:0;height:100svh;background:var(--green);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;scrollbar-width:none}
-.dh-brand{display:flex;align-items:center;gap:11px;padding:0 8px 20px;font-size:29px;font-weight:800;font-stretch:125%;letter-spacing:-.02em;line-height:1}
+.dh-brand{display:flex;align-items:center;gap:11px;padding:0 8px 20px;font:400 29px/1 var(--font-gilda),serif;letter-spacing:.09em}
+/* The name in the logo's letters, on staff pages too. */
+.sj-word{font-family:var(--font-gilda),serif;font-weight:400;letter-spacing:.09em}
 /* The official logo, never recoloured. */
 .dh-brand img{width:50px;height:50px;box-shadow:0 0 0 2px var(--sun)}
 .dh-brand span{padding-top:5px}
@@ -129,12 +131,12 @@
 .dh-phone{width:min(100%,360px);margin:auto;border:10px solid var(--ink);border-radius:42px;overflow:hidden;background:#fff;height:min(74svh,700px);position:relative;font-size:12.500px;line-height:1.35}
 .dh-phone .dh-sc{height:100%;overflow-y:auto;scrollbar-width:none}
 .dh-phone .dh-b1{background:var(--green);color:#fff;text-align:center;padding:8px 10px 5px;font-weight:550}
-.dh-phone .dh-b2{display:flex;align-items:center;gap:7px;padding:8px 13px;font-size:21px;font-weight:800;font-stretch:125%}
+.dh-phone .dh-b2{display:flex;align-items:center;gap:7px;padding:8px 13px;font:400 20px/1.2 var(--font-gilda),serif;letter-spacing:.09em}
 .dh-phone .dh-b2 i{width:32px;height:32px;background:var(--rani);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
 .dh-phone .dh-b2 span{padding-top:4px}
 .dh-phone .dh-hero{width:100%;aspect-ratio:1/1.02;object-fit:cover;object-position:55% 22%}
 .dh-phone .dh-t{padding:14px 13px}
-.dh-phone h4{margin:0 0 5px;font-size:25px;font-weight:750;font-stretch:112%;line-height:1;letter-spacing:-.025em;overflow-wrap:anywhere}
+.dh-phone h4{margin:0 0 5px;font:400 25px/1.1 var(--font-gilda),serif!important;letter-spacing:0!important;overflow-wrap:anywhere}
 .dh-phone .dh-go{background:var(--rani);color:#fff;border-radius:6px;text-align:center;font-weight:700;padding:11px 0 8px;margin-top:10px;font-size:14px}
 .dh-phone .dh-g{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 13px 16px}
 .dh-phone .dh-g img{aspect-ratio:2/2.8;object-fit:cover;border-radius:4px;width:100%}
@@ -357,8 +359,8 @@
 .dh-phone .dh-ar div{flex:none;width:64px;text-align:center;font-weight:650;font-size:11px;line-height:1.15}
 .dh-phone .dh-ar img{width:64px;height:68px;border-radius:99px 99px 4px 4px;object-fit:cover;object-position:50% 4%;margin-bottom:5px}
 .dh-phone .dh-dr{display:grid;gap:6px;padding:0 13px 16px}
-.dh-phone .dh-dr div{position:relative;height:104px;border-radius:6px;overflow:hidden;font-weight:750;font-size:19px;padding:11px;line-height:1}
-.dh-phone .dh-dr img{position:absolute;right:6px;bottom:-14px;height:112px}
+.dh-phone .dh-dr div{position:relative;height:92px;border-radius:5px;overflow:hidden;font-weight:700;font-size:18px;padding:22px 10px 10px 104px;line-height:1.1;background:#fffdf9;border:1px solid var(--color-gold-500)}
+.dh-phone .dh-dr img{position:absolute;left:5px;top:5px;width:84px;height:80px}
 .dh-phone .dh-rr{display:flex;gap:7px;overflow:hidden;padding:0 13px 16px}
 .dh-phone .dh-rr>div{flex:none;width:104px;background:#fff;color:var(--ink);border-radius:6px;overflow:hidden;font-weight:650;font-size:11px;line-height:1.2}
 .dh-phone .dh-rr img{width:104px;height:150px;object-fit:cover}

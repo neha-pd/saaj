@@ -6,17 +6,17 @@ import qrcode from "qrcode-generator";
 import { asset } from "./asset";
 import { site } from "./site";
 
-export type Look = "scooter" | "umbrella" | "jump" | "marigold" | "zari" | "stall" | "photo";
+export type Look = "parrots" | "peacock" | "gold" | "marigold" | "zari" | "stall" | "photo";
 export type Ground = "sun" | "mint" | "blush" | "coral" | "sky";
 export type Shape = "post" | "story" | "square" | "print";
 export type PosterWords = { title: string; line: string; highlight: string; dates: string; timing: string; place: string };
 export type PosterPlan = { look: Look; ground: Ground; shape: Shape; photo: string; words: PosterWords; /** The offer itself is the headline. */ big: boolean; qr: { url: string; label: string } | null; /** For the website: its popup has a close button in the top right corner, so the logo goes to the left. */ popup?: boolean };
 
-/** `ground` is the colour a cut-out picture starts on. Without one, the picture fills the poster itself. */
+/** `ground` is the colour around a saree in an arch. Without one, the picture fills the poster itself. */
 export const LOOKS: { id: Look; name: string; src: string; ground?: Ground }[] = [
-  { id: "scooter", name: "Scooter", src: "/site/d-scooter.webp", ground: "sun" },
-  { id: "umbrella", name: "Umbrella", src: "/site/d-boss.webp", ground: "mint" },
-  { id: "jump", name: "Jump", src: "/site/d-jump.webp", ground: "coral" },
+  { id: "parrots", name: "Parrots", src: "/site/s-paithani-pallu.webp", ground: "sun" },
+  { id: "peacock", name: "Peacock blue", src: "/site/s-peacock-pallu.webp", ground: "blush" },
+  { id: "gold", name: "Gold bands", src: "/site/s-bigborder-pallu.webp", ground: "mint" },
   { id: "marigold", name: "Marigold", src: "/site/poster-navy.webp" },
   { id: "zari", name: "Zari border", src: "/site/poster-rani.webp" },
   { id: "stall", name: "Our stall", src: "/site/poster-stall.webp" },
@@ -155,7 +155,7 @@ function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number
 
 export async function drawPoster(canvas: HTMLCanvasElement, plan: PosterPlan, live: () => boolean = () => true) {
   const { w: W, h: H } = SHAPES.find((s) => s.id === plan.shape)!;
-  const look = plan.look === "photo" && !plan.photo ? "scooter" : plan.look;
+  const look = plan.look === "photo" && !plan.photo ? "parrots" : plan.look;
   const [img, logo, { big, bold, plain }] = await Promise.all([picture(look === "photo" ? plan.photo : LOOKS.find((l) => l.id === look)!.src), picture("/brand/saaj-logo.webp"), letters()]);
   if (!live()) return;
   const u = W / 1080;
@@ -187,24 +187,20 @@ export async function drawPoster(canvas: HTMLCanvasElement, plan: PosterPlan, li
     medal(plan.popup ? pad : W - pad - coin, pad - 8 * u);
     const under = plan.popup ? coin + 24 * u : 0;
     const text = (narrow: boolean) => words(NAVY, RANI, RANI, "#fff", narrow);
-    const shape = img.naturalWidth / img.naturalHeight;
-    const beside = plan.shape === "square" || look === "umbrella" || (look === "photo" && plan.shape !== "story");
-    if (beside) {
-      // The person stands beside the words, under the logo.
+    if (plan.shape !== "story") {
+      // The saree stands beside the words, under the logo.
       const top = pad + coin + 26 * u;
-      const w = look === "photo" ? W * 0.44 : Math.min((area - top) * shape, W * (look === "scooter" ? 0.54 : 0.46));
-      const h = look === "photo" ? area - top : w / shape;
+      const w = W * 0.44;
+      const h = area - top;
       const x = W - pad * 0.8 - w;
-      figure(ctx, img, look === "photo", x, area - h - (look === "jump" ? 24 * u : 0), w, h);
+      arch(ctx, img, x, area - h, w, h);
       stack(ctx, text(true), { x: pad, y: pad + under, w: x - pad - 26 * u, h: area - pad * 2 - under }, u);
     } else {
       // The words first, then the picture as large as the rest allows.
       const bottom = Math.max(stack(ctx, text(false), { x: pad, y: pad + under, w: W - pad * 2 - (plan.popup ? 0 : coin + 24 * u), h: area * (plan.popup ? 0.3 : 0.4) }, u), pad + coin - 60 * u);
-      const h0 = area - bottom - 30 * u;
-      const most = { scooter: 0.9, jump: 0.74, photo: 0.66 }[look as "scooter" | "jump" | "photo"] * W;
-      const w = look === "photo" ? most : Math.min(h0 * shape, most);
-      const h = look === "photo" ? h0 : w / shape;
-      figure(ctx, img, look === "photo", (W - w) / 2, area - h - (look === "jump" ? Math.min(26 * u, h0 - h + 10 * u) : 0), w, h);
+      const h = area - bottom - 30 * u;
+      const w = W * 0.66;
+      arch(ctx, img, (W - w) / 2, area - h, w, h);
     }
   } else {
     // The pictures are 2:3. Wide shapes crop them; on tall ones the empty top is mirrored upwards.
@@ -272,9 +268,8 @@ export async function drawPoster(canvas: HTMLCanvasElement, plan: PosterPlan, li
   stack(ctx, says.filter((b): b is Block => Boolean(b)), { x: pad, y: area + 28 * u, w: right - pad, h: strip - 50 * u, middle: true }, u);
 }
 
-/** A cut-out as it is, or a photo in an arch, as in the shop. */
-function figure(ctx: CanvasRenderingContext2D, img: HTMLImageElement, arch: boolean, x: number, y: number, w: number, h: number) {
-  if (!arch) return void ctx.drawImage(img, x, y, w, h);
+/** A photo in an arch, as in the shop. */
+function arch(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h + 1, [w / 2, w / 2, 0, 0]);

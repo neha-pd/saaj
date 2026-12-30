@@ -27,15 +27,15 @@ export type HomeContent = {
 };
 
 export const HOME: HomeContent = {
-  photo: "/site/h-veranda.webp",
+  photo: "/site/h-line.webp",
   title: "Handloom sarees, picked by hand in Goa",
   text: "From Sanquelim to your door, anywhere in India.",
   button: "Shop all sarees",
   buttonLink: "/shop",
   tags: [
-    { slug: "midnight-navy-zari-buti-saree", x: 24, y: 46 },
-    { slug: "peacock-blue-motif-pallu-saree", x: 65, y: 57 },
-    { slug: "lilac-tonal-embroidered-saree", x: 84, y: 36 },
+    { slug: "lilac-tonal-embroidered-saree", x: 27, y: 58 },
+    { slug: "peacock-blue-motif-pallu-saree", x: 43, y: 40 },
+    { slug: "rani-pink-buti-saree", x: 86, y: 38 },
   ],
   order: [...SECTIONS],
   off: [],
@@ -57,7 +57,7 @@ export const HOME: HomeContent = {
   ],
   aboutTitle: "Picked by Sneha",
   aboutText: "Sneha Desai runs SAAJ from Sanquelim, Goa. If you can't decide, ask for more photos or a video of any saree.",
-  aboutPhoto: "/site/h-hands.webp",
+  aboutPhoto: "/site/s-folded.webp",
 };
 
 /** What was saved, completed with the built-in values. Sections added later come at the end, never lost. */
