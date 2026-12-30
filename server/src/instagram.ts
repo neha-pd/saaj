@@ -7,6 +7,9 @@
  *
  * Instagram leaves out the video file when a reel uses a song from its music library.
  * Such a reel shows its cover, unless staff upload the video themselves (played silently).
+ *
+ * Meta has two kinds of key. New apps get a "Unified login" key, used on graph.facebook.com with the
+ * account's number. Keys from older apps ("Instagram login") use graph.instagram.com. Both work here.
  */
 import { z } from "zod";
 import { parse, type Actor } from "./shop";
@@ -38,6 +41,7 @@ async function ask<T>(url: string): Promise<T> {
 }
 
 const at = (env: Env, path: string, params: Record<string, string>) => `${env.INSTAGRAM_API}${path}?${new URLSearchParams(params)}`;
+const onFacebook = (env: Env, path: string, params: Record<string, string>) => `${env.FACEBOOK_API}${path}?${new URLSearchParams(params)}`;
 
 /** "#Review 😊 #SAAJ" → ["review", "saaj"] */
 export const hashtags = (caption: string) => [...new Set([...caption.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].toLowerCase()))];
@@ -47,29 +51,39 @@ const https = (url = "") => (url.startsWith("https://") ? url : "");
 
 export async function connectInstagram(env: Env, input: unknown) {
   const { token } = parse(z.object({ token: z.string().trim().min(20, "Paste the whole access key.").max(1000) }), input);
-  let me: { username?: string };
-  try {
-    me = await ask(at(env, "/me", { fields: "user_id,username", access_token: token }));
-  } catch (e) {
-    console.error(JSON.stringify({ at: "instagram connect", error: String(e) }));
-    throw new ShopError(400, "Instagram didn't accept that key. Make a new one and paste it again.", "bad_token");
-  }
-  await env.DB.batch([save(env, "ig_token", token), save(env, "ig_token_at", now()), save(env, "ig_username", me.username ?? ""), save(env, "ig_error", "")]);
+  const older = async () => ({ account: "", username: (await ask<{ username?: string }>(at(env, "/me", { fields: "user_id,username", access_token: token }))).username });
+  const unified = async () => {
+    const { data } = await ask<{ data?: { id: string }[] }>(onFacebook(env, "/me/assigned_instagram_accounts", { access_token: token }));
+    const account = data?.[0]?.id;
+    if (!account || !/^\d+$/.test(account)) throw new ShopError(400, "The key works, but no Instagram account was shared with it. Press Generate token again and choose SAAJ's account.", "no_account");
+    return { account, username: (await ask<{ username?: string }>(onFacebook(env, `/${account}`, { fields: "username", access_token: token }))).username };
+  };
+  // Older keys start with "IG".
+  const [first, second] = token.startsWith("IG") ? [older, unified] : [unified, older];
+  const me = await first().catch((e) => {
+    if (e instanceof ShopError) throw e;
+    return second().catch((e2) => {
+      console.error(JSON.stringify({ at: "instagram connect", errors: [String(e), String(e2)] }));
+      throw new ShopError(400, "Instagram didn't accept that key. Make a new one and paste it again.", "bad_token");
+    });
+  });
+  await env.DB.batch([save(env, "ig_token", token), save(env, "ig_token_at", now()), save(env, "ig_account", me.account), save(env, "ig_username", me.username ?? ""), save(env, "ig_error", "")]);
   await syncReels(env);
   return instagramStatus(env);
 }
 
 export async function disconnectInstagram(env: Env) {
-  await env.DB.batch([env.DB.prepare("DELETE FROM settings WHERE key IN ('ig_token','ig_token_at','ig_username','ig_error','ig_synced_at')"), env.DB.prepare("DELETE FROM reels")]);
+  await env.DB.batch([env.DB.prepare("DELETE FROM settings WHERE key IN ('ig_token','ig_token_at','ig_account','ig_username','ig_error','ig_synced_at')"), env.DB.prepare("DELETE FROM reels")]);
 }
 
 /** Runs every hour, and when staff press "Check now". */
 export async function syncReels(env: Env) {
-  let token = await setting(env, "ig_token");
+  const [saved, account] = await Promise.all([setting(env, "ig_token"), setting(env, "ig_account")]);
+  let token = saved;
   if (!token) return;
   try {
-    // A key lasts 60 days. Renewing it every week keeps it alive for good.
-    if (Date.now() - Date.parse(await setting(env, "ig_token_at")) > 7 * 86_400_000) {
+    // An older key lasts 60 days. Renewing it every week keeps it alive for good. A unified key lasts as long as the owner chose in Meta.
+    if (!account && Date.now() - Date.parse(await setting(env, "ig_token_at")) > 7 * 86_400_000) {
       const fresh = await ask<{ access_token: string }>(at(env, "/refresh_access_token", { grant_type: "ig_refresh_token", access_token: token }));
       token = fresh.access_token;
       await env.DB.batch([save(env, "ig_token", token), save(env, "ig_token_at", now())]);
@@ -77,12 +91,12 @@ export async function syncReels(env: Env) {
 
     const fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
     const found: Media[] = [];
-    let page: { data: Media[]; paging?: { next?: string } } | null = await ask(at(env, "/me/media", { fields, limit: "50", access_token: token }));
+    let page: { data: Media[]; paging?: { next?: string } } | null = await ask((account ? onFacebook : at)(env, `/${account || "me"}/media`, { fields, limit: "50", access_token: token }));
     for (let n = 0; page && n < 4; n++) {
       found.push(...page.data);
       const next: string | undefined = page.paging?.next;
-      // Only follow links that stay on Instagram's own address: they carry the key.
-      page = next && new URL(next).origin === new URL(env.INSTAGRAM_API).origin && found.filter((m) => m.media_type === "VIDEO").length < KEEP ? await ask(next) : null;
+      // Only follow links that stay on Meta's own address: they carry the key.
+      page = next && new URL(next).origin === new URL(account ? env.FACEBOOK_API : env.INSTAGRAM_API).origin && found.filter((m) => m.media_type === "VIDEO").length < KEEP ? await ask(next) : null;
     }
 
     const stamp = now();

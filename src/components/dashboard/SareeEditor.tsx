@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { api } from "@/lib/shop-api";
 import { collections } from "@/lib/products";
+import { COLOUR_NAMES, hexFor, type Colour } from "@/lib/colours";
+import { coloursInPhoto } from "@/lib/photo-colours";
 import { go } from "./Dashboard";
 import { TryOnForm, useTryOnStatus } from "@/components/tryon/TryOnForm";
 import { photoForm } from "@/lib/resize-photo";
@@ -23,8 +25,17 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
   const path = `admin/sarees/${s?.slug}`;
   const update = (next: Saree) => {
     setCurrent(next);
+    // The first photo brings the colours with it. Anything already typed here stays.
+    setColours((mine) => (mine.length ? mine : next.colours));
     changed();
   };
+  const looking = useAction();
+  const findColours = () =>
+    looking.run(async () => {
+      const main = await openPhoto(s!.photos[0].src);
+      setColours((await api<{ colours: Colour[] }>(`${path}/colours`, { body: { colours: main ? coloursInPhoto(main) : [] } })).colours);
+      setSaved(false);
+    });
   const text = (name: keyof Saree & string, label: string, hint?: string) => (
     <Field label={label} hint={hint}>
       {(id) => <input id={id} name={name} defaultValue={(s?.[name] as string | null) ?? ""} className={input} />}
@@ -138,21 +149,31 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
             </fieldset>
             <fieldset>
               <legend className="mb-1 text-sm text-navy-800">Colours</legend>
+              <p className="mb-2 text-sm text-ink-soft">Found from the first photo and used for the shop&rsquo;s colour filter. The saree&rsquo;s own colour comes first, then the border. Change them if they look wrong.</p>
+              <datalist id="colour-names">{COLOUR_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
               <div className="space-y-2">
                 {colours.map((c, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <input type="color" aria-label={`Swatch ${i + 1}`} value={c.hex} onChange={(e) => setColours((all) => all.map((x, n) => (n === i ? { ...x, hex: e.target.value } : x)))} className="size-11 shrink-0 rounded-xl border border-sand-300 bg-white p-1" />
-                    <input aria-label={`Colour ${i + 1} name`} value={c.name} maxLength={40} placeholder="Colour name" onChange={(e) => setColours((all) => all.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} className={input} />
+                    <input aria-label={`Colour ${i + 1} name`} value={c.name} maxLength={40} placeholder="Colour name" list="colour-names" onChange={(e) => setColours((all) => all.map((x, n) => (n === i ? { name: e.target.value, hex: COLOUR_NAMES.includes(e.target.value) ? hexFor(e.target.value)! : x.hex } : x)))} className={input} />
                     <button type="button" className={button.danger} onClick={() => setColours((all) => all.filter((_, n) => n !== i))}>
                       Remove
                     </button>
                   </div>
                 ))}
-                {colours.length < 8 && (
-                  <button type="button" className={button.quiet} onClick={() => setColours((all) => [...all, { name: "", hex: "#a8265d" }])}>
-                    Add a colour
-                  </button>
-                )}
+                <div className="flex flex-wrap gap-2">
+                  {s && s.photos.length > 0 && (
+                    <button type="button" className={button.quiet} disabled={looking.busy} onClick={() => void findColours()}>
+                      {looking.busy ? "Looking…" : "Find from the main photo"}
+                    </button>
+                  )}
+                  {colours.length < 8 && (
+                    <button type="button" className={button.quiet} onClick={() => setColours((all) => [...all, { name: "", hex: "#a8265d" }])}>
+                      Add a colour
+                    </button>
+                  )}
+                </div>
+                <Problem>{looking.problem}</Problem>
               </div>
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -190,6 +211,15 @@ export function SareeEditor({ saree, changed, isOwner }: { saree?: Saree; change
     </div>
   );
 }
+
+/** Null when the photo can't be opened: the server can still look at it. */
+const openPhoto = (src: string) =>
+  new Promise<HTMLImageElement | null>((done) => {
+    const img = new Image();
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    img.src = src;
+  });
 
 /** Models from the site's own pictures, to drape a saree on. */
 const MODELS = ["/site/p-navy.webp", "/site/p-rani.webp", "/site/p-lilac.webp", "/site/p-peacock.webp"];

@@ -32,7 +32,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: fals
 const RISKY = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
 
 const shortSaree = (s: shop.Saree) => ({
-  slug: s.slug, name: s.name, code: s.code, price: s.price, stock: s.stock ?? "not counted", onSite: !s.hidden, photos: s.photos.length,
+  slug: s.slug, name: s.name, code: s.code, price: s.price, stock: s.stock ?? "not counted", onSite: !s.hidden, photos: s.photos.length, colours: s.colours.map((c) => c.name),
 });
 
 export function buildServer(env: Env, me: shop.Actor) {
@@ -70,7 +70,7 @@ export function buildServer(env: Env, me: shop.Actor) {
     care: f.care.optional(),
     badge: f.badge.optional().describe("Small label on the photo, e.g. Back in stock"),
     collections: f.collections.optional(),
-    colours: f.colours.optional().describe("Colour names with a hex swatch"),
+    colours: f.colours.optional().describe("Colour names, main colour first, e.g. Navy, Gold. Leave out unless staff say them: they are found from the first photo"),
   };
 
   server.registerTool(

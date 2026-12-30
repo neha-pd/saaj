@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { collections, NOT_SPECIFIED, type Product } from "@/lib/products";
+import { FAMILIES, familiesOf, familyByName, familyOf } from "@/lib/colours";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { ProductCard } from "@/components/product/ProductCard";
 import { searchProducts } from "@/components/layout/SearchDialog";
@@ -63,13 +64,12 @@ export function ShopView() {
   const router = useRouter();
   const pathname = usePathname();
   const { products } = useCatalogue();
-  const { mainColours, colourOptions, fabricOptions, colourHex } = useMemo(
+  const { mainColours, colourOptions, fabricOptions } = useMemo(
     () => ({
-      // The saree's own colour comes first in its list; border colours such as gold follow.
-      mainColours: [...new Set(products.flatMap((p) => p.colours[0]?.name ?? []))],
-      colourOptions: unique(products.flatMap((p) => p.colours.map((c) => c.name))),
+      // Buttons come and go with the sarees. A saree's own colour is first in its list; border colours such as gold follow.
+      mainColours: familiesOf(products, "main"),
+      colourOptions: familiesOf(products, "all"),
       fabricOptions: unique(products.map((p) => p.fabric ?? NOT_SPECIFIED)),
-      colourHex: Object.fromEntries(products.flatMap((p) => p.colours.map((c) => [c.name, c.hex]))),
     }),
     [products],
   );
@@ -80,7 +80,8 @@ export function ShopView() {
     () => ({
       collection: params.getAll("collection"),
       price: params.getAll("price"),
-      colour: params.getAll("colour"),
+      // Also understands a shade's own name, as in older links: "Rani Pink" opens Pink.
+      colour: [...new Set(params.getAll("colour").map((c) => FAMILIES.find((f) => f.name === c)?.name ?? familyByName(c) ?? c))] as string[],
       fabric: params.getAll("fabric"),
     }),
     [params],
@@ -101,10 +102,14 @@ export function ShopView() {
       (p) =>
         (!selected.collection.length || p.collections.some((c) => selected.collection.includes(c))) &&
         matchesPrice(p, selected.price) &&
-        (!selected.colour.length || p.colours.some((c) => selected.colour.includes(c.name))) &&
+        (!selected.colour.length || p.colours.some((c) => selected.colour.includes(familyOf(c)))) &&
         (!selected.fabric.length || selected.fabric.includes(p.fabric ?? NOT_SPECIFIED)),
     );
-    return sortProducts(filtered, sort);
+    const sorted = sortProducts(filtered, sort);
+    if (!selected.colour.length || sort !== "popular") return sorted;
+    // Pink sarees before navy ones with a pink border.
+    const own = (p: Product) => (p.colours[0] && selected.colour.includes(familyOf(p.colours[0])) ? 0 : 1);
+    return sorted.sort((a, b) => own(a) - own(b));
   }, [products, selected, sort, query]);
 
   const update = (mutate: (next: URLSearchParams) => void) => {
@@ -116,7 +121,7 @@ export function ShopView() {
 
   const toggle = (key: FilterKey, value: string) =>
     update((next) => {
-      const values = next.getAll(key);
+      const values = key === "colour" ? selected.colour : next.getAll(key);
       next.delete(key);
       (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]).forEach((v) => next.append(key, v));
     });
@@ -180,11 +185,11 @@ export function ShopView() {
         ))}
       </FilterGroup>
       <FilterGroup title="Colour" count={selected.colour.length} defaultOpen>
-        {colourOptions.map((name) => (
+        {colourOptions.map(({ name, hex }) => (
           <Check
             key={name}
             label={name}
-            swatch={colourHex[name]}
+            swatch={hex}
             checked={selected.colour.includes(name)}
             onChange={() => toggle("colour", name)}
           />
@@ -219,9 +224,9 @@ export function ShopView() {
           <button type="button" aria-pressed={!selected.colour.length} onClick={() => update((next) => next.delete("colour"))} className={quick(!selected.colour.length)}>
             All colours
           </button>
-          {mainColours.map((name) => (
+          {mainColours.map(({ name, hex }) => (
             <button key={name} type="button" aria-pressed={selected.colour.includes(name)} onClick={() => toggle("colour", name)} className={quick(selected.colour.includes(name))}>
-              <span aria-hidden className="size-4.5 rounded-full ring-1 ring-navy-800/15" style={{ backgroundColor: colourHex[name] }} />
+              <span aria-hidden className="size-4.5 rounded-full ring-1 ring-navy-800/15" style={{ backgroundColor: hex }} />
               {name}
             </button>
           ))}

@@ -13,7 +13,7 @@
     "build:live": "GITHUB_PAGES=true NEXT_PUBLIC_SHOP=on next build",
     "prebuild:live": "npm run catalogue",
     "images": "node scripts/build-images.mjs",
-    "local": "cd server && npm run db:local && npx wrangler dev --port 8787"
+    "local": "cd server && npm run db:local && npm run dev"
   },
   "dependencies": {
     "next": "16.4.3",

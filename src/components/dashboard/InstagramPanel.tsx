@@ -60,11 +60,13 @@ function Connect({ busy, onConnect }: { busy: boolean; onConnect: (token: string
           <a className="text-navy-800 underline underline-offset-4" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">
             developers.facebook.com/apps
           </a>{" "}
-          and create a free app. Choose Business as its type.
+          and create a free app. Pick the use case “Manage messaging &amp; content on Instagram”, and choose SAAJ&rsquo;s business portfolio (free, Meta offers to make one).
         </li>
-        <li>In the app, add Instagram and open “API setup with Instagram login”.</li>
-        <li>Add SAAJ&rsquo;s Instagram account there, and press Generate token next to it.</li>
-        <li>Copy the token and paste it here.</li>
+        <li>Open Use cases, then Customize, then “API setup with Unified login”.</li>
+        <li>Press “Create new configuration”. If it asks how long the token lasts, choose never. Then “Use this configuration”.</li>
+        <li>Under “Generate access tokens”, press “Add account” and enter SAAJ&rsquo;s Instagram name.</li>
+        <li>On instagram.com, signed in as SAAJ, accept it: Settings, Website permissions, Apps and websites, Tester invites.</li>
+        <li>Back in the app, press “Generate token”, sign in, choose SAAJ, and copy the token. It is shown only once. Paste it here.</li>
       </ol>
       <form
         className="mt-4 space-y-3"

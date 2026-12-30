@@ -18,7 +18,8 @@ Setting: plain warm cream wall, stone floor, soft window light from the left. St
 One person only. No text, logo, border or collage. Correct hands.`;
 
 type WithAi = Env & { AI?: Ai; AI_STANDIN?: string };
-export const tryOnReady = (env: Env) => Boolean((env as WithAi).AI || (env as WithAi).AI_STANDIN);
+/** Only on the live shop, so a copy running on a computer never uses up the day's free previews. */
+export const tryOnReady = (env: Env) => Boolean((env as WithAi).AI_STANDIN || ((env as WithAi).AI && env.PUBLIC_URL.startsWith("https://")));
 const today = () => new Date().toISOString().slice(0, 10); // the free allowance starts again at 00:00 UTC
 
 async function used(env: Env, who: string) {
@@ -65,9 +66,9 @@ export async function tryOn(env: Env, form: FormData, who: string, kind: "custom
     ask.set("height", "1152");
     const packed = new Response(ask);
     const { AI, AI_STANDIN } = env as WithAi;
-    const answer = AI
-      ? ((await AI.run(MODEL, { multipart: { body: packed.body!, contentType: packed.headers.get("content-type")! } } as never)) as { image?: string })
-      : ((await (await fetch(AI_STANDIN!, { method: "POST", body: packed.body, headers: { "content-type": packed.headers.get("content-type")! } })).json()) as { image?: string });
+    const answer = AI_STANDIN
+      ? ((await (await fetch(AI_STANDIN, { method: "POST", body: packed.body, headers: { "content-type": packed.headers.get("content-type")! } })).json()) as { image?: string })
+      : ((await AI!.run(MODEL, { multipart: { body: packed.body!, contentType: packed.headers.get("content-type")! } } as never)) as { image?: string });
     if (!answer.image) throw new Error("no image came back");
     const bytes = Uint8Array.from(atob(answer.image), (c) => c.charCodeAt(0));
     return new Response(bytes, { headers: { "content-type": bytes[0] === 0x89 ? "image/png" : "image/jpeg", "cache-control": "no-store" } });

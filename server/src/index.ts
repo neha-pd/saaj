@@ -24,6 +24,8 @@ type AppEnv = Env & { OAUTH_PROVIDER: OAuthHelpers };
 const site = {
   async fetch(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    // Only the live shop has an https address, so a copy on a computer is left alone.
+    if (url.protocol === "http:" && env.PUBLIC_URL.startsWith("https:")) return Response.redirect(`${env.PUBLIC_URL}${url.pathname}${url.search}`, 301);
     try {
       if (url.pathname.startsWith("/api/")) return await handleApi(request, env, url, ctx);
       if (url.pathname === "/") return await homePage(request, env);

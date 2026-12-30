@@ -17,6 +17,7 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/photos.ts` | Photo and video storage |
 | `src/site.ts` | First screen slides, collection pictures, exhibitions and popups (dashboard → Website) |
 | `src/alerts.ts` | The email the team gets for each website order, through Resend |
+| `src/colour-finder.ts` | Fills in a saree's colours from its first photo, for the shop's colour filter |
 | `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag |
 | `migrations/` | The database's structure |
 
@@ -30,39 +31,29 @@ npm run db:local && npm run seed:local        # a local database with the four s
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 34 checks, with their own throwaway database
+npm test                                      # 35 checks, with their own throwaway database
 ```
 
-## Put it live (first time)
+## Live since 30 December 2026: https://shopsaaj.com
 
-Use SAAJ's own Cloudflare account. The named profile keeps it apart from any other Cloudflare login on the computer.
+Everything is in SAAJ's own Cloudflare account, on the free plan. The `saaj` login profile is tied to this folder, so commands
+here never touch another account (`npx wrangler whoami` shows which one is in use).
 
-```bash
-npx wrangler auth create saaj && npx wrangler auth activate saaj .
-npx wrangler whoami                           # must show SAAJ's account before you go on
-npx wrangler d1 create saaj --location apac   # copy its id into wrangler.jsonc
-npx wrangler kv namespace create OAUTH_KV     # same
-npx wrangler kv namespace create PHOTOS       # same
-```
+| Part | Where |
+|---|---|
+| Shop | Worker `saaj` on shopsaaj.com |
+| www.shopsaaj.com | Worker `saaj-www` (`www.jsonc`), sends people to shopsaaj.com |
+| Data and photos | D1 database `saaj`, KV stores `OAUTH_KV` and `PHOTOS` |
+| Emails | Resend, from orders@shopsaaj.com. Answers go to the team's inbox (the first address in Settings) |
+| Secrets | Set in Cloudflare. A copy is in `~/.config/saaj/live.env` on this Mac. Never change `APP_KEY`: every password and PIN depends on it |
 
-In `wrangler.jsonc`, set `PUBLIC_URL` to the shop's address, with no slash at the end, and uncomment the `"ai"` line, which
-switches on the saree preview. Then:
-
-```bash
-npm run db:live && npm run seed:live
-(cd .. && NEXT_PUBLIC_SITE_URL=<the same address> npm run build:live)
-npx wrangler secret put SETUP_CODE            # a long random code; say yes when it offers to create the Worker
-openssl rand -base64 48 | npx wrangler secret put APP_KEY   # never change it later: every password and PIN depends on it
-npx wrangler deploy
-```
-
-Open `/dashboard`, enter the setup code and create the owner with an email and password. Save the spare passcode it shows: it
-appears once.
+To set it up again somewhere else: create the database and the two stores, put their ids in `wrangler.jsonc`, change `PUBLIC_URL` and
+`routes`, run `npm run db:live && npm run seed:live`, build, then `npx wrangler deploy --secrets-file <file with SETUP_CODE and APP_KEY>`.
 
 ## Later updates
 
 ```bash
-npm test && (cd .. && NEXT_PUBLIC_SITE_URL=<address> npm run build:live) && npm run deploy
+npm test && (cd .. && NEXT_PUBLIC_SITE_URL=https://shopsaaj.com npm run build:live) && npm run deploy
 ```
 
 Run `npm run db:live` first if `migrations/` has a new file. Never edit a migration that is already live: add a new one.
@@ -96,7 +87,14 @@ business or creator account.
 - A reel shows on the site when its caption has one of the hashtags chosen in Settings, such as #review or #exhibition.
 - Reels with their own sound play on the site. Instagram keeps back videos that use its songs: those show their cover and open
   on Instagram. Staff can upload such a video in Settings, and it plays without sound.
-- The access key renews itself every week. If the owner changes the Instagram password, connect again.
+- Meta gives new apps a "Unified login" key, which lasts as long as the owner chose in Meta. Older "Instagram login" keys also work and
+  renew themselves every week. If the connection ends, Settings says so: connect again.
+
+## Colours
+
+The first photo of a saree gives it its colours: the browser measures the photo, Cloudflare's free AI looks at the saree (80 a day),
+and the two are combined. If the AI is slow or off, the measured colours are used. Colours chosen by staff are never changed. The
+shop's filter groups shades into families (`src/lib/colours.ts` in the folder above): Rani Pink and Baby Pink are both under Pink.
 
 ## Good to know
 

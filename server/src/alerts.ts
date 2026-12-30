@@ -20,12 +20,15 @@ type Mail = { from: string; to: string[]; subject: string; html: string; text: s
 const send = (env: Env, key: string, mail: Mail, idempotencyKey: string) => resend(env, key, "/emails", mail, idempotencyKey);
 
 export async function resend(env: Env, key: string, path: "/emails" | "/emails/batch", mail: Mail | Mail[], idempotencyKey: string): Promise<Result> {
+  // Nobody reads the sender's own address, so an answer to any email goes to the team's inbox.
+  const [team] = JSON.parse((await get(env, "alert_to")) || "[]") as string[];
+  const answered = (m: Mail) => ({ ...(team && { reply_to: team }), ...m });
   let res: Response;
   try {
     res = await fetch(`${env.RESEND_API}${path}`, {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "idempotency-key": idempotencyKey },
-      body: JSON.stringify(mail),
+      body: JSON.stringify(Array.isArray(mail) ? mail.map(answered) : answered(mail)),
       signal: AbortSignal.timeout(15_000),
     });
   } catch {

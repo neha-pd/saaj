@@ -5,6 +5,7 @@
  * rule (for example "don't sell more than we have") is written once and holds everywhere.
  */
 import { z } from "zod";
+import { hexFor } from "../../src/lib/colours";
 import { personFor, useOffer } from "./customers";
 import { readTracking, trackingLink } from "./couriers";
 import { ShopError, now, randomId, rupees, sha256, slugify } from "./util";
@@ -77,7 +78,8 @@ export const sareeFields = {
   badge: text(40),
   instagramUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, hostname: /(^|\.)instagram\.com$/, error: "Use an instagram.com link." })]),
   collections: z.array(z.enum(COLLECTIONS)).max(COLLECTIONS.length),
-  colours: z.array(z.object({ name: text(40).min(1), hex: z.string().regex(/^#[0-9a-f]{6}$/i, "Pick a colour.") })).max(8),
+  /** The shade is optional, so staff can simply say "navy" in chat. */
+  colours: z.array(z.object({ name: text(40).min(1), hex: z.string().regex(/^#[0-9a-f]{6}$/i, "Pick a colour.").optional() }).transform((c) => ({ name: c.name, hex: c.hex ?? hexFor(c.name) ?? "#8c8c8e" }))).max(8),
   photos: z.array(z.object({ src: z.string().regex(/^\/(photos|site|ig|uploads)\/[\w./-]+$/), alt: text(200), width: z.number().int().positive(), height: z.number().int().positive() })).max(MAX_PHOTOS),
   rank: z.number().int().min(1).max(999),
   hidden: z.boolean(),
@@ -243,6 +245,12 @@ export async function addPhoto(env: Env, slug: string, photo: Photo) {
     .bind(JSON.stringify(photo), now(), slug, MAX_PHOTOS)
     .run();
   if (!done.meta.changes) throw new ShopError(400, `A saree can have up to ${MAX_PHOTOS} photos.`);
+  return getSaree(env, slug);
+}
+
+/** Colours found in the photo. Skipped when staff chose some in the meantime. */
+export async function fillColours(env: Env, slug: string, colours: { name: string; hex: string }[]) {
+  if (colours.length) await env.DB.prepare("UPDATE sarees SET colours = ?, updated_at = ? WHERE slug = ? AND colours = '[]'").bind(JSON.stringify(colours), now(), slug).run();
   return getSaree(env, slug);
 }
 

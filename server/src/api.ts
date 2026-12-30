@@ -5,7 +5,7 @@ import * as alerts from "./alerts";
 import * as people from "./customers";
 import * as instagram from "./instagram";
 import * as outreach from "./outreach";
-import { savePhoto, storePhoto } from "./photos";
+import { coloursFromPhoto, savePhoto, storePhoto } from "./photos";
 import * as shop from "./shop";
 import * as site from "./site";
 import { PROMPT, tryOn, tryOnStatus } from "./tryon";
@@ -207,6 +207,8 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
       return json(await shop.adjustStock(env, ref, shop.parse(z.object({ change: z.number().int().min(-1000).max(1000) }), await body(request)).change));
     case "POST sarees/:id/photos":
       return json(await savePhoto(env, (await shop.getSaree(env, ref)).slug, await request.formData()));
+    case "POST sarees/:id/colours":
+      return json(await coloursFromPhoto(env, ref, await body(request)));
     case "POST sarees/:id/upload-link":
       return json({ url: (await shop.createUploadLink(env, ref, me)).url });
 

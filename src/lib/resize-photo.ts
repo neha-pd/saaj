@@ -1,3 +1,5 @@
+import { coloursInPhoto } from "./photo-colours";
+
 /** Shrinks a phone photo in the browser before upload: one full size, one small for cards. */
 async function draw(source: ImageBitmap, longest: number) {
   const scale = Math.min(1, longest / Math.max(source.width, source.height));
@@ -28,6 +30,8 @@ export async function photoForm(file: File, alt: string) {
     form.set("width", String(full.width));
     form.set("height", String(full.height));
     form.set("alt", alt);
+    // The server uses these to fill in the saree's colours when it has none yet.
+    form.set("colours", JSON.stringify(coloursInPhoto(source)));
     return form;
   } finally {
     source.close();

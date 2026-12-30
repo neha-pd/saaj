@@ -24,6 +24,10 @@ const instaServer = createServer((req, res) => {
   const send = (status, body) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
   if (insta.down) return send(500, { error: { message: "try later", code: 2 } });
   if (url.searchParams.get("access_token") !== insta.token) return send(400, { error: { message: "Session has expired", code: 190 } });
+  if (url.pathname.startsWith("/fb/") !== insta.token.startsWith("EAA")) return send(400, { error: { message: "Invalid OAuth access token", code: 190 } });
+  if (url.pathname === "/fb/me/assigned_instagram_accounts") return send(200, { data: insta.shared });
+  if (url.pathname === "/fb/178414") return send(200, { id: "178414", username: "saaj_unified" });
+  if (url.pathname === "/fb/178414/media") return send(200, { data: insta.media.slice(0, 2), paging: {} });
   if (url.pathname === "/me") return send(200, { user_id: "1", username: "saaj_test" });
   if (url.pathname === "/refresh_access_token") { insta.token = "renewed-key-0123456789abcd"; return send(200, { access_token: insta.token, token_type: "bearer", expires_in: 5183944 }); }
   if (url.pathname === "/me/media") {
@@ -50,13 +54,18 @@ const googleToken = (claims, key = google.privateKey) => {
   const text = `${part({ alg: "RS256", kid: "k1" })}.${part({ iss: "https://accounts.google.com", aud: "shop-1.apps.googleusercontent.com", exp: Date.now() / 1000 + 600, sub: "g-1", email: "meera@example.com", email_verified: true, name: "Meera Desai", ...claims })}`;
   return `${text}.${createSign("RSA-SHA256").update(text).sign(key).toString("base64url")}`;
 };
-const ai = { status: 200, asked: [] };
+const ai = { status: 200, asked: [], looked: [], sees: "" };
 const helpServer = createServer((req, res) => {
   const chunks = [];
   req.on("data", (d) => chunks.push(d));
   req.on("end", () => {
     const send = (code, body) => res.writeHead(code, { "content-type": "application/json" }).end(JSON.stringify(body));
     if (req.url === "/keys") return send(200, { keys: [{ ...google.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
+    if (req.url === "/ai/colours") {
+      const asked = JSON.parse(Buffer.concat(chunks).toString());
+      ai.looked.push(asked.messages[0].content[1].image_url.url.slice(0, 30));
+      return ai.sees ? send(200, { choices: [{ message: { content: ai.sees } }] }) : send(500, {});
+    }
     ai.asked.push(Buffer.concat(chunks).toString("latin1"));
     send(ai.status, ai.status === 200 ? { image: Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(50)]).toString("base64") } : {});
   });
@@ -100,7 +109,7 @@ before(async () => {
   await new Promise((done) => instaServer.listen(PORT + 1, done));
   await new Promise((done) => postServer.listen(PORT + 2, done));
   await new Promise((done) => helpServer.listen(PORT + 3, done));
-  server = spawn(wrangler, ["dev", "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--var", `RESEND_API:http://localhost:${PORT + 2}`, "--var", `GOOGLE_KEYS:http://localhost:${PORT + 3}/keys`, "--var", `AI_STANDIN:http://localhost:${PORT + 3}/ai`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  server = spawn(wrangler, ["dev", "--local", "--local-upstream", `localhost:${PORT}`, "--port", String(PORT), "--persist-to", state, "--var", `PUBLIC_URL:${BASE}`, "--var", `INSTAGRAM_API:http://localhost:${PORT + 1}`, "--var", `FACEBOOK_API:http://localhost:${PORT + 1}/fb`, "--var", `RESEND_API:http://localhost:${PORT + 2}`, "--var", `GOOGLE_KEYS:http://localhost:${PORT + 3}/keys`, "--var", `AI_STANDIN:http://localhost:${PORT + 3}/ai`, "--log-level", "error"], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], detached: true });
   let log = "";
   server.stdout.on("data", (d) => (log += d));
   server.stderr.on("data", (d) => (log += d));
@@ -369,6 +378,40 @@ test("pausing orders closes the website checkout only", async () => {
 const png = (n = 0) => new File([Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(64, n)])], "p.png", { type: "image/png" });
 const photoForm = (file = png()) => { const f = new FormData(); f.set("full", file); f.set("small", png(1)); f.set("width", "1200"); f.set("height", "1600"); f.set("alt", "Front"); return f; };
 
+test("colours: found from the first photo, with or without the AI, and never over what staff chose", async () => {
+  const add = async (body) => (await call("POST", "/api/admin/sarees", { cookie: staffCookie, body })).data;
+  const upload = async (slug, colours) => { const f = photoForm(); if (colours !== undefined) f.set("colours", colours); return (await call("POST", `/api/admin/sarees/${slug}/photos`, { cookie: staffCookie, form: f })).data.colours; };
+  const names = (c) => c.map((x) => x.name);
+  const seen = JSON.stringify([{ name: "Navy", hex: "#1b184a" }]);
+
+  ai.sees = 'Sure! {"main": "Royal Blue", "border": "Gold"}';
+  const a = await add({ name: "Colour test one" });
+  assert.deepEqual(a.colours, []);
+  const got = await upload(a.slug, seen);
+  assert.deepEqual([names(got), got[0].hex], [["Navy", "Gold"], "#1b184a"], "near-twins: the measured shade decides");
+  assert.match(ai.looked.at(-1), /^data:image\/png;base64,/);
+  const asked = ai.looked.length;
+  ai.sees = '{"main": "Red", "border": ""}';
+  assert.deepEqual(names(await upload(a.slug, seen)), ["Navy", "Gold"], "a second photo changes nothing");
+  assert.equal(ai.looked.length, asked, "and doesn't use up the free allowance");
+  assert.deepEqual(names((await call("POST", `/api/admin/sarees/${a.slug}/colours`, { cookie: staffCookie, body: { colours: [] } })).data.colours), ["Red"], "asked again by staff");
+  assert.deepEqual(names((await call("GET", `/api/admin/sarees/${a.slug}`, { cookie: staffCookie })).data.colours), ["Navy", "Gold"], "suggested, not saved");
+
+  ai.sees = "";
+  const b = await add({ name: "Colour test two" });
+  assert.deepEqual(names(await upload(b.slug, seen)), ["Navy"], "the AI is down: measured colours");
+  const c = await add({ name: "Colour test three" });
+  assert.deepEqual(await upload(c.slug, '[{"name":"<b>x</b>","hex":"#123456"}]'), [], "nothing made up, nothing odd kept");
+  ai.sees = '{"main": "Rainbow", "border": "Gold"}';
+  assert.deepEqual(names(await upload(c.slug, "not json")), [], "a name that isn't on the list is ignored");
+
+  const d = await add({ name: "Colour test four", colours: [{ name: "Bottle green" }] });
+  assert.deepEqual(d.colours, [{ name: "Bottle green", hex: "#14452f" }], "a name alone is enough");
+  assert.deepEqual(names(await upload(d.slug, seen)), ["Bottle green"]);
+  assert.equal((await call("POST", `/api/admin/sarees/${d.slug}/colours`, { body: {} })).status, 401);
+  for (const s of [a, b, c, d]) await call("DELETE", `/api/admin/sarees/${s.slug}`, { cookie: owner });
+});
+
 test("new saree: hidden until it has a photo, then goes live through the upload link", async () => {
   const made = await call("POST", "/api/admin/sarees", { cookie: staffCookie, body: { name: "Kumkum Red & Gold", price: 2499, stock: 5, hidden: false } });
   assert.deepEqual([made.data.slug, made.data.hidden], ["kumkum-red-and-gold", true]);
@@ -534,6 +577,16 @@ test("Instagram: reels arrive by hashtag, song reels stay silent, deleted ones l
   assert.match(lost.error, /Connect Instagram again/);
   assert.equal(lost.reels.length, 3, "an outage never empties the site");
   insta.token = old;
+  await call("DELETE", "/api/admin/instagram", { cookie: owner });
+
+  // New Meta apps give another kind of key, used on another address.
+  Object.assign(insta, { token: "EAAunified0123456789abcdef", down: false, shared: [], calls: [] });
+  const nobody = await admin("PUT", { token: insta.token });
+  assert.deepEqual([nobody.status, nobody.data.code], [400, "no_account"]);
+  insta.shared = [{ id: "178414" }];
+  const joined = await admin("PUT", { token: insta.token });
+  assert.deepEqual([joined.status, joined.data.connected, joined.data.username, joined.data.error, joined.data.reels.length > 0], [200, true, "saaj_unified", "", true]);
+  assert.ok(insta.calls.every((c) => c.startsWith("/fb/")), "never sent to the other address");
   await call("DELETE", "/api/admin/instagram", { cookie: owner });
   assert.deepEqual([(await admin("GET")).data.connected, (await site()).reels.length], [false, 0]);
 });
@@ -717,6 +770,7 @@ test("messages: only people who said yes, only with SAAJ's own domain, and one c
   assert.deepEqual([out.status, out.data.messages[0].sent], [201, 1]);
   const [mail] = Object.values(post.mails[0]).filter((v) => v?.to);
   assert.deepEqual([mail.to, mail.subject, mail.from], [["asha@example.com"], "New Paithani sarees, Asha", "SAAJ <hello@saaj.example>"]);
+  assert.match(mail.reply_to, /@/, "answers reach the team");
   assert.ok(!JSON.stringify(post.mails).includes("meera@example.com"), "Meera never said yes");
   // Forgotten PIN: the same answer for everyone, one email, a link that works once.
   post.mails.length = 0;

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { familiesOf } from "@/lib/colours";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { collections } from "@/lib/products";
 import { PICTURES, useSiteContent } from "@/lib/site-content";
@@ -10,14 +11,14 @@ import { PICTURES, useSiteContent } from "@/lib/site-content";
 export function ShopPanel({ onGo }: { onGo: () => void }) {
   const { products } = useCatalogue();
   const { pictures } = useSiteContent();
-  const colours = [...new Map(products.flatMap((p) => (p.colours[0] ? [[p.colours[0].name, p.colours[0].hex] as const] : [])))];
+  const colours = familiesOf(products, "main");
   const line = "flex min-h-11 items-center gap-3 text-lg text-navy-800 transition-colors hover:text-rose-600";
   return (
     <div className="container-saaj grid grid-cols-[1fr_1fr_2.4fr] gap-10 py-9">
       <div>
         <p className="mb-2 text-ink-soft">By colour</p>
         <ul>
-          {colours.slice(0, 7).map(([name, hex]) => (
+          {colours.slice(0, 7).map(({ name, hex }) => (
             <li key={name}>
               <Link href={`/shop?colour=${encodeURIComponent(name)}`} onClick={onGo} className={line}>
                 <span aria-hidden className="size-5 rounded-full ring-1 ring-navy-800/15" style={{ backgroundColor: hex }} />

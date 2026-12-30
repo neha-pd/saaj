@@ -9,6 +9,7 @@ import { Price, ProductLink } from "@/components/product/ProductBits";
 import { useStore } from "@/components/store/StoreProvider";
 import { Overlay } from "@/components/ui/Overlay";
 import { SearchIcon } from "@/components/ui/Icons";
+import { familyOf } from "@/lib/colours";
 
 export function searchProducts(query: string, products: Product[]) {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -19,7 +20,7 @@ export function searchProducts(query: string, products: Product[]) {
       p.description,
       p.fabric,
       p.weave,
-      ...p.colours.map((c) => c.name),
+      ...p.colours.flatMap((c) => [c.name, familyOf(c)]),
       ...p.collections.map((slug) => collections.find((c) => c.slug === slug)?.name),
     ]
       .filter(Boolean)

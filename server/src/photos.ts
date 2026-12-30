@@ -2,7 +2,8 @@
  * Saree photos, kept in Workers KV (free, no card needed). Each photo is stored
  * twice: full size and a small one for cards. To move to R2 later, change only this file.
  */
-import { addPhoto } from "./shop";
+import { findColours, measured } from "./colour-finder";
+import { addPhoto, fillColours, getSaree } from "./shop";
 import { ShopError, randomId } from "./util";
 
 const MAX_BYTES = 3_000_000;
@@ -41,7 +42,27 @@ export async function storePhoto(env: Env, form: FormData) {
   return { src: `/photos/${id}`, alt: String(form.get("alt") ?? "").trim().slice(0, 200), width: size("width"), height: size("height") };
 }
 
-export const savePhoto = async (env: Env, slug: string, form: FormData) => addPhoto(env, slug, await storePhoto(env, form));
+/** Adds a photo to a saree. The first one also gives the saree its colours, unless staff already chose them. */
+export async function savePhoto(env: Env, slug: string, form: FormData) {
+  const saree = await addPhoto(env, slug, await storePhoto(env, form));
+  if (saree.colours.length) return saree;
+  return fillColours(env, slug, await findColours(env, await readImage(form.get("small")), measured(form.get("colours"))));
+}
+
+/** "Find them from the photo" in the dashboard: looks at the main photo again. */
+export async function coloursFromPhoto(env: Env, ref: string, input: unknown) {
+  const { photos } = await getSaree(env, ref);
+  if (!photos[0]) throw new ShopError(400, "Add a photo first.");
+  const { src } = photos[0];
+  const stored = src.startsWith("/photos/")
+    ? await env.PHOTOS.get(`${src.slice("/photos/".length)}-small`, "arrayBuffer")
+    : await env.ASSETS.fetch(new Request(new URL(src, env.PUBLIC_URL))).then((r) => (r.ok ? r.arrayBuffer() : null));
+  const type = stored && imageType(new Uint8Array(stored, 0, Math.min(16, stored.byteLength)));
+  if (!stored || !type) throw new ShopError(404, "That photo couldn't be opened.");
+  const colours = await findColours(env, { bytes: stored, type }, measured(JSON.stringify((input as { colours?: unknown } | null)?.colours ?? [])));
+  if (!colours.length) throw new ShopError(502, "The colours couldn't be read from this photo. Please choose them yourself.", "failed");
+  return { colours };
+}
 
 export async function servePhoto(request: Request, env: Env, url: URL) {
   const id = url.pathname.slice("/photos/".length);

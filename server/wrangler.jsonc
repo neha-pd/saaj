@@ -6,31 +6,37 @@
   // global_fetch_strictly_public: needed so app-metadata links in sign-in requests can only reach public sites.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "upload_source_maps": true,
+  // The shop's address. www.shopsaaj.com is sent here by the tiny Worker in www.jsonc.
+  "routes": [{ "pattern": "shopsaaj.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // The storefront and dashboard, built by `npm run build:live` in the folder above.
   "assets": {
     "directory": "../out",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/", "/api/*", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*", "/photos/*", "/products/*", "/admin", "/admin/*", "/sitemap.xml"]
+    // Pages go through the Worker (it also moves http:// to https://). Pictures, fonts and scripts don't, which keeps the free daily count low.
+    "run_worker_first": ["/*", "!/_next/*", "!/site/*", "!/ig/*", "!/reels/*", "!/brand/*", "!/icon.png"]
   },
-  // PUBLIC_URL must be the exact address people use. Change it when a custom domain is added.
-  "vars": { "PUBLIC_URL": "http://localhost:8787", "INSTAGRAM_API": "https://graph.instagram.com", "RESEND_API": "https://api.resend.com", "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs" },
+  // PUBLIC_URL must be the exact address people use. `npm run dev` uses http://localhost:8787 instead.
+  "vars": { "PUBLIC_URL": "https://shopsaaj.com", "INSTAGRAM_API": "https://graph.instagram.com", "FACEBOOK_API": "https://graph.facebook.com/v27.0", "RESEND_API": "https://api.resend.com", "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs" },
   // Every hour: new Instagram reels, and order emails that need another try.
   "triggers": { "crons": ["17 * * * *"] },
+  // The "preview" ids are only names for the copy on this computer, so local work never touches the live shop.
   "d1_databases": [
-    { "binding": "DB", "database_name": "saaj", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "saaj", "database_id": "0697860a-f642-43c3-a14b-c576aadd3f91", "preview_database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
   "kv_namespaces": [
-    { "binding": "OAUTH_KV", "id": "00000000000000000000000000000001" },
-    { "binding": "PHOTOS", "id": "00000000000000000000000000000002" }
+    { "binding": "OAUTH_KV", "id": "b29efe0a14ff4013b8dbc8418955a412", "preview_id": "00000000000000000000000000000001" },
+    { "binding": "PHOTOS", "id": "78cf968cfdd14c099984ae1e0c8915a4", "preview_id": "00000000000000000000000000000002" }
   ],
   "ratelimits": [
     { "name": "ORDER_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
     { "name": "LOGIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 8, "period": 60 } }
   ],
-  // "See it on you" needs Cloudflare's AI. Add this line when going live (it can't run offline):
-  // "ai": { "binding": "AI" },
+  // "See it on you" runs on Cloudflare's AI. Only the live shop uses it (see tryOnReady in src/tryon.ts).
+  "ai": { "binding": "AI" },
 
   // SETUP_CODE is used once, to create the first owner. APP_KEY protects customers' PINs: set it once and never change it.
   "secrets": { "required": ["SETUP_CODE", "APP_KEY"] }
