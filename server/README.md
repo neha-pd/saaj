@@ -18,6 +18,8 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/site.ts` | First screen slides, collection pictures, exhibitions and popups (dashboard → Website) |
 | `src/alerts.ts` | The email the team gets for each website order, through Resend |
 | `src/colour-finder.ts` | Fills in a saree's colours from its first photo, for the shop's colour filter |
+| `src/visits.ts` | Counts visits and looks per day, with no cookies, for the Visitors page |
+| `src/search-engines.ts` | Tells Bing and others when a saree changes (indexnow.org) |
 | `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag |
 | `migrations/` | The database's structure |
 
@@ -31,7 +33,7 @@ npm run db:local && npm run seed:local        # a local database with the four s
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 35 checks, with their own throwaway database
+npm test                                      # 36 checks, with their own throwaway database
 ```
 
 ## Live since 30 December 2026: https://shopsaaj.com
@@ -89,6 +91,15 @@ business or creator account.
   on Instagram. Staff can upload such a video in Settings, and it plays without sound.
 - Meta gives new apps a "Unified login" key, which lasts as long as the owner chose in Meta. Older "Instagram login" keys also work and
   renew themselves every week. If the connection ends, Settings says so: connect again.
+
+## Search and visitors
+
+- Every colour and collection has its own page (`/sarees/pink/`, `/collections/festive-edit/`). The server keeps empty ones off Google and lists
+  the others in the sitemap, with every saree's photos.
+- Google Search Console is set up with SAAJ's Google account, through a TXT record on shopsaaj.com. Don't remove that record.
+- "Continue with Google" uses the project `saaj-shop` in SAAJ's Google Cloud. Only the public Client ID is stored here.
+- Dashboard, Visitors: visits, where they came from, sarees looked at. Devices that have opened the dashboard aren't counted.
+- The old address neha-pd.github.io/saaj only sends people to shopsaaj.com (the `main` branch's Pages workflow).
 
 ## Colours
 

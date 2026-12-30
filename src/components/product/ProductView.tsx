@@ -154,14 +154,14 @@ export function ProductView({ slug }: { slug: string }) {
                 <dd>{s.value}</dd>
               </div>
             ))}
-            {specs.some((s) => !s.value) && (
-              <div className="border-b border-sand-300 py-3.5">
-                <a href={whatsappLink(`Hello SAAJ! Can you tell me the ${unknown} of the ${product.name}?`)} target="_blank" rel="noopener noreferrer" className="link">
-                  Ask about {unknown}
-                </a>
-              </div>
-            )}
           </dl>
+          {specs.some((s) => !s.value) && (
+            <div className="border-b border-sand-300 py-3.5">
+              <a href={whatsappLink(`Hello SAAJ! Can you tell me the ${unknown} of the ${product.name}?`)} target="_blank" rel="noopener noreferrer" className="link">
+                Ask about {unknown}
+              </a>
+            </div>
+          )}
           {details.map((d) => (
             <details key={d.title} className="group border-b border-sand-300">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-lg text-navy-800 [&::-webkit-details-marker]:hidden">

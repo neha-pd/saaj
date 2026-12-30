@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         <>
           <h2>Counting visits</h2>
           <p>
-            We count how many people visit, which website they came from and which sarees are looked at. We keep only daily totals: no cookies, and nothing that shows who you are.
+            We count how many people visit, which website they came from and which sarees are looked at. We keep only daily totals: no cookies, and nothing that shows who you are. Cloudflare, which hosts this website, also measures how fast pages open, without cookies.
           </p>
           <h2>When you place an order</h2>
           <p>
