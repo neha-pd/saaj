@@ -8,18 +8,18 @@
 .sj-head{position:sticky;top:0;z-index:30;background:var(--paper);transition:transform .35s var(--ease)}
 .sj-bar1{display:flex;justify-content:space-between;gap:20px;background:var(--green);color:#fff;padding:8px var(--pad) 6px;font-size:15px;font-weight:550}
 .sj-bar1 a:hover{text-decoration:underline;text-underline-offset:4px}
-.sj-bar2{display:flex;align-items:center;gap:clamp(18px,2.6vw,44px);padding:12px var(--pad);border-bottom:1px solid var(--line)}
-.sj-brand{display:flex;align-items:center;gap:11px}
+.sj-bar2{display:flex;align-items:center;gap:clamp(18px,2.6vw,44px);padding:9px var(--pad);border-bottom:1px solid var(--line)}
+.sj-brand{display:flex;align-items:center;gap:9px;min-height:44px}
 /* The official logo, never recoloured. */
-.sj-brand img{width:58px;height:58px;transition:rotate .7s var(--ease)}
+.sj-brand img{transition:rotate .7s var(--ease)}
 .sj-brand:hover img{rotate:-14deg}
-.sj-brand b{font-size:33px;font-weight:800;font-stretch:125%;letter-spacing:-.02em;line-height:1;padding-top:5px}
+.sj-brand b{font-size:24px;font-weight:800;font-stretch:125%;letter-spacing:-.02em;line-height:1;padding-top:4px}
 .sj-menu{display:flex;gap:clamp(16px,1.9vw,30px);font-weight:650}
 .sj-menu>*{min-height:44px;display:inline-flex;align-items:center;gap:7px;border-bottom:3px solid transparent;border-top:3px solid transparent;transition:border-color .2s}
 .sj-menu>*:hover, .sj-menu>[aria-expanded=true]{border-bottom-color:var(--rani)}
 .sj-menu svg{width:11px;height:8px;transition:rotate .25s}
 .sj-menu [aria-expanded=true] svg{rotate:180deg}
-.sj-find{flex:1;max-width:520px;margin-left:auto;display:flex;align-items:center;gap:11px;min-height:50px;padding:0 18px;border-radius:8px;background:var(--bg);color:var(--soft);transition:background .2s}
+.sj-find{flex:1;max-width:520px;margin-left:auto;display:flex;align-items:center;gap:11px;min-height:46px;padding:0 18px;border-radius:8px;background:var(--bg);color:var(--soft);transition:background .2s}
 .sj-find span{padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sj-find:hover{background:var(--color-ivory-200)}
 .sj-tools{display:flex;gap:20px;font-weight:650}
@@ -162,7 +162,7 @@
 .sj-foot .sj-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 38%}
 .sj-foot .sj-cols{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:28px clamp(20px,4vw,70px);padding:clamp(30px,3.4vw,52px) var(--pad) clamp(22px,2.4vw,36px)}
 .sj-name{display:inline-flex;align-items:center;gap:14px}
-.sj-name b{font-size:44px;font-weight:800;font-stretch:125%;line-height:1;letter-spacing:-.03em;color:var(--sun);transform:translateY(3px)}
+.sj-name b{font-size:32px;font-weight:800;font-stretch:125%;line-height:1;letter-spacing:-.03em;color:var(--sun);transform:translateY(3px)}
 .sj-foot .sj-say p{font-size:18px;margin:14px 0 18px}
 .sj-foot .sj-talk{display:flex;flex-wrap:wrap;gap:10px}
 .sj-foot .sj-reach{display:flex;flex-wrap:wrap;column-gap:26px;margin-top:8px}
@@ -172,7 +172,7 @@
 .sj-foot nav a{display:flex;align-items:center;min-height:38px;font-weight:600;font-size:17px;width:max-content;max-width:100%}
 /* One slim line for the bag, orders and the account: the page itself is what matters there. */
 .sj-foot.sj-slim{display:flex;flex-wrap:wrap;align-items:center;gap:8px clamp(20px,3vw,44px);padding:18px var(--pad)}
-.sj-slim .sj-name b{font-size:30px;transform:translateY(2px)}
+.sj-slim .sj-name b{font-size:23px;transform:translateY(2px)}
 .sj-slim nav{display:flex;flex-wrap:wrap;column-gap:clamp(16px,2vw,30px);margin-right:auto}
 .sj-slim nav a{min-height:44px;font-size:16px}
 @media(min-width:900px){
@@ -185,7 +185,7 @@
 .sj-shop h1{font-size:clamp(36px,4.4vw,68px)}
 .sj-shop .sj-count{color:var(--soft);font-weight:600;margin-bottom:14px}
 .sj-two{display:grid;grid-template-columns:250px minmax(0,1fr);gap:clamp(24px,3vw,52px);align-items:start}
-.sj-filters{position:sticky;top:134px;max-height:calc(100svh - 150px);overflow-y:auto;scrollbar-width:thin;padding-right:6px}
+.sj-filters{position:sticky;top:124px;max-height:calc(100svh - 150px);overflow-y:auto;scrollbar-width:thin;padding-right:6px}
 .sj-fgroup{border-top:1px solid var(--line);padding:18px 0 16px}
 .sj-fgroup h3{font-size:17px;font-stretch:100%;letter-spacing:0;margin-bottom:12px}
 .sj-fgroup .sj-sws{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px}
@@ -223,7 +223,7 @@
 .sj-gal .sj-real{aspect-ratio:4/5}
 .sj-gal .sj-own{position:absolute;left:12px;bottom:12px;background:#fff;border-radius:5px;padding:7px 11px 4px;font-weight:650;font-size:15px;line-height:1.2}
 .sj-gal .sj-pl{position:absolute;right:12px;bottom:12px;width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center}
-.sj-info{position:sticky;top:134px;padding-bottom:20px}
+.sj-info{position:sticky;top:124px;padding-bottom:20px}
 .sj-info h1{font-size:clamp(34px,3.5vw,56px)}
 .sj-info .sj-cost{display:block;font-size:36px;font-weight:750;line-height:1.1;margin:18px 0 2px}
 .sj-info .sj-left{font-weight:600;color:var(--rani)}
@@ -255,7 +255,7 @@
 .sj-pay{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start}
 .sj-bad input{border-color:#c41c1c}
 .sj-err{color:#b01212;font-size:15px;font-weight:600;line-height:1.2}
-.sj-sumbox{background:#f8f1f4;border-radius:8px;padding:22px;position:sticky;top:134px}
+.sj-sumbox{background:#f8f1f4;border-radius:8px;padding:22px;position:sticky;top:124px}
 .sj-sumbox h2{font-size:26px;margin-bottom:16px}
 .sj-li{display:grid}
 .sj-bagli{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-weight:600;line-height:1.3}
@@ -302,7 +302,7 @@
 #homegrid>:nth-child(n+7){display:none}
 .sj-find{max-width:none}
 .sj-find span{display:none}
-.sj-find{flex:none;width:50px;padding:0 13px}
+.sj-find{flex:none;width:46px;padding:0 11px}
 .sj-tools{margin-left:0}
 .sj-menu{margin-right:auto}
 .sj-grid{--n:3}
@@ -317,9 +317,8 @@
 .sj-menu, .sj-find{display:none!important}
 .sj-bar1{font-size:14px;justify-content:center}
 .sj-bar1 a{display:none}
-.sj-bar2{padding:8px var(--pad);justify-content:space-between}
-.sj-brand img{width:46px;height:46px}
-.sj-brand b{font-size:28px}
+.sj-bar2{padding:5px var(--pad);justify-content:space-between}
+.sj-brand b{font-size:21px}
 .sj-tools{gap:18px}
 .sj-tabs{position:fixed;inset:auto 0 0;z-index:35;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .sj-tabs>*{position:relative;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13.500px;font-weight:650;line-height:1}
@@ -411,8 +410,7 @@ body:has(.sj-tabs) .sj-sticky{bottom:calc(65px + env(safe-area-inset-bottom));pa
 .sj-sumbox{position:static;order:-1}}
 /* The narrowest phones: room for all three buttons beside the name. */
 @media(max-width:350px){
-.sj-tools{gap:4px}
-.sj-brand b{font-size:24px}}
+.sj-tools{gap:8px}}
 /* A phone held sideways: the photo whole, with the words beside it, as on a computer. */
 @media(max-width:899px) and (min-aspect-ratio:4/3){
 .sj-hero{display:grid;--photo:60vw}

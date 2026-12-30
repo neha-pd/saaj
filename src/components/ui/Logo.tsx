@@ -10,7 +10,7 @@ export function Roundel({ className = "size-12", large = false }: { className?: 
 export function Logo({ tone = "dark" }: { tone?: "dark" | "light" }) {
   return (
     <Link href="/" aria-label="SAAJ, home" className="sj-brand">
-      <Roundel />
+      <Roundel className="size-9 min-[900px]:size-10" />
       <b className={tone === "dark" ? "text-navy-800" : "text-white"}>SAAJ</b>
     </Link>
   );

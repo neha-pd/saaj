@@ -24,7 +24,7 @@ export function Footer() {
     return (
       <footer className="sj-foot sj-slim">
         <Link href="/" className="sj-name" aria-label={`${site.name}, home page`}>
-          <Roundel className="size-12" />
+          <Roundel className="size-9" />
           <b>{site.name}</b>
         </Link>
         <nav aria-label="Help">
@@ -80,7 +80,7 @@ export function Footer() {
       <div className="sj-cols">
         <div className="sj-say">
           <Link href="/" className="sj-name" aria-label={`${site.name}, home page`}>
-            <Roundel className="size-16" />
+            <Roundel className="size-12" />
             <b>{site.name}</b>
           </Link>
           <p>
