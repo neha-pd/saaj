@@ -396,6 +396,13 @@ test("visits: only totals, only real sarees, no robots, and only for the team to
   assert.deepEqual(r.sarees.map((s) => [s.slug, s.views, s.bags]), [["counted", 1, 1]]);
 });
 
+test("shared links: a saree carries its photo, price and stock, and nothing twice", async () => {
+  const html = await (await fetch(`${BASE}/products/counted/`)).text();
+  const tag = (name) => [...html.matchAll(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`, "g"))].map((m) => m[1]);
+  assert.deepEqual([tag("og:type"), tag("product:price:amount"), tag("product:price:currency"), tag("product:availability")], [["product"], ["1000"], ["INR"], ["in stock"]]);
+  assert.deepEqual([tag("og:image").length, tag("og:url").length, tag("og:site_name").length], [1, 1, 1]);
+});
+
 test("colours: found from the first photo, with or without the AI, and never over what staff chose", async () => {
   const add = async (body) => (await call("POST", "/api/admin/sarees", { cookie: staffCookie, body })).data;
   const upload = async (slug, colours) => { const f = photoForm(); if (colours !== undefined) f.set("colours", colours); return (await call("POST", `/api/admin/sarees/${slug}/photos`, { cookie: staffCookie, form: f })).data.colours; };

@@ -39,25 +39,33 @@ export async function productPage(request: Request, env: Env, url: URL) {
     }),
   };
   const data = [product, breadcrumb([["Home", `${env.PUBLIC_URL}/`], ["Sarees", `${env.PUBLIC_URL}/shop/`], [saree.name, link]])];
-  const set = (attribute: string, value: string) => ({ element: (e: Element) => void e.setAttribute(attribute, value) });
-  const drop = { element: (e: Element) => void e.remove() };
+  // What WhatsApp, Instagram and Facebook show when someone shares the saree.
+  const share: [string, string | number | null | undefined][] = [
+    ["og:type", "product"], ["og:url", link], ["og:site_name", BRAND], ["og:locale", "en_IN"], ["og:image", images[0]], ["og:image:alt", images[0] && (saree.photos[0].alt || saree.name)],
+    ["product:brand", "SAAJ"], ["product:condition", "new"], ["product:availability", saree.stock === 0 ? "out of stock" : "in stock"],
+    ["product:price:amount", saree.price], ["product:price:currency", saree.price == null ? null : "INR"], ["product:retailer_item_id", saree.slug],
+  ];
   return new HTMLRewriter()
     .on("title", { element: (e) => void e.setInnerContent(title) })
     .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set("content", about))
     .on('meta[property="og:title"], meta[name="twitter:title"]', set("content", title))
-    .on('meta[name="robots"], meta[property^="og:image"], meta[name^="twitter:image"]', drop)
+    .on('meta[name="robots"], meta[property^="og:image"], meta[name^="twitter:image"], meta[property="og:type"], meta[property="og:url"], meta[property="og:site_name"], meta[property="og:locale"]', drop)
     // Built pages already have this tag. Fill it in place: React stops trusting the page if it disappears.
     .on("script[data-product]", { element: (e) => void e.setInnerContent(scriptJson(data), { html: true }) })
     .on('link[rel="canonical"]', set("href", link))
     .on("head", {
       element: (e) =>
         void e.append(
-          `${images[0] ? `<meta property="og:image" content="${escapeHtml(images[0])}">` : ""}${built ? "" : `<script type="application/ld+json">${scriptJson(data)}</script>`}`,
+          `${metaTags(share)}${built ? "" : `<script type="application/ld+json">${scriptJson(data)}</script>`}`,
           { html: true },
         ),
     })
     .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin" } }));
 }
+
+const set = (attribute: string, value: string) => ({ element: (e: Element) => void e.setAttribute(attribute, value) });
+const drop = { element: (e: Element) => void e.remove() };
+const metaTags = (tags: [string, string | number | null | undefined][]) => tags.filter(([, v]) => v != null && v !== "").map(([k, v]) => `<meta property="${k}" content="${escapeHtml(String(v))}">`).join("");
 
 const breadcrumb = (path: [string, string][]) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: path.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
 
@@ -72,8 +80,12 @@ export async function listPage(request: Request, env: Env, url: URL) {
   const family = colourFromPath(name);
   const mine = (await listSarees(env, { onlyVisible: true })).filter((s) => (kind === "sarees" ? family && ofColour(s, family) : (s.collections as string[]).includes(name)));
   const list = { "@context": "https://schema.org", "@type": "ItemList", itemListElement: mine.slice(0, 50).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: `${env.PUBLIC_URL}/products/${s.slug}/`, name: s.name })) };
-  return new HTMLRewriter()
-    .on("head", { element: (e) => void e.append(mine.length ? `<script type="application/ld+json">${scriptJson(list)}</script>` : '<meta name="robots" content="noindex, follow">', { html: true }) })
+  const photo = mine.find((s) => s.photos[0])?.photos[0];
+  const html = new HTMLRewriter();
+  // Shared links show a saree of this colour or collection.
+  if (photo) html.on('meta[property^="og:image"], meta[name^="twitter:image"]', drop);
+  return html
+    .on("head", { element: (e) => void e.append(mine.length ? `${photo ? metaTags([["og:image", `${env.PUBLIC_URL}${photo.src}`], ["og:image:alt", photo.alt]]) : ""}<script type="application/ld+json">${scriptJson(list)}</script>` : '<meta name="robots" content="noindex, follow">', { html: true }) })
     .transform(page);
 }
 

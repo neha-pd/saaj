@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/sarees/[colour]">
   const family = colourFromPath(colour);
   if (!family) return {};
   const description = `${family} sarees chosen one by one by SAAJ in Goa. See each saree's photos, price and pieces left, and order online. Shipping across India.`;
-  return { title: `${family} Sarees Online`, description, alternates: { canonical: `/sarees/${colour}` }, openGraph: { title: `${family} sarees`, description } };
+  return { title: `${family} Sarees Online`, description, alternates: { canonical: `/sarees/${colour}` } };
 }
 
 export default async function ColourPage({ params }: PageProps<"/sarees/[colour]">) {

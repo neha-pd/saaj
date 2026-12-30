@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/collections/[slug
   const c = getCollection((await params).slug);
   if (!c) return {};
   const description = `${c.name} sarees from SAAJ, Goa. ${c.blurb} See photos and prices, and order online. Shipping across India.`;
-  return { title: `${c.name} Sarees`, description, alternates: { canonical: `/collections/${c.slug}` }, openGraph: { title: `${c.name} sarees`, description } };
+  return { title: `${c.name} Sarees`, description, alternates: { canonical: `/collections/${c.slug}` } };
 }
 
 export default async function CollectionPage({ params }: PageProps<"/collections/[slug]">) {
