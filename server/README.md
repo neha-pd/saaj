@@ -11,7 +11,7 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/couriers.ts` | Reads a pasted tracking number, link or courier message, and makes the customer's tracking link |
 | `src/customers.ts` | Customer accounts, first-time / second-time / regular groups, offers |
 | `src/outreach.ts` | Offers and news by email, only to customers who said yes |
-| `src/tryon.ts` | "See it on you" and model photos, with Cloudflare's free AI |
+| `src/tryon.ts` | "See it on you", with Cloudflare's free AI |
 | `src/mcp.ts` | The tools Gemini gets |
 | `src/pages.ts` | Live product pages, sitemap, the "Let Gemini run the shop?" page |
 | `src/photos.ts` | Photo and video storage |

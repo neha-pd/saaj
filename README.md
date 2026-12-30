@@ -74,7 +74,7 @@ Set in `src/app/globals.css`. Headings are Fraunces, with one italic word in ran
 | `rose-50` | `#fdf0f5` | The blush band behind some sections |
 | `ivory-50` | `#fffefd` | Page background |
 
-The model photos in `public/site/` were made with AI from SAAJ's real saree photos (briefs in `../model-photos/site-set/`).
+The shop shows only the sarees, never models (the team's choice, 30 December 2026). The cloth photos in `public/site/s-*` were made with AI from SAAJ's real saree photos (`../model-photos/saree-set/`: `briefs.py`, `publish.cjs`). After changing a saree's photo list, `server/scripts/photos.mjs` updates the live shop.
 Each saree also keeps its real photo as the second picture.
 
 ## Verified vs placeholder content
@@ -100,7 +100,7 @@ Each saree also keeps its real photo as the second picture.
 
 - [ ] **Reels:** connect Instagram in the dashboard (Settings).
 - [ ] Replace `/public/brand/saaj-logo.jpg` (150px avatar) with the original vector or high-res logo.
-- [ ] Check every AI model photo against the real saree in daylight.
+- [ ] Check every AI cloth photo against the real saree in daylight.
 - [ ] Fill in real product data (weave, fabric, price…) through `/admin`.
 - [ ] Later: Telegram bot for uploads from a phone chat (planned, not built).
 - [ ] Payment: collected outside the site and recorded in the dashboard. Automatic matching can be added later (see `server/README.md`).
