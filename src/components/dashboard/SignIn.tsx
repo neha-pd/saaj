@@ -119,10 +119,10 @@ const Shell = ({ title, children }: { title: string; children: React.ReactNode }
         <Roundel className="size-[4.5rem] ring-2 ring-sun" />
         <span className="pt-1.5">SAAJ</span>
       </p>
-      <main className="space-y-5 rounded-xl bg-white p-6 sm:p-8">
+      <div className="space-y-5 rounded-xl bg-white p-6 sm:p-8">
         <h1 className="text-[2rem]">{title}</h1>
         {children}
-      </main>
+      </div>
       <p className="mt-5 text-center">
         <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4">
           See the shop

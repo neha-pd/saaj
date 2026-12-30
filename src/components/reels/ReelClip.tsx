@@ -80,7 +80,7 @@ export function ReelClip({ reel, sizes, behind }: { reel: Reel; sizes: string; b
   // Instagram's covers weigh a few hundred KB each, so one is fetched only when the visitor gets near it.
   useEffect(() => {
     if (!place.current) return;
-    const eye = new IntersectionObserver(([e]) => e.isIntersecting && (setClose(true), eye.disconnect()), { rootMargin: "350px 200px" });
+    const eye = new IntersectionObserver(([e]) => e.isIntersecting && (setClose(true), eye.disconnect()), { rootMargin: "900px 200px" });
     eye.observe(place.current);
     return () => eye.disconnect();
   }, []);
