@@ -1,0 +1,49 @@
+{
+  "name": "Muniya Border Paithani",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-11-28",
+  "featuredOrder": 1,
+  "price": 3950,
+  "stock": 2,
+  "images": [
+    {
+      "src": "/site/w-paithani-1.webp",
+      "alt": "Royal blue Paithani saree with a gold parrot border"
+    },
+    {
+      "src": "/site/w-paithani-2.webp",
+      "alt": "Muniya Border Paithani, the pallu held open"
+    },
+    {
+      "src": "/ig/own-paithani.jpg",
+      "alt": "Muniya Border Paithani, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Royal Blue",
+      "hex": "#2338c4"
+    },
+    {
+      "name": "Gold",
+      "hex": "#c5a059"
+    }
+  ],
+  "description": "Royal blue with small gold drops, green parrots along the border and a pallu woven in gold.",
+  "weave": "",
+  "fabric": "Paithani",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Gold with green parrots (muniya)",
+  "pallu": "Woven gold with flowers and parrots",
+  "collections": [
+    "new-arrivals",
+    "festive-edit",
+    "zari-and-buti"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

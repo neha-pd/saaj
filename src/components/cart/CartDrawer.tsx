@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback } from "react";
 import { useStore } from "@/components/store/StoreProvider";
 import { Overlay } from "@/components/ui/Overlay";
@@ -11,16 +10,14 @@ export function CartDrawer() {
   const close = useCallback(() => setCartOpen(false), [setCartOpen]);
 
   return (
-    <Overlay open={cartOpen} onClose={close} label="Shopping bag" variant="right">
-      <div className="flex min-h-full flex-col px-6 pt-6 pb-8">
-        <div className="mb-2 flex items-baseline gap-3 pr-10">
-          <h2 className="text-3xl">Your bag</h2>
-          <span className="text-sm text-ink-soft">({cartCount})</span>
+    <Overlay open={cartOpen} onClose={close} label="Your bag" variant="right">
+      <div className="flex min-h-full flex-col px-6 pt-5">
+        <div className="mb-1 flex min-h-11 items-center gap-3 pr-12">
+          <h2 className="text-[2.1rem]">Your bag</h2>
+          {cartCount > 0 && <span className="pt-1 font-semibold text-ink-soft">{cartCount === 1 ? "1 saree" : `${cartCount} sarees`}</span>}
         </div>
-        <Link href="/cart" onClick={close} className="mb-4 self-start text-xs tracking-wide text-ink-soft underline-offset-4 hover:underline">
-          View full bag
-        </Link>
         <CartContents onNavigate={close} />
+        {cartCount === 0 && <div className="pb-6" />}
       </div>
     </Overlay>
   );

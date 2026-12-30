@@ -1,14 +1,24 @@
 {
-  "name": "Midnight Navy Zari Buti Saree",
-  "nameIsPlaceholder": true,
+  "name": "Midnight Navy Zari Buti",
+  "nameIsPlaceholder": false,
   "hidden": false,
   "added": "2026-10-31",
-  "featuredOrder": 1,
-  "price": null,
+  "featuredOrder": 8,
+  "price": 1950,
+  "stock": 6,
   "images": [
     {
-      "src": "/ig/navy-zari-buti.jpg",
-      "alt": "Navy saree with small gold floral butis, a broad zari-toned border and tasselled ends"
+      "src": "/site/w-navy-1.webp",
+      "alt": "Navy saree with small gold flowers and a gold border, worn with a white blouse"
+    },
+    {
+      "src": "/site/w-navy-2.webp",
+      "alt": "Midnight Navy Zari Buti, the pallu held open"
+    },
+    {
+      "src": "/ig/navy-zari-buti-clean.jpg",
+      "alt": "Navy saree with small gold flowers, a woven border and tasselled ends",
+      "own": true
     }
   ],
   "colours": [
@@ -21,14 +31,15 @@
       "hex": "#c5a059"
     }
   ],
-  "description": "A deep navy drape scattered with small gold-toned floral butis, framed by a broad zari-toned border and finished with tasselled ends. Marked “Back in stock” on our Instagram.",
+  "description": "Small gold flowers over deep navy, with a woven gold border.",
   "weave": "",
-  "fabric": "",
+  "fabric": "Handloom",
   "length": "",
   "blousePiece": "",
   "care": "",
+  "border": "Woven gold",
+  "pallu": "Gold band and tassels",
   "collections": [
-    "new-arrivals",
     "zari-and-buti",
     "everyday-elegance"
   ],

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { CartContents } from "@/components/cart/CartContents";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
   title: "Your Bag",
@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 export default function CartPage() {
   return (
     <>
-      <PageHeader eyebrow="Checkout" title="Your Bag" crumbs={[{ label: "Bag" }]} compact />
-      <div className="container-saaj flex max-w-3xl flex-col pb-24">
-        <CartContents />
+      <PageHeader title="Your bag" />
+      <div className="container-saaj min-h-[50vh] pb-[clamp(70px,9vw,120px)]">
+        <CartContents page />
       </div>
     </>
   );

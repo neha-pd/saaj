@@ -1,0 +1,47 @@
+{
+  "name": "Block Print Kota Doria",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-01",
+  "featuredOrder": 14,
+  "price": 1550,
+  "stock": 8,
+  "images": [
+    {
+      "src": "/site/w-kota-1.webp",
+      "alt": "Indigo Kota doria saree with a hand block print"
+    },
+    {
+      "src": "/site/w-kota-2.webp",
+      "alt": "Block Print Kota Doria, the pallu held open"
+    },
+    {
+      "src": "/ig/own-kota.jpg",
+      "alt": "Block Print Kota Doria, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Navy",
+      "hex": "#3b4680"
+    },
+    {
+      "name": "Silver",
+      "hex": "#c3c5c9"
+    }
+  ],
+  "description": "Airy Kota doria, printed by hand with organic dyes. Light and easy to look after.",
+  "weave": "Hand block printed",
+  "fabric": "Kota doria",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Slim silver",
+  "pallu": "Printed leaves",
+  "collections": [
+    "everyday-elegance"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

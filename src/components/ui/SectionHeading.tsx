@@ -1,38 +1,22 @@
-import { Ornament } from "./Ornament";
+import Link from "next/link";
 import { site } from "@/lib/site";
 
-export function SectionHeading({
-  eyebrow,
-  title,
-  intro,
-  align = "center",
-  tone = "dark",
-  as: Heading = "h2",
-}: {
-  eyebrow?: string;
-  title: React.ReactNode;
-  intro?: React.ReactNode;
-  align?: "center" | "left";
-  tone?: "dark" | "light";
-  as?: "h1" | "h2";
-}) {
-  const centered = align === "center";
+/** A section's heading, with an optional link on the right. `accent` is only the end of the sentence, in the same letters. */
+export function SectionHeading({ id, children, accent, intro, link, tone = "dark" }: { id?: string; children: React.ReactNode; accent?: string; intro?: string; link?: { href: string; label: string }; tone?: "dark" | "light" }) {
   return (
-    <div className={`${centered ? "mx-auto text-center" : ""} max-w-2xl`}>
-      {eyebrow && (
-        <p className={`eyebrow mb-2 ${tone === "dark" ? "text-rose-600" : "text-gold-400"}`}>{eyebrow}</p>
-      )}
-      <Heading
-        className={`text-[2.1rem] leading-[1.08] md:text-[2.6rem] ${tone === "light" ? "!text-ivory-50" : ""}`}
-      >
-        {title}
-      </Heading>
-      <Ornament className={`mt-4 ${centered ? "mx-auto" : ""}`} />
-      {intro && (
-        <p className={`mt-3 text-[0.95rem] leading-relaxed ${tone === "dark" ? "text-ink-soft" : "text-ivory-100/80"}`}>
-          {intro}
-        </p>
-      )}
+    <div>
+      <div className="flex items-end justify-between gap-6">
+        <h2 id={id} className={tone === "light" ? "h-section !text-white" : "h-section"}>
+          {children}
+          {accent && ` ${accent}`}
+        </h2>
+        {link && (
+          <Link href={link.href} className="link mb-1 flex min-h-11 shrink-0 items-end text-lg">
+            {link.label}
+          </Link>
+        )}
+      </div>
+      {intro && <p className={`mt-3 max-w-xl leading-relaxed ${tone === "light" ? "text-white/80" : "text-ink-soft"}`}>{intro}</p>}
     </div>
   );
 }

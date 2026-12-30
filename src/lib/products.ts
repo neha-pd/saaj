@@ -15,6 +15,8 @@ export type ProductImage = {
   alt: string;
   width: number;
   height: number;
+  /** SAAJ's own photo of the saree, not a styled one. The page says so on it. */
+  own?: boolean;
 };
 
 export type Colour = { name: string; hex: string };
@@ -26,6 +28,8 @@ export type Product = {
   nameIsPlaceholder: boolean;
   /** INR. null = price not yet published ("Price on request"). */
   price: number | null;
+  /** The usual price, crossed out beside the selling price. Only sent when it is higher. */
+  mrp?: number;
   images: ProductImage[];
   colours: Colour[];
   /** What can be seen in the photograph — no claims about material or origin. */
@@ -35,6 +39,9 @@ export type Product = {
   length: string | null;
   blousePiece: string | null;
   care: string | null;
+  border?: string | null;
+  /** The decorative end of the saree. */
+  pallu?: string | null;
   collections: CollectionSlug[];
   /** Lower = more recently posted on Instagram. Used for "Newest". */
   listedOrder: number;
@@ -42,6 +49,8 @@ export type Product = {
   rank: number;
   badge?: string;
   instagramUrl?: string;
+  /** Pieces left, up to 10. null or missing = not counted, so availability is confirmed personally. */
+  left?: number | null;
 };
 
 /** Keep in sync with COLLECTIONS in scripts/build-catalogue.mjs and public/admin/config.yml. */
@@ -69,10 +78,10 @@ export const collections: Collection[] = [
     name: "New Arrivals",
     blurb: "Fresh from the loom and newly restocked.",
     image: {
-      src: "/ig/navy-zari-buti.jpg",
-      alt: "Navy saree with gold butis and a zari-toned border laid on a jute mat",
-      width: 480,
-      height: 640,
+      src: "/site/p-rani.webp",
+      alt: "Rani pink saree with gold butis, worn in front of a teak door",
+      width: 1200,
+      height: 1800,
     },
   },
   {
@@ -80,10 +89,10 @@ export const collections: Collection[] = [
     name: "Festive Edit",
     blurb: "Rich colour and gleaming borders for celebrations.",
     image: {
-      src: "/ig/peacock-blue-pallu.jpg",
-      alt: "Peacock blue saree with a silver-toned border and colourful motif pallu draped on a mannequin",
-      width: 480,
-      height: 640,
+      src: "/site/b-festive.webp",
+      alt: "Peacock blue saree by lamplight on stone steps",
+      width: 1200,
+      height: 800,
     },
   },
   {
@@ -91,10 +100,10 @@ export const collections: Collection[] = [
     name: "Zari & Buti",
     blurb: "Scattered motifs and shimmering borders.",
     image: {
-      src: "/ig/rani-pink-buti.jpg",
-      alt: "Woman wearing a rani pink saree with gold butis and a gold border",
-      width: 480,
-      height: 640,
+      src: "/site/k-zari.webp",
+      alt: "Navy saree with gold butis, its zari border held open",
+      width: 1200,
+      height: 1800,
     },
   },
   {
@@ -102,10 +111,10 @@ export const collections: Collection[] = [
     name: "Embroidered",
     blurb: "Thread-work florals with a handmade touch.",
     image: {
-      src: "/ig/embroidered-stack.jpg",
-      alt: "Stack of colourful fabrics with hand-embroidered floral vines and sequins",
-      width: 640,
-      height: 640,
+      src: "/site/k-embroidered.webp",
+      alt: "Stack of folded fabrics with hand-embroidered flowers",
+      width: 1200,
+      height: 1800,
     },
   },
   {
@@ -113,10 +122,10 @@ export const collections: Collection[] = [
     name: "Everyday Elegance",
     blurb: "Soft drapes for days that deserve grace.",
     image: {
-      src: "/ig/lilac-embroidered.jpg",
-      alt: "Woman in a soft lilac saree with tonal embroidery standing in a garden",
-      width: 480,
-      height: 640,
+      src: "/site/b-everyday.webp",
+      alt: "Lilac saree on a sunny veranda",
+      width: 1200,
+      height: 800,
     },
   },
 ];
@@ -124,23 +133,23 @@ export const collections: Collection[] = [
 /** Built from content/products/*.json by scripts/build-catalogue.mjs (edit sarees at /admin). */
 export const products = catalogue as Product[];
 
-export function getProduct(slug: string) {
-  return products.find((p) => p.slug === slug);
+export function getProduct(slug: string, list = products) {
+  return list.find((p) => p.slug === slug);
 }
 
 export function getCollection(slug: string) {
   return collections.find((c) => c.slug === slug);
 }
 
-export function productsInCollection(slug: CollectionSlug) {
-  return products.filter((p) => p.collections.includes(slug));
+export function productsInCollection(slug: CollectionSlug, list = products) {
+  return list.filter((p) => p.collections.includes(slug));
 }
 
-export function relatedProducts(product: Product, limit = 4) {
-  const shared = products.filter(
+export function relatedProducts(product: Product, limit = 4, list = products) {
+  const shared = list.filter(
     (p) => p.slug !== product.slug && p.collections.some((c) => product.collections.includes(c)),
   );
-  const rest = products.filter((p) => p.slug !== product.slug && !shared.includes(p));
+  const rest = list.filter((p) => p.slug !== product.slug && !shared.includes(p));
   return [...shared, ...rest].slice(0, limit);
 }
 

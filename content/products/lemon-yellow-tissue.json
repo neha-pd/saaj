@@ -1,0 +1,47 @@
+{
+  "name": "Lemon Yellow Tissue",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-05",
+  "featuredOrder": 7,
+  "price": 1500,
+  "stock": 5,
+  "images": [
+    {
+      "src": "/site/w-lemon-1.webp",
+      "alt": "Lemon yellow tissue saree with an olive temple border"
+    },
+    {
+      "src": "/site/w-lemon-2.webp",
+      "alt": "Lemon Yellow Tissue, the pallu held open"
+    },
+    {
+      "src": "/ig/own-lemon.jpg",
+      "alt": "Lemon Yellow Tissue, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Yellow",
+      "hex": "#e3b023"
+    },
+    {
+      "name": "Olive",
+      "hex": "#73752f"
+    }
+  ],
+  "description": "Light tissue that catches the sun, with a dark temple border.",
+  "weave": "Handloom",
+  "fabric": "Tissue",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Temple border in olive and gold",
+  "pallu": "Olive and gold",
+  "collections": [
+    "festive-edit"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

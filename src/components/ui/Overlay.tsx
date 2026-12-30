@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon } from "./Icons";
 
 /**
  * Accessible modal surface: traps Escape, locks scroll, restores focus.
- * `variant` controls placement (centered dialog, right drawer, left drawer, top sheet).
+ * Drawn straight into <body>, so a sticky column it was opened from can't hold it under the top bar.
+ * `variant` controls placement (centered dialog, right drawer, left drawer, top sheet, bottom sheet).
  */
 export function Overlay({
   open,
@@ -18,7 +20,7 @@ export function Overlay({
   open: boolean;
   onClose: () => void;
   label: string;
-  variant?: "center" | "right" | "left" | "top";
+  variant?: "center" | "right" | "left" | "top" | "bottom";
   children: React.ReactNode;
   className?: string;
 }) {
@@ -69,22 +71,24 @@ export function Overlay({
     right: "justify-end",
     left: "justify-start",
     top: "items-start justify-center",
+    bottom: "items-end justify-center",
   }[variant];
 
   const panel = {
-    center: "w-full max-w-5xl max-h-[92vh] animate-fade-up",
+    center: "w-full max-w-5xl max-h-[92dvh] rounded-t-2xl sm:rounded-2xl animate-fade-up",
     right: "h-full w-full max-w-md animate-slide-in-right",
     left: "h-full w-[86%] max-w-sm animate-slide-in-left",
-    top: "w-full animate-fade-in",
+    top: "w-full max-h-[94dvh] animate-[sj-drop_.35s_var(--ease)]",
+    bottom: "w-full max-w-2xl max-h-[88dvh] rounded-t-2xl animate-[sj-rise_.38s_var(--ease)]",
   }[variant];
 
-  return (
+  return createPortal(
     <div className={`fixed inset-0 z-[60] flex ${placement}`}>
       <button
         type="button"
         aria-label="Close"
         tabIndex={-1}
-        className="absolute inset-0 animate-fade-in bg-navy-950/55 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-fade-in bg-navy-950/60"
         onClick={onClose}
       />
       <div
@@ -92,18 +96,22 @@ export function Overlay({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative overflow-y-auto bg-ivory-50 shadow-2xl ${panel} ${className}`}
+        className={`relative overflow-y-auto bg-white ${panel} ${className}`}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={`Close ${label.toLowerCase()}`}
-          className="absolute top-3 right-3 z-10 grid size-11 place-items-center text-navy-800 transition hover:text-rose-600"
-        >
-          <CloseIcon size={22} />
-        </button>
+        {/* No height of its own, so the close button stays in view while the rest scrolls. */}
+        <div className="sticky top-0 z-10 h-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Close ${label.toLowerCase()}`}
+            className="absolute top-3 right-3 grid size-12 place-items-center rounded-full bg-ivory-100 text-navy-800 transition-colors hover:bg-navy-800 hover:text-white"
+          >
+            <CloseIcon size={22} />
+          </button>
+        </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,0 +1,9 @@
+# Used by Cloudflare. GitHub Pages ignores this file.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=15552000
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

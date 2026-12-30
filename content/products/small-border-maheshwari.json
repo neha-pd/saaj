@@ -1,0 +1,48 @@
+{
+  "name": "Small Border Maheshwari",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-18",
+  "featuredOrder": 6,
+  "price": 2250,
+  "stock": 4,
+  "images": [
+    {
+      "src": "/site/w-smallborder-1.webp",
+      "alt": "Magenta Maheshwari saree with a slim teal border"
+    },
+    {
+      "src": "/site/w-smallborder-2.webp",
+      "alt": "Small Border Maheshwari, the pallu held open"
+    },
+    {
+      "src": "/ig/own-smallborder.jpg",
+      "alt": "Small Border Maheshwari, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Magenta",
+      "hex": "#a81464"
+    },
+    {
+      "name": "Teal",
+      "hex": "#0f6f73"
+    }
+  ],
+  "description": "Magenta body, fine gold lines on the pallu and a slim teal border.",
+  "weave": "Handloom, silk by cotton",
+  "fabric": "Maheshwari",
+  "length": "",
+  "blousePiece": "Running blouse piece included",
+  "care": "",
+  "border": "Slim teal with gold flowers",
+  "pallu": "Fine gold lines",
+  "collections": [
+    "everyday-elegance",
+    "zari-and-buti"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

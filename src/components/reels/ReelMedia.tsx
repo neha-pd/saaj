@@ -4,11 +4,12 @@ import Image from "next/image";
 import { asset } from "@/lib/asset";
 import { useEffect, useRef } from "react";
 import type { Reel } from "@/lib/reels";
+import { fromInstagram } from "./ReelClip";
 
 /**
- * Plays the reel's local video when `playing` is true (muted autoplay is
+ * Plays the reel's video when `playing` is true (muted autoplay is
  * allowed by every mobile browser). Without a video file it shows the cover
- * frame with a slow Ken Burns drift so the stage still feels alive.
+ * with a slow drift.
  */
 export function ReelMedia({
   reel,
@@ -76,6 +77,7 @@ export function ReelMedia({
       alt={reel.title}
       fill
       sizes={sizes}
+      unoptimized={fromInstagram(reel)}
       priority={priority}
       className={`object-cover ${playing ? "animate-kenburns" : ""}`}
     />

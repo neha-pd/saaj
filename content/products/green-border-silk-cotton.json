@@ -1,0 +1,47 @@
+{
+  "name": "Green Border Silk Cotton",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-17",
+  "featuredOrder": 13,
+  "price": 1990,
+  "stock": 6,
+  "images": [
+    {
+      "src": "/site/w-mustard-1.webp",
+      "alt": "Mustard silk cotton saree with a green border"
+    },
+    {
+      "src": "/site/w-mustard-2.webp",
+      "alt": "Green Border Silk Cotton, the pallu held open"
+    },
+    {
+      "src": "/ig/own-mustard.jpg",
+      "alt": "Green Border Silk Cotton, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Mustard",
+      "hex": "#cf9a1d"
+    },
+    {
+      "name": "Green",
+      "hex": "#1f7038"
+    }
+  ],
+  "description": "Plain mustard, very light, with a green and gold border.",
+  "weave": "",
+  "fabric": "Silk cotton",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Green with gold flowers",
+  "pallu": "Tassels",
+  "collections": [
+    "everyday-elegance"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

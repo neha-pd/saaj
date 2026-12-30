@@ -1,0 +1,28 @@
+{
+  "name": "saaj-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "wrangler types",
+    "check": "wrangler types --check && tsc --noEmit",
+    "db:local": "wrangler d1 migrations apply saaj --local",
+    "db:live": "wrangler d1 migrations apply saaj --remote",
+    "dev": "wrangler dev --local --local-upstream localhost:8787 --port 8787 --var PUBLIC_URL:http://localhost:8787",
+    "test": "node --test test/*.test.mjs",
+    "deploy": "wrangler deploy && wrangler deploy -c www.jsonc",
+    "seed": "node scripts/seed.mjs",
+    "seed:local": "npm run seed && wrangler d1 execute saaj --local --file seed.generated.sql",
+    "seed:live": "npm run seed && wrangler d1 execute saaj --remote --file seed.generated.sql"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

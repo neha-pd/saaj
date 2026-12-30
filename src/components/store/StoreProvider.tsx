@@ -1,14 +1,16 @@
 "use client";
 
 /**
- * Demo cart + wishlist kept in localStorage.
- * TODO(launch): swap for the commerce backend's cart API (Shopify Storefront,
- * Medusa, WooCommerce, etc.). Components only use the hooks below, so the
- * swap is contained to this file.
+ * Bag and wishlist, kept in this browser (localStorage). Prices and stock come from
+ * the live catalogue; the server checks both again when the order is placed.
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getProduct, type Product } from "@/lib/products";
+import { useCatalogue } from "@/lib/live-catalogue";
+import { SHOP_ON } from "@/lib/shop-api";
+import { count } from "@/lib/visits";
+import { flyToBag } from "./fly";
 
 export type CartItem = { slug: string; colour?: string; qty: number };
 
@@ -17,12 +19,11 @@ type StoreState = {
   wishlist: string[];
   cartOpen: boolean;
   searchOpen: boolean;
-  quickView: string | null;
   toast: string | null;
 };
 
 type StoreApi = StoreState & {
-  addToCart: (slug: string, colour?: string, qty?: number) => void;
+  addToCart: (slug: string, colour?: string, qty?: number, opts?: { quiet?: boolean; from?: Element | null }) => void;
   updateQty: (slug: string, colour: string | undefined, qty: number) => void;
   removeFromCart: (slug: string, colour?: string) => void;
   clearCart: () => void;
@@ -30,9 +31,10 @@ type StoreApi = StoreState & {
   isWishlisted: (slug: string) => boolean;
   setCartOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
-  setQuickView: (slug: string | null) => void;
   cartLines: { item: CartItem; product: Product }[];
   cartCount: number;
+  /** true once the saved bag has been read, so pages don't flash "your bag is empty". */
+  ready: boolean;
 };
 
 const StoreContext = createContext<StoreApi | null>(null);
@@ -58,14 +60,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [quickView, setQuickView] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const { products } = useCatalogue();
 
   useEffect(() => {
-    // Drop items for products that no longer exist.
+    // Without a backend the built catalogue is complete, so drop items it doesn't have.
+    // With one, a saree may be newer than this build: the live list decides what shows.
     /* eslint-disable react-hooks/set-state-in-effect -- one-time hydration from localStorage */
-    setCart(read<CartItem[]>(CART_KEY, []).filter((i) => getProduct(i.slug)));
-    setWishlist(read<string[]>(WISHLIST_KEY, []).filter((s) => getProduct(s)));
+    setCart(read<CartItem[]>(CART_KEY, []).filter((i) => SHOP_ON || getProduct(i.slug)));
+    setWishlist(read<string[]>(WISHLIST_KEY, []).filter((s) => SHOP_ON || getProduct(s)));
     setHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -84,7 +87,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const addToCart = useCallback((slug: string, colour?: string, qty = 1) => {
+  const addToCart = useCallback((slug: string, colour?: string, qty = 1, opts?: { quiet?: boolean; from?: Element | null }) => {
+    count("bag", slug);
     setCart((prev) => {
       const existing = prev.find((i) => sameLine(i, slug, colour));
       if (existing) {
@@ -92,8 +96,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { slug, colour, qty }];
     });
-    setQuickView(null);
-    setCartOpen(true);
+    // The photo flies to the bag first, then the bag opens. `from` is the button that was pressed.
+    if (!opts?.quiet) void flyToBag(opts?.from ?? document.activeElement).then(() => {
+      setSearchOpen(false);
+      setToast(null);
+      setCartOpen(true);
+    });
   }, []);
 
   const updateQty = useCallback((slug: string, colour: string | undefined, qty: number) => {
@@ -113,21 +121,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleWishlist = useCallback((slug: string) => {
     setWishlist((prev) => {
       const has = prev.includes(slug);
-      setToast(has ? "Removed from wishlist" : "Saved to wishlist");
+      setToast(has ? "Taken out of saved" : "Saved");
       return has ? prev.filter((s) => s !== slug) : [...prev, slug];
     });
   }, []);
 
   const value = useMemo<StoreApi>(() => {
     const cartLines = cart
-      .map((item) => ({ item, product: getProduct(item.slug) }))
+      .map((item) => ({ item, product: getProduct(item.slug, products) }))
       .filter((l): l is { item: CartItem; product: Product } => Boolean(l.product));
     return {
       cart,
       wishlist,
       cartOpen,
       searchOpen,
-      quickView,
       toast,
       addToCart,
       updateQty,
@@ -137,11 +144,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       isWishlisted: (slug) => wishlist.includes(slug),
       setCartOpen,
       setSearchOpen,
-      setQuickView,
       cartLines,
-      cartCount: cart.reduce((n, i) => n + i.qty, 0),
+      cartCount: cartLines.reduce((n, l) => n + l.item.qty, 0),
+      ready: hydrated,
     };
-  }, [cart, wishlist, cartOpen, searchOpen, quickView, toast, addToCart, updateQty, removeFromCart, clearCart, toggleWishlist]);
+  }, [products, hydrated, cart, wishlist, cartOpen, searchOpen, toast, addToCart, updateQty, removeFromCart, clearCart, toggleWishlist]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -1,3 +1,5 @@
+import { SHOP_ON } from "./shop-api";
+
 /**
  * Brand-wide configuration.
  *
@@ -18,9 +20,10 @@ export const site = {
   // VERIFIED — Instagram bio
   bioLine: "The Warmth of Handloom, The Grace of You",
   description:
-    "SAAJ – Threads of Tradition: handloom sarees chosen with love. Shipping across India. Enquire and order on WhatsApp or Instagram.",
-  // Live on GitHub Pages. Change to the custom domain if one is added.
-  url: "https://neha-pd.github.io/saaj",
+    "SAAJ – Threads of Tradition: handloom sarees chosen with love. Shipping across India. " +
+    (SHOP_ON ? "Order online, on WhatsApp or on Instagram." : "Enquire and order on WhatsApp or Instagram."),
+  // The live build sets NEXT_PUBLIC_SITE_URL (see build:live in package.json).
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://neha-pd.github.io/saaj",
 
   instagram: {
     handle: "saaj_threadsoftradition",
@@ -46,29 +49,7 @@ export const site = {
   },
 } as const;
 
-export type Announcement = {
-  text: string;
-  href?: string;
-  /** ISO date-time; the message is hidden after this moment. */
-  expiresAt?: string;
-};
-
-export const announcements: Announcement[] = [
-  { text: "Shipping across India" },
-  {
-    text: "Diwali Exhibition · Krantivira Maidan, Ponda, Goa · Stall 70 · till 1 Nov, 11am–8pm",
-    href: "https://www.instagram.com/saaj_threadsoftradition/",
-    // VERIFIED from the brand's Diwali exhibition posts
-    expiresAt: "2026-11-01T20:00:00+05:30",
-  },
-  { text: "Order on WhatsApp or Instagram DM", href: "/contact" },
+/** Standing lines in the top bar. Exhibitions and offers are added in the dashboard (Website tab). */
+export const announcements: { text: string; href?: string }[] = [
+  { text: "Handloom sarees from Goa, sent all over India" },
 ];
-
-export const mainNav = [
-  { label: "Home", href: "/" },
-  { label: "Shop All", href: "/shop" },
-  { label: "Saree Collections", href: "/collections" },
-  { label: "Our Story", href: "/our-story" },
-  { label: "Handloom & Craft", href: "/handloom-craft" },
-  { label: "Contact", href: "/contact" },
-] as const;

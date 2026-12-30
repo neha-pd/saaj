@@ -36,24 +36,24 @@ export function ContactForm() {
       }}
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Your name" name="name" error={errors.name} autoComplete="name" required />
+        <Field label="Your name" name="name" error={errors.name} autoComplete="name" />
         <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />
       </div>
       <div>
-        <label htmlFor="topic" className="eyebrow mb-2 block text-navy-800">
+        <label htmlFor="topic" className="field-label">
           I&rsquo;d like to ask about
         </label>
         <select id="topic" name="topic" className="field">
           <option>A saree I saw</option>
           <option>Placing an order</option>
           <option>An existing order</option>
-          <option>Exhibitions &amp; events</option>
+          <option>Exhibitions and events</option>
           <option>Something else</option>
         </select>
       </div>
       <div>
-        <label htmlFor="message" className="eyebrow mb-2 block text-navy-800">
-          Message <span className="text-rose-700">*</span>
+        <label htmlFor="message" className="field-label">
+          Message
         </label>
         <textarea
           id="message"
@@ -64,15 +64,15 @@ export function ContactForm() {
           aria-describedby={errors.message ? "message-error" : undefined}
         />
         {errors.message && (
-          <p id="message-error" className="mt-2 text-sm text-rose-700" role="alert">
+          <p id="message-error" className="field-error" role="alert">
             {errors.message}
           </p>
         )}
       </div>
-      <button type="submit" className="btn-whatsapp w-full sm:w-auto">
-        <WhatsAppIcon size={18} /> Send via WhatsApp
+      <button type="submit" className="btn-primary w-full sm:w-auto">
+        <WhatsAppIcon size={20} /> Send on WhatsApp
       </button>
-      <p className="text-xs text-ink-soft">Your message opens in WhatsApp, ready to send to us.</p>
+      <p className="text-ink-soft">Your message opens in WhatsApp, ready to send to us.</p>
     </form>
   );
 }
@@ -82,20 +82,18 @@ function Field({
   name,
   error,
   type = "text",
-  required,
   autoComplete,
 }: {
   label: string;
   name: string;
   error?: string;
   type?: string;
-  required?: boolean;
   autoComplete?: string;
 }) {
   return (
     <div>
-      <label htmlFor={name} className="eyebrow mb-2 block text-navy-800">
-        {label} {required && <span className="text-rose-700">*</span>}
+      <label htmlFor={name} className="field-label">
+        {label}
       </label>
       <input
         id={name}
@@ -107,7 +105,7 @@ function Field({
         aria-describedby={error ? `${name}-error` : undefined}
       />
       {error && (
-        <p id={`${name}-error`} className="mt-2 text-sm text-rose-700" role="alert">
+        <p id={`${name}-error`} className="field-error" role="alert">
           {error}
         </p>
       )}

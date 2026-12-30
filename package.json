@@ -9,10 +9,16 @@
     "lint": "eslint",
     "catalogue": "node scripts/build-catalogue.mjs",
     "predev": "npm run catalogue",
-    "prebuild": "npm run catalogue"
+    "prebuild": "npm run catalogue",
+    "build:live": "GITHUB_PAGES=true NEXT_PUBLIC_SHOP=on next build",
+    "prebuild:live": "npm run catalogue",
+    "postbuild:live": "node scripts/first-things-first.mjs",
+    "images": "node scripts/build-images.mjs",
+    "local": "cd server && npm run db:local && npm run dev"
   },
   "dependencies": {
     "next": "16.4.3",
+    "qrcode-generator": "^2.0.4",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

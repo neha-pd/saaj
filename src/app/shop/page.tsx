@@ -1,43 +1,38 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { products } from "@/lib/products";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { ShopView } from "@/components/shop/ShopView";
 import { ProductCard } from "@/components/product/ProductCard";
+import { ShopView } from "@/components/shop/ShopView";
+import { products } from "@/lib/products";
 
 export const metadata: Metadata = {
-  title: "Shop All Sarees",
-  description: "Browse SAAJ handloom sarees — zari borders, butis, embroidered and festive drapes. Shipping across India.",
+  title: "Shop Handloom Sarees Online",
+  description: "All handloom sarees from SAAJ, Goa. Filter by colour, fabric and price, see how many pieces are left, and order online. Shipping across India.",
   alternates: { canonical: "/shop" },
 };
 
-/** Static, unfiltered grid used as the prerendered fallback while filters hydrate. */
+/** The same page without filters. It is what the built page holds until the browser has read the address. */
 function ShopFallback() {
   return (
-    <div className="container-saaj pb-24">
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:ml-[298px] xl:grid-cols-3">
-        {products.map((p) => (
-          <li key={p.slug}>
-            <ProductCard product={p} />
-          </li>
-        ))}
-      </ul>
+    <div className="sj-shop">
+      <div className="sj-top">
+        <h1>All sarees</h1>
+      </div>
+      <div className="sj-two">
+        <div className="sj-filters" aria-hidden />
+        <div className="sj-grid">
+          {products.map((p, i) => (
+            <ProductCard key={p.slug} product={p} priority={i < 2} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function ShopPage() {
   return (
-    <>
-      <PageHeader
-        title="Shop All Sarees"
-        intro="Every drape, chosen with love. Filter to find yours — prices and availability are confirmed on WhatsApp."
-        crumbs={[{ label: "Shop" }]}
-        compact
-      />
-      <Suspense fallback={<ShopFallback />}>
-        <ShopView />
-      </Suspense>
-    </>
+    <Suspense fallback={<ShopFallback />}>
+      <ShopView />
+    </Suspense>
   );
 }

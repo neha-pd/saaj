@@ -1,0 +1,47 @@
+{
+  "name": "Garbh Reshmi Maheshwari",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-06",
+  "featuredOrder": 15,
+  "price": 2950,
+  "stock": 2,
+  "images": [
+    {
+      "src": "/site/w-garbh-1.webp",
+      "alt": "Periwinkle Maheshwari saree with a slim gold border"
+    },
+    {
+      "src": "/site/w-garbh-2.webp",
+      "alt": "Garbh Reshmi Maheshwari, the pallu held open"
+    },
+    {
+      "src": "/ig/own-garbh.jpg",
+      "alt": "Garbh Reshmi Maheshwari, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Lavender",
+      "hex": "#7f84cc"
+    },
+    {
+      "name": "Gold",
+      "hex": "#c5a059"
+    }
+  ],
+  "description": "Periwinkle blue with a slim woven border, straight off the loom.",
+  "weave": "Garbh Reshmi, handloom",
+  "fabric": "Maheshwari",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Slim, violet and gold",
+  "pallu": "Plain",
+  "collections": [
+    "festive-edit"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

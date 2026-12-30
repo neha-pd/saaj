@@ -1,101 +1,100 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
-import { collections, products } from "@/lib/products";
-import { formatPrice } from "@/lib/format";
+import { ProductCard } from "@/components/product/ProductCard";
+import { isSoldOut } from "@/components/product/ProductBits";
 import { useStore } from "@/components/store/StoreProvider";
-import { Overlay } from "@/components/ui/Overlay";
 import { SearchIcon } from "@/components/ui/Icons";
+import { Overlay } from "@/components/ui/Overlay";
+import { familiesOf, familyOf, type Family } from "@/lib/colours";
+import { whatsappLink } from "@/lib/format";
+import { useCatalogue } from "@/lib/live-catalogue";
+import { collections, type Product } from "@/lib/products";
 
-export function searchProducts(query: string) {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!terms.length) return [];
+/** What people also call a colour, in English, Hindi and Marathi or Konkani. */
+const ALSO: Partial<Record<Family, string>> = {
+  Red: "lal scarlet", Maroon: "wine burgundy", Pink: "rani gulabi rose magenta onion", Orange: "peach apricot rust narangi kesari", Yellow: "haldi mustard lemon peela pivla", Green: "hara hirva bottle mehendi",
+  Blue: "peacock royal teal sky neela nila firozi", Navy: "dark blue indigo neela nila", Purple: "jamun jambhla violet aubergine wine baingani", Lilac: "lavender lilac periwinkle", Brown: "chocolate coffee", Cream: "beige off white",
+  White: "safed", Grey: "gray", Black: "kala", Gold: "golden zari", Silver: "zari",
+};
+/** Every word a saree can be found by. Its own colour also brings that colour's other names. */
+const wordsOf = (p: Product) =>
+  [
+    p.name, p.description, p.fabric, p.weave, p.border, p.pallu, p.blousePiece,
+    ...p.colours.flatMap((c, i) => [c.name, familyOf(c), i === 0 && ALSO[familyOf(c)]]),
+    ...p.collections.map((slug) => collections.find((c) => c.slug === slug)?.name),
+  ].filter(Boolean).join(" ").toLowerCase();
+
+export function searchProducts(query: string, products: Product[]) {
+  // "saree" and "sarees" are in every search and say nothing.
+  const terms = query.toLowerCase().split(/[\s,]+/).filter((t) => t && !/^sar(ee|i)s?$/.test(t));
+  if (!terms.length) return query.trim() ? products : [];
   return products.filter((p) => {
-    const haystack = [
-      p.name,
-      p.description,
-      p.fabric,
-      p.weave,
-      ...p.colours.map((c) => c.name),
-      ...p.collections.map((slug) => collections.find((c) => c.slug === slug)?.name),
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return terms.every((t) => haystack.includes(t));
+    const words = wordsOf(p);
+    return terms.every((t) => words.includes(t));
   });
 }
 
+const MOST = 8;
+
 export function SearchDialog() {
   const { searchOpen, setSearchOpen } = useStore();
+  const { products } = useCatalogue();
   const [query, setQuery] = useState("");
-  const results = useMemo(() => searchProducts(query), [query]);
+  const results = useMemo(() => searchProducts(query, products), [query, products]);
   const close = useCallback(() => {
     setSearchOpen(false);
     setQuery("");
   }, [setSearchOpen]);
 
+  const newest = useMemo(() => [...products].filter((p) => !isSoldOut(p)).sort((a, b) => a.listedOrder - b.listedOrder).slice(0, 4), [products]);
+  const ideas = useMemo(() => [...familiesOf(products, "main").map((f) => f.name), ...new Set(products.map((p) => p.fabric).filter((f): f is string => Boolean(f) && f !== "Handloom"))].slice(0, 14), [products]);
+  const typed = query.trim();
+  const shown = typed ? results.slice(0, MOST) : newest;
+
   return (
     <Overlay open={searchOpen} onClose={close} label="Search" variant="top">
-      <div className="container-saaj py-8 md:py-12">
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="pr-12">
-          <label htmlFor="site-search" className="eyebrow text-rose-600">
-            Search the collection
+      {/* Any link in here leaves the search. */}
+      <div className="container-saaj pt-4 pb-10 md:pt-6" onClick={(e) => (e.target as Element).closest('a[href^="/"]') && close()}>
+        <form role="search" onSubmit={(e) => e.preventDefault()} className="sj-sline mr-14">
+          <SearchIcon size={26} className="shrink-0" />
+          <label htmlFor="site-search" className="sr-only">
+            Search sarees
           </label>
-          <div className="mt-3 flex items-center gap-3 border-b border-navy-800 pb-3">
-            <SearchIcon size={24} className="text-navy-800" />
-            <input
-              id="site-search"
-              data-autofocus
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try “navy”, “festive”, “embroidered”…"
-              className="w-full bg-transparent font-display text-2xl text-navy-800 placeholder:text-ink-soft/50 focus:outline-none md:text-4xl"
-              autoComplete="off"
-            />
-          </div>
+          <input id="site-search" data-autofocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Colour, fabric or name" autoComplete="off" enterKeyHint="search" />
         </form>
+        <div className="sj-quick" role="group" aria-label="Ideas">
+          {ideas.map((w) => (
+            <button key={w} type="button" aria-pressed={typed.toLowerCase() === w.toLowerCase()} onClick={() => setQuery(w)}>
+              {w}
+            </button>
+          ))}
+        </div>
 
-        <div className="mt-8 max-h-[55vh] overflow-y-auto" aria-live="polite">
-          {query && results.length === 0 && (
-            <p className="text-ink-soft">
-              Nothing matches “{query}” yet. Ask us on WhatsApp — new pieces arrive often.
+        <div aria-live="polite">
+          {typed && results.length > 0 && <p className="mb-4 font-semibold text-ink-soft">{results.length === 1 ? "1 saree" : `${results.length} sarees`}</p>}
+          {shown.length > 0 && (
+            <div className="sj-grid">
+              {shown.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          )}
+          {typed && results.length > MOST && (
+            <p className="mt-8 text-center">
+              <Link href={`/shop?q=${encodeURIComponent(typed)}`} className="btn-primary">
+                See all {results.length}
+              </Link>
             </p>
           )}
-          {results.length > 0 && (
-            <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-              {results.map((p) => (
-                <li key={p.slug}>
-                  <Link href={`/products/${p.slug}`} onClick={close} className="group block">
-                    <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
-                      <Image src={p.images[0].src} alt={p.images[0].alt} fill sizes="200px" className="object-cover transition duration-700 group-hover:scale-105" />
-                    </div>
-                    <p className="mt-2 font-display text-lg leading-snug text-navy-800">{p.name}</p>
-                    <p className="text-xs text-ink-soft">{formatPrice(p.price)}</p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {!query && (
-            <div>
-              <p className="eyebrow mb-4 text-ink-soft">Browse collections</p>
-              <ul className="flex flex-wrap gap-2">
-                {collections.map((c) => (
-                  <li key={c.slug}>
-                    <Link
-                      href={`/shop?collection=${c.slug}`}
-                      onClick={close}
-                      className="inline-block border border-sand-300 px-4 py-2 text-sm text-navy-800 transition hover:border-navy-800"
-                    >
-                      {c.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          {typed && results.length === 0 && (
+            <div className="sj-empty !pt-3">
+              <h2>Nothing for “{typed}” yet</h2>
+              <p>Ask us. We may have it at home, or at the next stall.</p>
+              <a href={whatsappLink(`Hello SAAJ! Do you have a saree like this: ${typed}`)} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                Ask on WhatsApp
+              </a>
             </div>
           )}
         </div>

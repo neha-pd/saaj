@@ -1,41 +1,45 @@
 @import "tailwindcss";
+@import "./shop.css";
+@import "./dash.css";
 
 /*
- * SAAJ palette — sampled from the official logo:
- *   navy roundel  → navy-800 (primary brand colour)
- *   line-art gold → gold-500 (accents, rules, icons on navy)
- *   saree magenta → rose-600 (highlights, sale/badge, focus)
- *   wordmark      → ivory
- * Gold is decorative only on light backgrounds (fails AA as text);
- * use gold-700 when gold-toned text must sit on ivory.
+ * SAAJ's colours, taken from the official logo: its deep navy ground, its gold lines and the rani pink of the saree.
+ * White pages, so the sarees bring the colour. The soft wall colours (mint, blush, sky, coral, sun) are for panels.
  */
 @theme {
-  --color-navy-950: #0e1630;
-  --color-navy-900: #151f3d;
-  --color-navy-800: #1d2a4f;
-  --color-navy-700: #2b3a66;
-  --color-navy-100: #e3e6ef;
+  --color-navy-950: #081425;
+  --color-navy-900: #0b1b31;
+  --color-navy-800: #10233f;
+  --color-navy-700: #1f3a5f;
+  --color-navy-100: #e6eaf0;
 
-  --color-gold-300: #e6d3a6;
-  --color-gold-400: #d7b97a;
-  --color-gold-500: #c5a059;
-  --color-gold-700: #7f6128;
+  --color-gold-300: #eedcae;
+  --color-gold-400: #dfc07a;
+  --color-gold-500: #c79f4d;
+  --color-gold-700: #7c5c1e;
 
-  --color-rose-500: #c2346f;
-  --color-rose-600: #a8265d;
-  --color-rose-700: #8a1d4b;
-  --color-rose-50: #f8ebf0;
+  --color-rose-500: #bd2768;
+  --color-rose-600: #a01050;
+  --color-rose-700: #7f0a3e;
+  --color-rose-200: #f3c8d8;
+  --color-rose-50: #fbf0f4;
 
-  --color-ivory-50: #fcf9f3;
-  --color-ivory-100: #f7f1e6;
-  --color-ivory-200: #eee4d2;
-  --color-sand-300: #dccfb7;
+  --color-ivory-50: #ffffff;
+  --color-ivory-100: #f7f5f8;
+  --color-ivory-200: #eeebf0;
+  --color-sand-300: #e2dfe7;
 
-  --color-ink: #1a2238;
-  --color-ink-soft: #4a5068;
+  --color-sun: #edc468;
+  --color-mint: #c9e0d2;
+  --color-blush: #f4dad8;
+  --color-sky: #bccfe0;
+  --color-coral: #e6a493;
 
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-sans: var(--font-jost), "Jost", system-ui, sans-serif;
+  --color-ink: #14213a;
+  --color-ink-soft: #565d72;
+
+  --font-display: var(--font-anek), system-ui, sans-serif;
+  --font-sans: var(--font-anek), system-ui, sans-serif;
 
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -44,8 +48,7 @@
   --animate-slide-in-right: slide-in-right 0.45s var(--ease-silk) both;
   --animate-slide-in-left: slide-in-left 0.45s var(--ease-silk) both;
   --animate-kenburns: kenburns 9s ease-in-out infinite alternate;
-  --animate-marquee: marquee 38s linear infinite;
-  --animate-float: float 6s ease-in-out infinite;
+  --animate-fill: fill linear both;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(18px); }
@@ -59,13 +62,9 @@
     from { transform: scale(1) translate(0, 0); }
     to { transform: scale(1.14) translate(-2%, -3%); }
   }
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+  @keyframes fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
   }
   @keyframes slide-in-left {
     from { transform: translateX(-100%); }
@@ -88,8 +87,18 @@
   }
   h1, h2, h3, h4 {
     @apply font-display text-navy-800;
-    font-weight: 500;
-    letter-spacing: -0.005em;
+    font-weight: 720;
+    font-stretch: 110%;
+    letter-spacing: -0.022em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  /* Names used by shop.css and dash.css. */
+  :root {
+    --ink: var(--color-ink); --soft: var(--color-ink-soft); --line: var(--color-sand-300); --paper: #fff; --bg: var(--color-ivory-100);
+    --rani: var(--color-rose-600); --green: var(--color-navy-800); --sun: var(--color-sun); --coral: var(--color-coral);
+    --blue: var(--color-sky); --mint: var(--color-mint); --blush: var(--color-blush);
+    --pad: clamp(16px, 3.2vw, 52px); --ease: var(--ease-silk);
   }
   ::selection {
     @apply bg-rose-600 text-ivory-50;
@@ -109,58 +118,77 @@
 }
 
 @utility container-saaj {
-  @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12;
+  /* The same edges as the header and the footer, at every width. */
+  @apply w-full px-[var(--pad)];
 }
+/* Small label. Sentence case, never tracked capitals. */
 @utility eyebrow {
-  @apply font-sans text-[0.7rem] font-medium tracking-[0.32em] uppercase;
+  @apply font-sans text-base font-medium tracking-normal;
+}
+/* Section heading. */
+@utility h-section {
+  @apply font-display text-[2rem] leading-[1.04] text-navy-800 md:text-[3.2rem];
 }
 @utility btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 px-7 text-[0.78rem] font-medium tracking-[0.2em] uppercase transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 pt-0.5 text-[1.05rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
 }
 @utility btn-primary {
-  @apply btn bg-navy-800 text-ivory-50 hover:bg-navy-950;
-}
-@utility btn-gold {
-  @apply btn bg-gold-500 text-navy-950 hover:bg-gold-400;
+  @apply btn bg-rose-600 text-white hover:bg-navy-800;
 }
 @utility btn-outline {
-  @apply btn border border-navy-800 text-navy-800 hover:bg-navy-800 hover:text-ivory-50;
+  @apply btn border-2 border-navy-800 bg-white text-navy-800 hover:bg-navy-800 hover:text-white;
+}
+@utility btn-white {
+  @apply btn bg-white text-navy-800 hover:bg-rose-50;
 }
 @utility btn-outline-light {
-  @apply btn border border-ivory-50/70 text-ivory-50 hover:bg-ivory-50 hover:text-navy-900;
+  @apply btn border border-white/45 text-white hover:border-white hover:bg-white/10;
 }
 @utility btn-whatsapp {
   @apply btn bg-[#1f7a4d] text-white hover:bg-[#17603c];
 }
+@utility link {
+  @apply font-medium text-navy-800 underline decoration-navy-800/30 decoration-1 underline-offset-[5px] transition-colors hover:text-rose-600 hover:decoration-rose-600;
+}
+/* White label that sits on a photograph. */
+@utility pill {
+  @apply flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-center text-[0.95rem] font-medium text-navy-800;
+}
+/* Sideways row that swipes on phones, edge to edge. */
+@utility rail {
+  @apply mx-[calc(var(--pad)*-1)] flex snap-x snap-mandatory scroll-px-[var(--pad)] gap-3 overflow-x-auto px-[var(--pad)] [scrollbar-width:none];
+  &::-webkit-scrollbar { display: none; }
+}
 @utility link-underline {
   @apply relative after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-[var(--ease-silk)] hover:after:scale-x-100;
 }
+/* Every text field, list and note box in the shop and the dashboard. The label sits above it (never inside). */
 @utility field {
-  @apply w-full border border-sand-300 bg-ivory-50 px-4 py-3 text-sm text-ink placeholder:text-ink-soft/70 focus:border-navy-800 focus:outline-none;
+  @apply w-full rounded-lg border-[1.5px] border-navy-800/35 bg-white px-4 pt-0.5 text-[1.05rem] text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-soft/65 hover:border-navy-800/60 focus:border-navy-800 focus:shadow-[0_0_0_3px_rgb(16_35_63/0.14)] focus:outline-none disabled:bg-ivory-100 disabled:text-ink-soft aria-[invalid=true]:border-rose-600 aria-[invalid=true]:shadow-[0_0_0_3px_rgb(160_16_80/0.12)];
+  min-height: 3.25rem;
+  &:is(textarea) { padding-block: 0.8rem; line-height: 1.45; }
+  &:is(select) {
+    appearance: none; cursor: pointer; padding-right: 2.75rem;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2310233f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 1.05rem center / 0.75rem no-repeat;
+  }
+  &[type="search"]::-webkit-search-cancel-button { display: none; }
+}
+/* The words above a field, and the line under it when something is missing. */
+@utility field-label {
+  @apply mb-1.5 block font-semibold text-navy-800;
+}
+@utility field-error {
+  @apply mt-1.5 text-[0.95rem] font-semibold text-rose-600;
 }
 @utility placeholder-note {
   @apply inline-block border border-dashed border-rose-600/50 bg-rose-50 px-2 py-0.5 text-[0.7rem] tracking-wide text-rose-700;
 }
 .prose-saaj p {
-  @apply mb-5 leading-[1.85] text-ink-soft;
+  @apply mb-4 leading-[1.7] text-ink-soft;
 }
 .prose-saaj h2 {
-  @apply mt-12 mb-4 text-3xl;
+  @apply mt-10 mb-3 text-2xl md:text-[1.75rem];
 }
 .prose-saaj ul {
-  @apply mb-5 list-disc space-y-2 pl-5 text-ink-soft;
-}
-
-/* Reveal-on-scroll (see components/ui/Reveal.tsx) */
-.reveal {
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 1s var(--ease-silk), transform 1s var(--ease-silk);
-}
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
+  @apply mb-4 list-disc space-y-2 pl-5 leading-[1.7] text-ink-soft;
 }
