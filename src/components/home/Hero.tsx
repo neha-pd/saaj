@@ -48,7 +48,7 @@ export function Hero() {
             alt={!awake || home.photo === HOME.photo ? "Three women in navy, peacock blue and lilac sarees on the veranda of a yellow Goan house" : ""}
             width={1920}
             height={1280}
-            sizes="(max-width: 899px) 80vh, 100vw"
+            sizes="(max-width: 899px) 80vh, 62vw"
             priority
             fetchPriority="high"
             draggable={false}
@@ -67,7 +67,6 @@ export function Hero() {
           })}
         </div>
       </div>
-      <div aria-hidden className="sj-shade" />
       <div className="sj-say">
         <h1 data-hero="title" className="min-[900px]:!text-white">{home.title}</h1>
         <p data-hero="text">{home.text}</p>

@@ -42,17 +42,16 @@
 .sj-dot:hover i{transform:rotate(40deg) scale(1.07)}}
 .sj-dot[aria-pressed=true], .sj-dot[aria-current=true]{color:var(--rani)}
 .sj-dot[aria-pressed=true] i, .sj-dot[aria-current=true] i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--rani)}
-.sj-hero{position:relative;background:#c98a2a;overflow:hidden}
-.sj-hero .sj-pan{height:min(calc(100svh - 236px),760px);min-height:430px;overflow:hidden}
+.sj-hero{--photo:min(62vw,1.5*clamp(430px,100svh - 236px,1000px));display:grid;grid-template-columns:minmax(0,1fr) var(--photo);background:var(--green);color:#fff}
+/* The photo is always shown whole, at every window size, so nobody in it is cut off. The words stand beside it, never on it. */
+.sj-hero .sj-pan{grid-area:1/2;overflow:hidden}
 /* Where a phone opens the wide photo, before any script has run. */
 .sj-hero .sj-start{position:absolute;top:0;left:calc(.62*(75svh - 100vw));width:1px;height:1px;scroll-initial-target:nearest}
-.sj-hero .sj-shot{position:relative;width:100%;aspect-ratio:3/2;transform:translateY(-4.5%)}
+.sj-hero .sj-shot{position:relative;width:100%;aspect-ratio:3/2}
 .sj-hero .sj-shot>img{width:100%;height:100%;object-fit:cover}
-.sj-hero .sj-shade{position:absolute;inset:0;background:linear-gradient(transparent 50%,#0814258f 77%,#081425e0);pointer-events:none}
-.sj-hero .sj-say{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(20px,3.6vh,36px);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:30px;align-items:end}
-.sj-hero h1{font-size:clamp(34px,4vw,66px)}
-.sj-hero .sj-say p{font-size:20px;margin-top:8px;grid-row:2}
-.sj-hero .sj-say .sj-btn{grid-area:1/2/3/3}
+.sj-hero .sj-say{grid-area:1/1;align-self:center;container-type:inline-size;padding:28px clamp(22px,3.2vw,64px) 28px var(--pad)}
+.sj-hero h1{font-size:clamp(32px,12.4cqw,104px);line-height:1.03}
+.sj-hero .sj-say p{font-size:clamp(17px,3.4cqw,26px);margin:clamp(12px,3cqw,24px) 0 clamp(20px,4.6cqw,36px)}
 .sj-pin{position:absolute;translate:-22px -22px;display:flex;align-items:center;color:var(--ink);font-weight:700}
 .sj-pin i{width:44px;height:44px;border-radius:50%;background:#ffffff59;display:grid;place-items:center;flex:none}
 .sj-pin i::before{content:"";width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 8px #0006;animation:sj-beat 2.4s infinite}
@@ -140,7 +139,8 @@
 .sj-stalls.sj-alone{grid-template-columns:1fr}
 .sj-stalls.sj-alone .sj-txt{padding-left:var(--pad)}
 .sj-stalls>button{position:relative;min-height:560px;overflow:hidden;background:var(--green)}
-.sj-stalls>button video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Reels carry their words in the lower third. The clip is taller than its window, so only the people above them show. */
+.sj-stalls>button :is(img,video){position:absolute;inset:0 0 auto!important;width:100%;height:150%!important;object-fit:cover;object-position:50% 12%}
 .sj-stalls .sj-txt{padding:clamp(40px,6vw,96px) var(--pad) clamp(40px,6vw,90px) clamp(20px,5vw,80px)}
 .sj-next{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px 26px;margin:28px 0 30px;padding:18px 20px;background:var(--ink);color:#fff;border-radius:8px;font-size:19px;font-weight:600;line-height:1.3}
 .sj-stalls li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.3fr);gap:6px 20px;padding:15px 0 12px;border-top:2px solid var(--ink);line-height:1.3;align-items:baseline}
@@ -152,8 +152,9 @@
 .sj-sneha .sj-pic{min-height:460px;position:relative;overflow:hidden}
 .sj-sneha .sj-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* About sits right under Stalls. After anything white it needs air, and so does the last white section. */
-.sj-home>:not(.sj-stalls)+.sj-sneha, .sj-home>*+.sj-hero{margin-top:clamp(70px,9vw,130px)}
-.sj-home>.sj-arches:last-child, .sj-home>.sj-sec:last-child, .sj-home>.sj-doors:last-child, .sj-home>.sj-folk:last-child{padding-bottom:clamp(60px,8vw,110px)}
+.sj-home>:not([data-section=stalls])+[data-section=about]>*, .sj-home>*+[data-section=hero]>*{margin-top:clamp(70px,9vw,130px)}
+/* The footer opens with a wide photo. White space keeps it apart from whatever ends the page, above all another photo. */
+.sj-home{padding-bottom:clamp(48px,6vw,96px)}
 .sj-foot{background:var(--green);color:#fff;margin-top:0}
 .sj-foot .sj-pic{height:clamp(240px,38vw,560px);overflow:hidden}
 .sj-foot .sj-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
@@ -306,13 +307,14 @@
 .sj-tools{gap:18px}
 .sj-tabs{position:fixed;inset:auto 0 0;z-index:35;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .sj-tabs>*{position:relative;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13.500px;font-weight:650;line-height:1}
+/* An empty count takes no room, so all five labels sit on one line. */
+.sj-tabs em:empty{display:none}
 .sj-tabs [aria-current]{color:var(--rani)}
 .sj-tabs em:not(:empty){position:absolute;top:6px;left:calc(50% + 5px);min-width:20px;height:20px;padding:2px 5px 0}
-.sj-hero{background:#fff}
-.sj-hero .sj-pan{height:50svh;min-height:340px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-.sj-hero .sj-shot{width:auto;height:100%;top:0;transform:none}
-.sj-hero .sj-shade{display:none}
-.sj-hero .sj-say{position:static;display:block;color:var(--ink);padding:20px var(--pad) 4px}
+.sj-hero{display:block;background:#fff}
+.sj-hero .sj-pan{height:max(50svh,340px,66.7vw);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.sj-hero .sj-shot{width:auto;height:100%}
+.sj-hero .sj-say{container-type:normal;color:var(--ink);padding:20px var(--pad) 4px}
 .sj-hero h1{font-size:clamp(33px,9.2vw,60px)}
 .sj-hero .sj-say p{font-size:18px;margin:8px 0 14px}
 .sj-hero .sj-say .sj-btn{width:100%;background:var(--rani);color:#fff}
@@ -348,7 +350,7 @@ main:has(.sj-sticky)~.sj-foot .sj-fine{padding-bottom:92px}
 .sj-stalls li{grid-template-columns:1fr 1.5fr}
 .sj-stalls li span:last-child{grid-column:2}
 .sj-next .sj-btn{width:100%}
-.sj-sneha .sj-pic{min-height:0;aspect-ratio:1/1.05}
+.sj-sneha .sj-pic{min-height:0;aspect-ratio:1/1.05;order:-1}
 .sj-foot .sj-cols{grid-template-columns:1fr 1fr}
 .sj-foot .sj-say{grid-column:1/-1}
 .sj-foot .sj-say b{font-size:29vw}
@@ -380,7 +382,18 @@ body:has(.sj-tabs) .sj-sticky{bottom:calc(65px + env(safe-area-inset-bottom));pa
 .sj-steps p{font-size:16px}
 .sj-qa, .sj-pay{grid-template-columns:1fr}
 .sj-sumbox{position:static;order:-1}}
-@media(max-width:480px){}
+/* The narrowest phones: room for all three buttons beside the name. */
+@media(max-width:350px){
+.sj-tools{gap:4px}
+.sj-brand b{font-size:24px}}
+/* A phone held sideways: the photo whole, with the words beside it, as on a computer. */
+@media(max-width:899px) and (min-aspect-ratio:4/3){
+.sj-hero{display:grid;--photo:60vw}
+.sj-hero .sj-pan{height:auto}
+.sj-hero .sj-shot{width:100%;height:auto}
+.sj-hero .sj-say{container-type:inline-size;padding:16px 20px 16px var(--pad)}
+.sj-hero h1{font-size:clamp(28px,12cqw,44px)}
+.sj-hero .sj-say .sj-btn{min-width:0;width:100%}}
 /* Tablets held upright: the phone layout, with room to show more at once. */
 @media(min-width:600px) and (max-width:899px){
 .sj-doors{grid-template-columns:repeat(var(--boxes,3),minmax(0,1fr))}
