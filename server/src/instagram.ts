@@ -3,7 +3,8 @@
  *
  * The owner pastes an access key once (dashboard → Settings). Every hour we read the
  * account's latest posts and keep the videos. A reel shows on the site when its caption
- * has one of the chosen hashtags, for example #review or #exhibition.
+ * has one of the chosen hashtags, for example #review or #exhibition. Reels without one are
+ * sorted by the words in the caption (src/reel-words.ts), if they can play here. The owner can switch that off.
  *
  * Instagram leaves out the video file when a reel uses a song from its music library.
  * Such a reel shows its cover, unless staff upload the video themselves (played silently).
@@ -12,6 +13,7 @@
  * account's number. Keys from older apps ("Instagram login") use graph.instagram.com. Both work here.
  */
 import { z } from "zod";
+import { groupByWords, isPast } from "./reel-words";
 import { parse, type Actor } from "./shop";
 import { ShopError, now, randomId } from "./util";
 
@@ -20,7 +22,7 @@ const MAX_VIDEO = 24_000_000; // one KV value can hold 25 MB
 
 type Media = { id: string; caption?: string; media_type?: string; media_url?: string; thumbnail_url?: string; permalink?: string; timestamp?: string };
 
-class InstagramError extends Error {
+export class InstagramError extends Error {
   constructor(
     message: string,
     public expired: boolean,
@@ -29,19 +31,19 @@ class InstagramError extends Error {
   }
 }
 
-const setting = async (env: Env, key: string) => (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? "";
+export const setting = async (env: Env, key: string) => (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? "";
 const save = (env: Env, key: string, value: string) => env.DB.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2").bind(key, value);
 
-async function ask<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+export async function ask<T>(url: string, send?: unknown): Promise<T> {
+  const res = await fetch(url, { ...(send !== undefined && { method: "POST", body: JSON.stringify(send) }), headers: { accept: "application/json", ...(send !== undefined && { "content-type": "application/json" }) }, signal: AbortSignal.timeout(25_000) });
   const data = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: number } }) | null;
   // 190 is Instagram's code for a key that has expired or been withdrawn.
   if (!res.ok || !data || data.error) throw new InstagramError(data?.error?.message ?? `Instagram answered ${res.status}`, data?.error?.code === 190);
   return data;
 }
 
-const at = (env: Env, path: string, params: Record<string, string>) => `${env.INSTAGRAM_API}${path}?${new URLSearchParams(params)}`;
-const onFacebook = (env: Env, path: string, params: Record<string, string>) => `${env.FACEBOOK_API}${path}?${new URLSearchParams(params)}`;
+export const at = (env: Env, path: string, params: Record<string, string>) => `${env.INSTAGRAM_API}${path}?${new URLSearchParams(params)}`;
+export const onFacebook = (env: Env, path: string, params: Record<string, string>) => `${env.FACEBOOK_API}${path}?${new URLSearchParams(params)}`;
 
 /** "#Review 😊 #SAAJ" → ["review", "saaj"] */
 export const hashtags = (caption: string) => [...new Set([...caption.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].toLowerCase()))];
@@ -118,7 +120,7 @@ export async function syncReels(env: Env) {
   }
 }
 
-type Row = { id: string; code: string; caption: string; tags: string; cover_url: string; video_url: string; upload: string; hidden: number; posted_at: string };
+type Row = { id: string; code: string; caption: string; tags: string; cover_url: string; video_url: string; upload: string; hidden: number; posted_at: string; placed: string };
 type Group = { tag: string; label: string };
 
 const reelTags = async (env: Env) => JSON.parse((await setting(env, "reel_tags")) || "[]") as Group[];
@@ -132,9 +134,15 @@ function titleOf(caption: string, fallback: string) {
   return `${line.slice(0, 68).replace(/\s+\S*$/, "")}…`;
 }
 
-const view = (r: Row, groups: Group[]) => {
+const byWords = async (env: Env) => (await setting(env, "reel_words")) !== "0";
+
+const view = (r: Row, groups: Group[], words: boolean) => {
   const tags = JSON.parse(r.tags) as string[];
-  const mine = groups.filter((g) => tags.some((t) => same(t, g.tag)));
+  // First where staff put it, then its hashtags, then the words in the caption.
+  const placed = groups.filter((g) => g.tag === r.placed);
+  const chosen = placed.length ? placed : groups.filter((g) => tags.some((t) => same(t, g.tag)));
+  const guess = !chosen.length && words && (r.upload || r.video_url) ? groupByWords(r.caption, r.posted_at) : null;
+  const mine = guess ? groups.filter((g) => same(g.tag, guess)) : chosen;
   return {
     id: r.id,
     code: r.code,
@@ -145,13 +153,16 @@ const view = (r: Row, groups: Group[]) => {
     ...(r.upload && { silent: true }),
     postedAt: r.posted_at,
     hidden: r.hidden === 1,
+    guessed: Boolean(guess) && mine.length > 0,
+    placed: placed[0]?.tag ?? "",
+    past: mine.length > 0 && isPast(mine[0].tag, r.caption, r.posted_at),
   };
 };
 
-/** For the website: newest first, only reels that carry a chosen hashtag. */
+/** For the website: newest first, with stalls and offers that are over at the end. Only reels that belong to one of the groups. */
 export async function publicReels(env: Env) {
-  const [groups, { results }] = await Promise.all([reelTags(env), env.DB.prepare("SELECT * FROM reels WHERE hidden = 0 ORDER BY posted_at DESC").all<Row>()]);
-  const reels = results.map((r) => view(r, groups)).filter((r) => r.tags.length).slice(0, 24).map(({ hidden: _hidden, id: _id, ...r }) => r);
+  const [groups, words, { results }] = await Promise.all([reelTags(env), byWords(env), env.DB.prepare("SELECT * FROM reels WHERE hidden = 0 ORDER BY posted_at DESC").all<Row>()]);
+  const reels = results.map((r) => view(r, groups, words)).filter((r) => r.tags.length).sort((a, b) => Number(a.past) - Number(b.past)).map(({ hidden: _hidden, id: _id, guessed: _guessed, placed: _placed, ...r }) => r);
   return { reels, groups: groups.filter((g) => reels.some((r) => r.tags.includes(g.tag))) };
 }
 
@@ -164,16 +175,18 @@ export async function reelFile(env: Env, id: string, kind: "cover" | "video") {
 }
 
 export async function instagramStatus(env: Env) {
-  const [token, username, error, syncedAt, groups, { results }] = await Promise.all([
+  const [words, token, username, error, syncedAt, groups, { results }] = await Promise.all([
+    byWords(env),
     setting(env, "ig_token"), setting(env, "ig_username"), setting(env, "ig_error"), setting(env, "ig_synced_at"), reelTags(env),
     env.DB.prepare("SELECT * FROM reels ORDER BY posted_at DESC").all<Row>(),
   ]);
-  return { connected: Boolean(token), username, error, syncedAt, groups, reels: results.map((r) => ({ ...view(r, groups), plays: Boolean(r.upload || r.video_url), uploaded: Boolean(r.upload) })) };
+  return { connected: Boolean(token), username, error, syncedAt, groups, byWords: words, reels: results.map((r) => ({ ...view(r, groups, words), plays: Boolean(r.upload || r.video_url), uploaded: Boolean(r.upload) })) };
 }
 
 export async function saveReelTags(env: Env, input: unknown) {
-  const { groups } = parse(
+  const { groups, byWords: words } = parse(
     z.object({
+      byWords: z.boolean().optional(),
       groups: z.array(z.object({
         tag: z.string().transform((t) => t.replace(/[#\s]/g, "").toLowerCase()).pipe(z.string().regex(/^[\p{L}\p{N}_]{1,40}$/u, "A hashtag can only have letters and numbers.")),
         label: z.string().trim().min(1, "Give every hashtag a name.").max(30),
@@ -182,12 +195,14 @@ export async function saveReelTags(env: Env, input: unknown) {
     input,
   );
   await save(env, "reel_tags", JSON.stringify(groups.filter((g, i) => groups.findIndex((x) => same(x.tag, g.tag)) === i))).run();
+  if (words !== undefined) await save(env, "reel_words", words ? "1" : "0").run();
   return instagramStatus(env);
 }
 
 export async function updateReel(env: Env, id: string, input: unknown) {
-  const { hidden } = parse(z.object({ hidden: z.boolean() }), input);
-  const done = await env.DB.prepare("UPDATE reels SET hidden = ? WHERE id = ?").bind(Number(hidden), id).run();
+  const d = parse(z.object({ hidden: z.boolean().optional(), placed: z.string().max(41).optional() }), input);
+  if (d.placed && !(await reelTags(env)).some((g) => g.tag === d.placed)) throw new ShopError(400, "Choose one of the groups.");
+  const done = await env.DB.prepare("UPDATE reels SET hidden = COALESCE(?1, hidden), placed = COALESCE(?2, placed) WHERE id = ?3").bind(d.hidden === undefined ? null : Number(d.hidden), d.placed ?? null, id).run();
   if (!done.meta.changes) throw new ShopError(404, "That reel isn't here any more.", "not_found");
   return instagramStatus(env);
 }

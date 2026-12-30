@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/shop-api";
 import { ConfirmButton, Field, Panel, Problem, button, input, useAction, when } from "./ui";
 
-type Reel = { id: string; code: string; title: string; tags: string[]; poster: string; hidden: boolean; plays: boolean; uploaded: boolean; postedAt: string };
-type Status = { connected: boolean; username: string; error: string; syncedAt: string; groups: { tag: string; label: string }[]; reels: Reel[] };
+type Reel = { id: string; code: string; title: string; tags: string[]; poster: string; hidden: boolean; guessed: boolean; placed: string; past: boolean; plays: boolean; uploaded: boolean; postedAt: string };
+type Status = { connected: boolean; username: string; error: string; syncedAt: string; groups: { tag: string; label: string }[]; byWords: boolean; reels: Reel[] };
 
 /** Connect Instagram once; choose which hashtags bring a reel to the website. */
 export function InstagramPanel({ isOwner }: { isOwner: boolean }) {
@@ -37,14 +37,17 @@ export function InstagramPanel({ isOwner }: { isOwner: boolean }) {
       )}
       <div className="mt-3 empty:hidden"><Problem>{problem}</Problem></div>
 
-      <Tags key={JSON.stringify(status.groups)} groups={status.groups} onSaved={setStatus} />
+      <Tags key={JSON.stringify([status.groups, status.byWords])} groups={status.groups} byWords={status.byWords} onSaved={setStatus} />
 
       {status.reels.length > 0 && (
-        <ul className="mt-5 divide-y divide-sand-300/70 border-t border-sand-300/70">
-          {status.reels.map((r) => (
-            <ReelRow key={r.id} reel={r} groups={status.groups} onChange={setStatus} />
-          ))}
-        </ul>
+        <>
+          <p className="mt-5 border-t border-sand-300/70 pt-4 font-medium">All reels ({status.reels.filter((r) => r.tags.length && !r.hidden).length} of {status.reels.length} on the website)</p>
+          <ul className="mt-1 divide-y divide-sand-300/70">
+            {status.reels.map((r) => (
+              <ReelRow key={r.id} reel={r} groups={status.groups} onChange={setStatus} />
+            ))}
+          </ul>
+        </>
       )}
     </Panel>
   );
@@ -86,21 +89,22 @@ function Connect({ busy, onConnect }: { busy: boolean; onConnect: (token: string
   );
 }
 
-function Tags({ groups, onSaved }: { groups: Status["groups"]; onSaved: (s: Status) => void }) {
+function Tags({ groups, byWords, onSaved }: { groups: Status["groups"]; byWords: boolean; onSaved: (s: Status) => void }) {
   const [rows, setRows] = useState(groups);
   const { busy, problem, run } = useAction();
-  const changed = JSON.stringify(rows) !== JSON.stringify(groups);
+  const [words, setWords] = useState(byWords);
+  const changed = JSON.stringify(rows) !== JSON.stringify(groups) || words !== byWords;
   const set = (i: number, change: Partial<Status["groups"][number]>) => setRows((all) => all.map((r, n) => (n === i ? { ...r, ...change } : r)));
   return (
     <form
       className="mt-5 border-t border-sand-300/70 pt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(async () => onSaved(await api<Status>("admin/instagram", { method: "PATCH", body: { groups: rows } })));
+        void run(async () => onSaved(await api<Status>("admin/instagram", { method: "PATCH", body: { groups: rows, byWords: words } })));
       }}
     >
-      <p className="font-medium">Hashtags that show a reel on the website</p>
-      <p className="mt-1 text-sm text-ink-soft">A reel appears only if its caption has one of these. The names become the buttons above the reels, in this order.</p>
+      <p className="font-medium">Which reels show on the website</p>
+      <p className="mt-1 text-sm text-ink-soft">A reel with one of these hashtags always shows. The names become the buttons above the reels, in this order.</p>
       <div className="mt-3 space-y-2">
         {rows.map((r, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -112,6 +116,13 @@ function Tags({ groups, onSaved }: { groups: Status["groups"]; onSaved: (s: Stat
           </div>
         ))}
       </div>
+      <label className="mt-3 flex cursor-pointer gap-3 rounded-xl border border-sand-300 p-3">
+        <input type="checkbox" checked={words} onChange={(e) => setWords(e.target.checked)} className="mt-1 size-5 shrink-0 accent-navy-800" />
+        <span>
+          Sort the other reels by their caption
+          <span className="mt-0.5 block text-sm text-ink-soft">“Happy customer” goes under #review, “Stall no 24” under #exhibition, a saree under #newarrival. Stalls leave the site after 16 days and old offers after 30. Hide any reel below.</span>
+        </span>
+      </label>
       <div className="mt-3 flex flex-wrap gap-2">
         {rows.length < 8 && (
           <button type="button" className={button.quiet} onClick={() => setRows((all) => [...all, { tag: "", label: "" }])}>
@@ -120,7 +131,7 @@ function Tags({ groups, onSaved }: { groups: Status["groups"]; onSaved: (s: Stat
         )}
         {changed && (
           <button className={button.primary} disabled={busy}>
-            Save hashtags
+            Save
           </button>
         )}
       </div>
@@ -141,15 +152,24 @@ function ReelRow({ reel: r, groups, onChange }: { reel: Reel; groups: Status["gr
         <div className="min-w-0 flex-1">
           <p className="truncate">{r.title}</p>
           <p className="text-sm text-ink-soft">
-            {names.length ? (r.hidden ? "Hidden by staff" : `On the website: ${names.join(", ")}`) : "Not on the website: no matching hashtag"} · {when(r.postedAt)}
+            {names.length && !r.hidden ? `On the website: ${names.join(", ")}${r.guessed ? " (from its caption)" : ""}${r.past ? ", near the end because it is over" : ""}` : "Not on the website"} · {when(r.postedAt)}
           </p>
           <p className="text-sm text-ink-soft">{r.uploaded ? "Plays your uploaded video, without sound" : r.plays ? "Plays by itself" : "Shows its cover: Instagram keeps back videos with its songs"}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {names.length > 0 && (
-              <button type="button" className={button.quiet} disabled={busy} onClick={() => run(async () => onChange(await api<Status>(`admin/reels/${r.id}`, { method: "PATCH", body: { hidden: !r.hidden } })))}>
-                {r.hidden ? "Show" : "Hide"}
-              </button>
-            )}
+            <select
+              aria-label={`Where to show: ${r.title}`}
+              className={button.quiet}
+              disabled={busy}
+              value={r.hidden ? "hide" : r.placed}
+              onChange={(e) => {
+                const v = e.target.value;
+                void run(async () => onChange(await api<Status>(`admin/reels/${r.id}`, { method: "PATCH", body: v === "hide" ? { hidden: true } : { hidden: false, placed: v } })));
+              }}
+            >
+              <option value="">By its hashtag or caption</option>
+              {groups.map((g) => <option key={g.tag} value={g.tag}>{g.label}</option>)}
+              <option value="hide">Not on the website</option>
+            </select>
             {(!r.plays || r.uploaded) && (
               <label className={`${button.quiet} cursor-pointer focus-within:outline-2 focus-within:outline-rose-600 ${busy ? "pointer-events-none opacity-60" : ""}`}>
                 {busy ? "Uploading…" : r.uploaded ? "Replace video" : "Upload its video"}

@@ -12,6 +12,7 @@
     "prebuild": "npm run catalogue",
     "build:live": "GITHUB_PAGES=true NEXT_PUBLIC_SHOP=on next build",
     "prebuild:live": "npm run catalogue",
+    "postbuild:live": "node scripts/first-things-first.mjs",
     "images": "node scripts/build-images.mjs",
     "local": "cd server && npm run db:local && npm run dev"
   },

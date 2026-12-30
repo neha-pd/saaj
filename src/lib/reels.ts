@@ -14,6 +14,9 @@ export type Reel = {
   video?: string;
   /** Uploaded by staff without its song, so there is no sound to turn on. */
   silent?: boolean;
+  postedAt?: string;
+  /** A stall or an offer that is over: shown with its month, so nobody takes it for a current one. */
+  past?: boolean;
 };
 export type ReelGroup = { tag: string; label: string };
 
@@ -24,5 +27,8 @@ export const reelList: Reel[] = [
   { code: "De8ikSAI4GQ", title: "SAAJ Diwali Special", poster: "/ig/diwali-special.jpg", tags: ["exhibition"] },
   { code: "DezK1YUIDeo", title: "Diwali exhibition, stall 70", poster: "/ig/diwali-exhibition.jpg", tags: ["exhibition"] },
 ];
+
+const month = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+export const reelMonth = (r: Reel) => (r.past && r.postedAt ? month.format(new Date(r.postedAt)) : "");
 
 export const reelPermalink = (code: string) => `https://www.instagram.com/reel/${code}/`;

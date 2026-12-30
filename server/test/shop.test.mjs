@@ -17,8 +17,10 @@ const PORT = 8797;
 const BASE = `http://localhost:${PORT}`;
 const wrangler = `${dir}node_modules/.bin/wrangler`;
 /** A stand-in for Instagram, so the sync can be tested without a real account. */
-const insta = { token: "good-key-0123456789abcdef", media: [], calls: [], down: false };
-const instaServer = createServer((req, res) => {
+const insta = { token: "good-key-0123456789abcdef", media: [], calls: [], down: false, chats: [], sent: [] };
+const instaServer = createServer(async (req, res) => {
+  let sent = "";
+  for await (const part of req) sent += part;
   const url = new URL(req.url, "http://localhost");
   insta.calls.push(url.pathname);
   const send = (status, body) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
@@ -26,6 +28,9 @@ const instaServer = createServer((req, res) => {
   if (url.searchParams.get("access_token") !== insta.token) return send(400, { error: { message: "Session has expired", code: 190 } });
   if (url.pathname.startsWith("/fb/") !== insta.token.startsWith("EAA")) return send(400, { error: { message: "Invalid OAuth access token", code: 190 } });
   if (url.pathname === "/fb/me/assigned_instagram_accounts") return send(200, { data: insta.shared });
+  if (url.pathname === "/fb/178414/conversations") return send(200, { data: insta.chats.map((c) => ({ ...c, messages: { data: c.messages.data.slice(0, 1) } })) });
+  if (url.pathname === "/fb/178414/messages" && req.method === "POST") { insta.sent.push(JSON.parse(sent)); insta.chats[0].messages.data.unshift({ id: "m9", message: JSON.parse(sent).message.text, from: { id: "178414", username: "saaj_unified" }, created_time: new Date().toISOString() }); return send(200, { message_id: "m9" }); }
+  if (url.pathname.startsWith("/fb/chat-")) return send(200, insta.chats.find((c) => url.pathname === `/fb/${c.id}`) ?? {});
   if (url.pathname === "/fb/178414") return send(200, { id: "178414", username: "saaj_unified" });
   if (url.pathname === "/fb/178414/media") return send(200, { data: insta.media.slice(0, 2), paging: {} });
   if (url.pathname === "/me") return send(200, { user_id: "1", username: "saaj_test" });
@@ -396,6 +401,22 @@ test("visits: only totals, only real sarees, no robots, and only for the team to
   assert.deepEqual(r.sarees.map((s) => [s.slug, s.views, s.bags]), [["counted", 1, 1]]);
 });
 
+test("reels: sorted by the words in the caption, and stale invites and offers drop off", async () => {
+  const { groupByWords } = await import("../src/reel-words.ts");
+  const today = Date.parse("2026-12-30T12:00:00Z");
+  const ago = (days) => new Date(today - days * 86_400_000).toISOString();
+  const is = (caption, days = 1) => groupByWords(caption, ago(days), today);
+  assert.equal(is("Day -2\nHappy customer \u2665 #handloomsarees", 140), "review");
+  assert.equal(is("Client diary, green shade. Thank you dear for sharing"), "review");
+  assert.equal(is("Saaj is having its last exhibition for Diwali, stall no 24"), "exhibition");
+  assert.equal(is("Meet us at Rukmini Hall Ponda. Table no 8", 15), "exhibition");
+  assert.equal(is("Meet us at Rukmini Hall Ponda. Table no 8", 17), null, "the stall is over");
+  assert.equal(is("Dual tone lotus butta Maheshwari silk", 110), "newarrival");
+  assert.equal(is("Lemon yellow tissue saree, now at 1500/-", 10), "newarrival");
+  assert.equal(is("Lemon yellow tissue saree, now at 1500/-", 40), null, "an old price");
+  assert.equal(is("So true #handloomsarees #exhibition"), null, "hashtags alone say nothing here");
+});
+
 test("shared links: a saree carries its photo, price and stock, and nothing twice", async () => {
   const html = await (await fetch(`${BASE}/products/counted/`)).text();
   const tag = (name) => [...html.matchAll(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`, "g"))].map((m) => m[1]);
@@ -612,6 +633,33 @@ test("Instagram: reels arrive by hashtag, song reels stay silent, deleted ones l
   const joined = await admin("PUT", { token: insta.token });
   assert.deepEqual([joined.status, joined.data.connected, joined.data.username, joined.data.error, joined.data.reels.length > 0], [200, true, "saaj_unified", "", true]);
   assert.ok(insta.calls.every((c) => c.startsWith("/fb/")), "never sent to the other address");
+
+  // Staff decide where a reel goes; the next hourly check keeps it.
+  const one = joined.data.reels[0].id;
+  const spot = joined.data.groups.at(-1).tag;
+  const place = (body, cookie = staffCookie) => call("PATCH", `/api/admin/reels/${one}`, { cookie, body });
+  assert.equal((await place({ placed: "nonsense" })).status, 400);
+  assert.deepEqual((await place({ placed: spot })).data.reels[0].tags, [spot]);
+  assert.deepEqual((await admin("POST")).data.reels[0].tags, [spot], "kept after a check");
+  assert.equal((await place({ hidden: true })).data.reels[0].hidden, true);
+
+  // Messages: read live, answered within 24 hours, never stored.
+  const them = { id: "555", username: "asha.k" }, us = { id: "178414", username: "saaj_unified" };
+  const said = (id, hoursAgo, from, message, more = {}) => ({ id, message, from, created_time: new Date(Date.now() - hoursAgo * 3600_000).toISOString(), ...more });
+  insta.chats = [
+    { id: "chat-1", participants: { data: [us, them] }, messages: { data: [said("m2", 1, them, "Is the navy one available?"), said("m1", 2, us, "Hello!")] } },
+    { id: "chat-2", participants: { data: [us, { id: "556", username: "old.friend" }] }, messages: { data: [said("m3", 30, { id: "556", username: "old.friend" }, "", { attachments: { data: [{ image_data: { url: "https://cdn.example/p.jpg" } }] } })] } },
+  ];
+  const chats = await call("GET", "/api/admin/chats", { cookie: staffCookie });
+  assert.deepEqual([chats.data.waiting, chats.data.chats.map((c) => [c.name, c.last, c.waiting])], [1, [["asha.k", "Is the navy one available?", true], ["old.friend", "Sent a photo", false]]]);
+  assert.equal((await call("GET", "/api/admin/chats")).status, 401);
+  assert.deepEqual((await call("GET", "/api/admin/chats/chat-1", { cookie: staffCookie })).data.messages.map((m) => [m.text, m.mine]), [["Hello!", true], ["Is the navy one available?", false]]);
+  const answered = await call("POST", "/api/admin/chats/chat-1", { cookie: staffCookie, body: { text: "Yes, 6 pieces." } });
+  assert.deepEqual([answered.status, answered.data.messages.at(-1).text, insta.sent], [200, "Yes, 6 pieces.", [{ recipient: { id: "555" }, message: { text: "Yes, 6 pieces." } }]]);
+  assert.equal((await call("GET", "/api/admin/chats", { cookie: staffCookie })).data.waiting, 0);
+  assert.equal((await call("POST", "/api/admin/chats/chat-2", { cookie: staffCookie, body: { text: "Hi" } })).data.code, "too_late");
+  assert.equal((await call("GET", "/api/admin/chats/..%2F178414", { cookie: staffCookie })).status, 400, "only a conversation's own id");
+  assert.equal(insta.sent.length, 1);
   await call("DELETE", "/api/admin/instagram", { cookie: owner });
   assert.deepEqual([(await admin("GET")).data.connected, (await site()).reels.length], [false, 0]);
 });

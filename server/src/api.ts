@@ -4,6 +4,7 @@ import * as auth from "./auth";
 import * as alerts from "./alerts";
 import * as people from "./customers";
 import * as instagram from "./instagram";
+import * as inbox from "./inbox";
 import * as outreach from "./outreach";
 import { coloursFromPhoto, savePhoto, storePhoto } from "./photos";
 import * as shop from "./shop";
@@ -287,6 +288,12 @@ async function handleAdmin(request: Request, env: Env, method: string, path: str
     case "POST instagram":
       await instagram.syncReels(env);
       return json(await instagram.instagramStatus(env));
+    case "GET chats":
+      return json(await inbox.listChats(env, q.get("more") === "1"));
+    case "GET chats/:id":
+      return json(await inbox.readChat(env, ref));
+    case "POST chats/:id":
+      return json(await inbox.replyTo(env, ref, await body(request)));
     case "PATCH reels/:id":
       return json(await instagram.updateReel(env, ref, await body(request)));
     case "POST reels/:id/video":

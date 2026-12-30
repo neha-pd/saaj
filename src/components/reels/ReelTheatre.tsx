@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { InstagramIcon, PlayIcon } from "@/components/ui/Icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { reelPermalink, type Reel } from "@/lib/reels";
+import { reelMonth, reelPermalink, type Reel } from "@/lib/reels";
 import { site } from "@/lib/site";
 import { ReelMedia } from "./ReelMedia";
 import { useReels } from "./ReelViewer";
@@ -209,6 +209,7 @@ function Stage({ list }: { list: Reel[] }) {
         <p className="mx-auto min-h-[3.4rem] max-w-md font-display text-2xl leading-tight text-balance md:text-3xl" aria-live="polite">
           {current.title}
         </p>
+        <p className="mt-1 min-h-6 text-white/75">{reelMonth(current) && `From ${reelMonth(current)}`}</p>
         <div className="mt-5 flex items-center justify-center gap-3">
           <Round label="Previous reel" onClick={() => go(-1)} disabled={!loops && active === 0}>
             <path d="m14.5 5-7 7 7 7" />

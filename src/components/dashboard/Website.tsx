@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { api, messageOf } from "@/lib/shop-api";
 import { BLANK_SLIDE, HERO, PICTURES, dateRange, slidesToShow, withDefaults, type HeroContent, type Notice, type PictureSlot, type SiteContent } from "@/lib/site-content";
 import { go } from "./Dashboard";
-import { InstagramPanel } from "./InstagramPanel";
 import { PhotoButton } from "./PhotoButton";
 import { ConfirmButton, Field, Panel, Problem, button, choice, input, useAction } from "./ui";
 
@@ -13,7 +12,7 @@ type Entry = Notice & { active: boolean; over: boolean };
 type Site = Omit<SiteContent, "notices"> & { notices: Entry[] };
 
 /** Everything on the public site the team can change without a developer. */
-export function Website({ isOwner }: { isOwner: boolean }) {
+export function Website() {
   const [site, setSite] = useState<Site | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => void api<Site>("admin/site").then(setSite, (e) => setProblem(messageOf(e))), []);
@@ -34,7 +33,6 @@ export function Website({ isOwner }: { isOwner: boolean }) {
           <Notices list={site.notices} onChange={(notices) => setSite({ ...site, notices })} />
           <Slides slides={site.slides} onSaved={(s) => setSite({ ...site, ...s })} />
           <Pictures pictures={site.pictures} onSaved={(s) => setSite({ ...site, ...s })} />
-          <InstagramPanel isOwner={isOwner} />
         </>
       ) : (
         !problem && <p className="py-10 text-center text-ink-soft" role="status">Opening…</p>

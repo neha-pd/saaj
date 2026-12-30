@@ -20,7 +20,9 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/colour-finder.ts` | Fills in a saree's colours from its first photo, for the shop's colour filter |
 | `src/visits.ts` | Counts visits and looks per day, with no cookies, for the Visitors page |
 | `src/search-engines.ts` | Tells Bing and others when a saree changes (indexnow.org) |
-| `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag |
+| `src/instagram.ts` | Brings new Instagram reels to the site every hour, by hashtag, caption or staff's choice |
+| `src/reel-words.ts` | Sorts a reel by the words in its caption |
+| `src/inbox.ts` | Instagram messages: read live, answered from the dashboard or by chat, never stored |
 | `migrations/` | The database's structure |
 
 ## Try it on your computer
@@ -33,7 +35,7 @@ npm run db:local && npm run seed:local        # a local database with the four s
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 36 checks, with their own throwaway database
+npm test                                      # 38 checks, with their own throwaway database
 ```
 
 ## Live since 30 December 2026: https://shopsaaj.com
@@ -53,6 +55,9 @@ To set it up again somewhere else: create the database and the two stores, put t
 `routes`, run `npm run db:live && npm run seed:live`, build, then `npx wrangler deploy --secrets-file <file with SETUP_CODE and APP_KEY>`.
 
 ## Later updates
+
+A page that was open during an update reloads itself once if a file is missing (`src/lib/fresh-start.ts`, put first on every page by
+`scripts/first-things-first.mjs` after the build).
 
 ```bash
 npm test && (cd .. && NEXT_PUBLIC_SITE_URL=https://shopsaaj.com npm run build:live) && npm run deploy
@@ -86,7 +91,10 @@ for the customer's own Gemini app.
 The owner connects Instagram once, in the dashboard under Settings (the steps are written there). The account must be a
 business or creator account.
 
-- A reel shows on the site when its caption has one of the hashtags chosen in Settings, such as #review or #exhibition.
+- Where a reel shows: first what staff chose (dashboard, Instagram, Reels), then a hashtag such as #review or #exhibition, then the words in
+  its caption (this can be switched off). Stalls and offers that are over come last, with their month.
+- Messages: customers start the conversation, and the shop can answer for 24 hours after their last message. Later than that, use the
+  Instagram app. Meta app "SAAJ Website", permissions instagram_basic and instagram_manage_messages, no App Review needed for SAAJ's own account.
 - Reels with their own sound play on the site. Instagram keeps back videos that use its songs: those show their cover and open
   on Instagram. Staff can upload such a video in Settings, and it plays without sound.
 - Meta gives new apps a "Unified login" key, which lasts as long as the owner chose in Meta. Older "Instagram login" keys also work and

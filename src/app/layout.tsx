@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
+import { RELOAD_IF_FILES_ARE_MISSING } from "@/lib/fresh-start";
 import { site } from "@/lib/site";
 import { SHOP_ON } from "@/lib/shop-api";
 import { StoreProvider } from "@/components/store/StoreProvider";
@@ -74,7 +75,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-IN" className={`${fraunces.variable} ${figtree.variable}`}>
       {/* Ask for live prices early, before the page's scripts have loaded. */}
-      <head>{SHOP_ON && <link rel="preload" href="/api/catalogue" as="fetch" crossOrigin="anonymous" />}</head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: RELOAD_IF_FILES_ARE_MISSING }} />
+        {SHOP_ON && <link rel="preload" href="/api/catalogue" as="fetch" crossOrigin="anonymous" />}
+      </head>
       <body className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <a
           href="#main"
