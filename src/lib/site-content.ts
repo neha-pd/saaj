@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { useCatalogue } from "./live-catalogue";
+import { HOME, homeWithDefaults, type HomeContent } from "./home-content";
 import type { CollectionSlug } from "./products";
 
 export type HeroContent = { title: string; accent: string; text: string; button: string; buttonLink: string; photoPhone: string; photoComputer: string; words: "light" | "dark" };
@@ -17,7 +18,7 @@ export type Notice = {
   /** The photo is a finished poster: show it whole, it already says everything. */
   isPoster: boolean;
 };
-export type SiteContent = { slides: HeroContent[]; pictures: Partial<Record<PictureSlot, string>>; notices: Notice[] };
+export type SiteContent = { slides: HeroContent[]; pictures: Partial<Record<PictureSlot, string>>; notices: Notice[]; home: HomeContent };
 
 export const HERO: HeroContent = {
   title: "Handloom sarees,", accent: "chosen with love", text: "From Sanquelim, Goa to your door, anywhere in India.", button: "Shop sarees", buttonLink: "/shop",
@@ -38,7 +39,7 @@ export const withDefaults = (hero?: Partial<HeroContent>): HeroContent =>
   Object.fromEntries((Object.keys(HERO) as (keyof HeroContent)[]).map((k) => [k, hero?.[k] || HERO[k]])) as HeroContent;
 
 export const BLANK_SLIDE: HeroContent = { title: "", accent: "", text: "", button: "", buttonLink: "", photoPhone: "", photoComputer: "", words: "light" };
-const EMPTY: SiteContent = { slides: [BLANK_SLIDE], pictures: {}, notices: [] };
+const EMPTY: SiteContent = { slides: [BLANK_SLIDE], pictures: {}, notices: [], home: HOME };
 
 const untouched = (h: HeroContent) => Object.entries(h).every(([k, v]) => (k === "words" ? v === "light" : v === ""));
 /** What the first screen shows: the team's slides, or the built-in three while they haven't made any. */
@@ -61,8 +62,10 @@ const never = () => () => {};
 export function useSiteContent(): SiteContent {
   const live = useCatalogue().site;
   const page = useSyncExternalStore(never, fromPage, () => (typeof document === "undefined" ? EMPTY : fromPage()));
-  return live ?? page;
+  return live ? { ...live, home: homeWithDefaults(live.home) } : page;
 }
+/** The home page as the team arranged it. */
+export const useHome = () => useSiteContent().home;
 
 const days = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 /** "28 Oct to 1 Nov", "9 to 12 Jan" */

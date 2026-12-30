@@ -1,0 +1,47 @@
+{
+  "name": "Polka Dot Mul Cotton",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-23",
+  "featuredOrder": 5,
+  "price": 1650,
+  "stock": 7,
+  "images": [
+    {
+      "src": "/site/w-polka-1.webp",
+      "alt": "Peach mul cotton saree with big black polka dots"
+    },
+    {
+      "src": "/site/w-polka-2.webp",
+      "alt": "Polka Dot Mul Cotton, the pallu held open"
+    },
+    {
+      "src": "/ig/own-polka.jpg",
+      "alt": "Polka Dot Mul Cotton, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Peach",
+      "hex": "#f3b394"
+    },
+    {
+      "name": "Black",
+      "hex": "#17161a"
+    }
+  ],
+  "description": "Soft apricot mul with big black dots and pompom tassels.",
+  "weave": "",
+  "fabric": "Mul cotton",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "None",
+  "pallu": "Black and white pompom tassels",
+  "collections": [
+    "everyday-elegance"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

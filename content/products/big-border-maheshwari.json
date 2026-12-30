@@ -1,0 +1,48 @@
+{
+  "name": "Big Border Maheshwari",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-08-16",
+  "featuredOrder": 4,
+  "price": 2750,
+  "stock": 3,
+  "images": [
+    {
+      "src": "/site/w-bigborder-1.webp",
+      "alt": "Royal blue Maheshwari saree with a big gold border"
+    },
+    {
+      "src": "/site/w-bigborder-2.webp",
+      "alt": "Big Border Maheshwari, the pallu held open"
+    },
+    {
+      "src": "/ig/own-bigborder.jpg",
+      "alt": "Big Border Maheshwari, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Royal Blue",
+      "hex": "#1f35c8"
+    },
+    {
+      "name": "Gold",
+      "hex": "#c5a059"
+    }
+  ],
+  "description": "Royal blue with fine gold lines and one very big gold border.",
+  "weave": "Pure handloom, silk cotton",
+  "fabric": "Maheshwari",
+  "length": "6.25 m, blouse piece included",
+  "blousePiece": "Included",
+  "care": "",
+  "border": "Big gold border",
+  "pallu": "Broad gold and blue bands",
+  "collections": [
+    "festive-edit",
+    "zari-and-buti"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

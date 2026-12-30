@@ -28,7 +28,7 @@ export async function productPage(request: Request, env: Env, url: URL) {
   if (page.status !== 200) return notFound();
 
   const link = `${env.PUBLIC_URL}/products/${slug}/`;
-  const title = `${saree.name} | ${BRAND}`;
+  const title = `${/saree/i.test(saree.name) ? saree.name : `${saree.name} saree`} | ${BRAND}`;
   const images = saree.photos.map((p) => `${env.PUBLIC_URL}${p.src}`);
   const about = saree.description || `${saree.name} from ${BRAND}.`;
   const product = {
@@ -94,22 +94,19 @@ export async function listPage(request: Request, env: Env, url: URL) {
  * built-in photo flash up first. The page's script reads the same values from #saaj-site.
  */
 export async function homePage(request: Request, env: Env) {
-  const [page, { slides, pictures }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
-  const [hero] = slides;
-  const changed = Object.entries(hero).some(([k, v]) => (k === "words" ? v !== "light" : v !== "")) || slides.length > 1 || Object.keys(pictures).length > 0;
-  if (page.status !== 200 || !changed || !page.headers.get("content-type")?.startsWith("text/html")) return page;
+  const [page, { home, pictures }] = await Promise.all([env.ASSETS.fetch(request), publicSite(env)]);
+  if (page.status !== 200 || !page.headers.get("content-type")?.startsWith("text/html")) return page;
 
-  const words = (value: string) => ({ element: (e: Element) => void (value && e.setInnerContent(value)) });
+  const words = (value: string) => ({ element: (e: Element) => void e.setInnerContent(value) });
   const srcset = (src: string) => (src.startsWith("/site/") ? [480, 828, 1200, 1920].map((w) => `${src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`) : [`${src}?w=828 720w`, `${src}?w=1920 1800w`]).join(", ");
   const html = new HTMLRewriter()
-    .on("[data-hero=title]", words(hero.title))
-    .on("[data-hero=accent]", words(hero.accent))
-    .on("[data-hero=text]", words(hero.text))
-    .on("[data-hero=button]", { element: (e) => { if (hero.button) e.setInnerContent(hero.button); if (hero.buttonLink) e.setAttribute("href", hero.buttonLink); } })
-    .on("[data-hero=section]", { element: (e) => void e.setAttribute("data-words", hero.words) })
-    .on("[data-hero=computer]", { element: (e) => void (hero.photoComputer && e.setAttribute("srcset", srcset(hero.photoComputer))) })
-    .on("[data-hero=phone]", { element: (e) => { if (hero.photoPhone) { e.setAttribute("srcset", srcset(hero.photoPhone)); e.setAttribute("src", `${hero.photoPhone}?w=1200`); e.setAttribute("alt", ""); } } })
-    .on("head", { element: (e) => void e.append(`<script id="saaj-site" type="application/json">${scriptJson({ slides, pictures })}</script>`, { html: true }) })
+    .on("[data-hero=title]", words(home.title))
+    .on("[data-hero=text]", words(home.text))
+    .on("[data-hero=button]", { element: (e) => { e.setInnerContent(home.button); e.setAttribute("href", home.buttonLink); } })
+    .on("[data-hero=photo]", { element: (e) => { e.setAttribute("srcset", srcset(home.photo)); e.setAttribute("src", home.photo.startsWith("/site/") ? home.photo : `${home.photo}?w=1200`); } })
+    // The browser asks for the first photo before the page's scripts run.
+    .on('link[rel="preload"][as="image"]', { element: (e) => void e.setAttribute("imagesrcset", srcset(home.photo)) })
+    .on("head", { element: (e) => void e.append(`<script id="saaj-site" type="application/json">${scriptJson({ home, pictures })}</script>`, { html: true }) })
     .transform(page);
   const headers = new Headers(html.headers);
   headers.delete("etag"); // the file's own tag would hide a changed first screen

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Coin } from "@/components/ui/Logo";
+import { Roundel } from "@/components/ui/Logo";
 import { api } from "@/lib/shop-api";
 import { go } from "./Dashboard";
 import type { Staff } from "./types";
@@ -114,7 +114,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
 const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="grid min-h-dvh place-items-center bg-rose-50 px-4 py-10">
     <div className="w-full max-w-sm">
-      <Coin className="mx-auto size-16" />
+      <Roundel className="mx-auto size-16" />
       <div className="mt-6 space-y-5 rounded-3xl bg-white p-6 sm:p-8">
         <h1 className="text-[1.9rem] leading-tight">{title}</h1>
         {children}

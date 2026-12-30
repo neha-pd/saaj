@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
 import { thisIsTheTeam } from "@/lib/visits";
 import { BagIcon, FilterIcon, GlobeIcon, InstagramIcon, ShopIcon, UserIcon } from "@/components/ui/Icons";
-import { Coin } from "@/components/ui/Logo";
+import { Roundel } from "@/components/ui/Logo";
 import { Customers } from "./Customers";
 import { Instagram, loadChats } from "./Instagram";
 import { Orders } from "./Orders";
@@ -136,7 +136,7 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
     <div className="min-h-dvh bg-ivory-100 pb-8 max-lg:-mb-16 max-lg:pb-24">
       <header className="sticky top-0 z-30 border-b border-sand-300 bg-white">
         <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4 sm:px-6">
-          <Coin className="size-10" />
+          <Roundel className="size-10" />
           <p className="font-display text-[1.6rem] leading-none text-navy-800">SAAJ</p>
           <nav aria-label="Dashboard" className="ml-6 hidden gap-1 lg:flex">
             {TABS.map((t) => (

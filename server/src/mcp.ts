@@ -75,6 +75,8 @@ export function buildServer(env: Env, me: shop.Actor) {
     weave: f.weave.optional(),
     length: f.length.optional().describe("e.g. 5.5 m"),
     blousePiece: f.blousePiece.optional().describe("e.g. Included, unstitched, 0.8 m"),
+    border: f.border.optional().describe("e.g. Gold with green parrots"),
+    pallu: f.pallu.optional().describe("The decorative end, e.g. Maroon with gold lotuses"),
     care: f.care.optional(),
     badge: f.badge.optional().describe("Small label on the photo, e.g. Back in stock"),
     collections: f.collections.optional(),

@@ -17,6 +17,8 @@ export type Reel = {
   postedAt?: string;
   /** A stall or an offer that is over: shown with its month, so nobody takes it for a current one. */
   past?: boolean;
+  /** The saree it shows: its price and an Add button go under the reel. */
+  saree?: string;
 };
 export type ReelGroup = { tag: string; label: string };
 

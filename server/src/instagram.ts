@@ -120,7 +120,7 @@ export async function syncReels(env: Env) {
   }
 }
 
-type Row = { id: string; code: string; caption: string; tags: string; cover_url: string; video_url: string; upload: string; hidden: number; posted_at: string; placed: string };
+type Row = { id: string; code: string; caption: string; tags: string; cover_url: string; video_url: string; upload: string; hidden: number; posted_at: string; placed: string; saree: string };
 type Group = { tag: string; label: string };
 
 const reelTags = async (env: Env) => JSON.parse((await setting(env, "reel_tags")) || "[]") as Group[];
@@ -152,6 +152,7 @@ const view = (r: Row, groups: Group[], words: boolean) => {
     ...((r.upload || r.video_url) && { video: r.upload ? `/photos/${r.upload}` : `/api/reels/${r.id}/video` }),
     ...(r.upload && { silent: true }),
     postedAt: r.posted_at,
+    ...(r.saree && { saree: r.saree }),
     hidden: r.hidden === 1,
     guessed: Boolean(guess) && mine.length > 0,
     placed: placed[0]?.tag ?? "",
@@ -162,7 +163,7 @@ const view = (r: Row, groups: Group[], words: boolean) => {
 /** For the website: newest first, with stalls and offers that are over at the end. Only reels that belong to one of the groups. */
 export async function publicReels(env: Env) {
   const [groups, words, { results }] = await Promise.all([reelTags(env), byWords(env), env.DB.prepare("SELECT * FROM reels WHERE hidden = 0 ORDER BY posted_at DESC").all<Row>()]);
-  const reels = results.map((r) => view(r, groups, words)).filter((r) => r.tags.length).sort((a, b) => Number(a.past) - Number(b.past)).map(({ hidden: _hidden, id: _id, guessed: _guessed, placed: _placed, ...r }) => r);
+  const reels = results.map((r) => view(r, groups, words)).filter((r) => r.tags.length || r.saree).sort((a, b) => Number(a.past) - Number(b.past)).map(({ hidden: _hidden, id: _id, guessed: _guessed, placed: _placed, ...r }) => r);
   return { reels, groups: groups.filter((g) => reels.some((r) => r.tags.includes(g.tag))) };
 }
 
@@ -200,9 +201,10 @@ export async function saveReelTags(env: Env, input: unknown) {
 }
 
 export async function updateReel(env: Env, id: string, input: unknown) {
-  const d = parse(z.object({ hidden: z.boolean().optional(), placed: z.string().max(41).optional() }), input);
+  const d = parse(z.object({ hidden: z.boolean().optional(), placed: z.string().max(41).optional(), saree: z.string().max(140).optional() }), input);
   if (d.placed && !(await reelTags(env)).some((g) => g.tag === d.placed)) throw new ShopError(400, "Choose one of the groups.");
-  const done = await env.DB.prepare("UPDATE reels SET hidden = COALESCE(?1, hidden), placed = COALESCE(?2, placed) WHERE id = ?3").bind(d.hidden === undefined ? null : Number(d.hidden), d.placed ?? null, id).run();
+  if (d.saree && !(await env.DB.prepare("SELECT 1 FROM sarees WHERE slug = ?").bind(d.saree).first())) throw new ShopError(400, "That saree isn't in the shop any more.");
+  const done = await env.DB.prepare("UPDATE reels SET hidden = COALESCE(?1, hidden), placed = COALESCE(?2, placed), saree = COALESCE(?4, saree) WHERE id = ?3").bind(d.hidden === undefined ? null : Number(d.hidden), d.placed ?? null, id, d.saree ?? null).run();
   if (!done.meta.changes) throw new ShopError(404, "That reel isn't here any more.", "not_found");
   return instagramStatus(env);
 }

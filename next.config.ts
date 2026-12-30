@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
     async redirects() {
       return [{ source: "/admin", destination: "/admin/index.html", permanent: false }];
     },
+    // While designing: `SHOP_SERVER=http://localhost:8788 NEXT_PUBLIC_SHOP=on next dev` uses a local copy of the backend.
+    ...(process.env.SHOP_SERVER && {
+      async rewrites() {
+        return ["api", "photos"].map((p) => ({ source: `/${p}/:path*`, destination: `${process.env.SHOP_SERVER}/${p}/:path*` }));
+      },
+    }),
   }),
   turbopack: {
     rules: {

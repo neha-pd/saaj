@@ -1,39 +1,46 @@
 {
-  "name": "Peacock Blue Motif Pallu Saree",
-  "nameIsPlaceholder": true,
+  "name": "Peacock Blue Motif Pallu",
+  "nameIsPlaceholder": false,
   "hidden": false,
   "added": "2026-10-29",
-  "featuredOrder": 3,
-  "price": null,
+  "featuredOrder": 10,
+  "price": 3850,
+  "stock": 1,
   "images": [
     {
-      "src": "/site/p-peacock.webp",
-      "alt": "Peacock blue saree with a silver border and a pallu woven with colourful motifs, worn against a stone wall"
+      "src": "/site/w-peacock-1.webp",
+      "alt": "Peacock blue saree with a silver border and a patterned pallu"
+    },
+    {
+      "src": "/site/w-peacock-2.webp",
+      "alt": "Peacock Blue Motif Pallu, the pallu held open"
     },
     {
       "src": "/ig/peacock-blue-pallu.jpg",
-      "alt": "Peacock blue saree with silver-toned butis, a silver border and a pallu woven with colourful motifs"
+      "alt": "Peacock blue saree with a woven pallu on a stand",
+      "own": true
     }
   ],
   "colours": [
     {
       "name": "Peacock Blue",
-      "hex": "#1f7fb0"
+      "hex": "#0b6f8f"
     },
     {
       "name": "Silver",
-      "hex": "#c9ccd1"
+      "hex": "#c3c5c9"
     }
   ],
-  "description": "A peacock blue drape with silver-toned butis and border, opening into a richly patterned pallu woven with multicolour motifs and finished with tassels.",
+  "description": "Peacock blue and silver, with birds and flowers woven into the pallu.",
   "weave": "",
-  "fabric": "",
+  "fabric": "Handloom",
   "length": "",
   "blousePiece": "",
   "care": "",
+  "border": "Broad silver",
+  "pallu": "Silver, woven with birds and flowers",
   "collections": [
-    "festive-edit",
-    "zari-and-buti"
+    "festive-edit"
   ],
   "badge": "",
   "instagramUrl": "https://www.instagram.com/p/DezNEKhCHOp/"

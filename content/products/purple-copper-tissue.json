@@ -1,0 +1,47 @@
+{
+  "name": "Purple Copper Tissue",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-07-24",
+  "featuredOrder": 3,
+  "price": 1850,
+  "stock": 2,
+  "images": [
+    {
+      "src": "/site/w-tissue-1.webp",
+      "alt": "Purple tissue saree with a copper shine"
+    },
+    {
+      "src": "/site/w-tissue-2.webp",
+      "alt": "Purple Copper Tissue, the pallu held open"
+    },
+    {
+      "src": "/ig/own-tissue.jpg",
+      "alt": "Purple Copper Tissue, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Purple",
+      "hex": "#5c2a56"
+    },
+    {
+      "name": "Gold",
+      "hex": "#b27a3c"
+    }
+  ],
+  "description": "Purple one way, copper the other. Soft and light to wear.",
+  "weave": "Handloom",
+  "fabric": "Tissue",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Slim magenta edge",
+  "pallu": "Yellow tassels",
+  "collections": [
+    "festive-edit"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

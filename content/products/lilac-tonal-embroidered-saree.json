@@ -1,18 +1,24 @@
 {
-  "name": "Lilac Tonal Embroidered Saree",
-  "nameIsPlaceholder": true,
+  "name": "Lilac Tonal Embroidered",
+  "nameIsPlaceholder": false,
   "hidden": false,
   "added": "2026-10-28",
-  "featuredOrder": 4,
-  "price": null,
+  "featuredOrder": 12,
+  "price": 2200,
+  "stock": 3,
   "images": [
     {
-      "src": "/site/p-lilac.webp",
-      "alt": "Lilac saree covered in tonal floral embroidery, worn on a veranda"
+      "src": "/site/w-lilac-1.webp",
+      "alt": "Lilac saree embroidered all over in the same colour"
+    },
+    {
+      "src": "/site/w-lilac-2.webp",
+      "alt": "Lilac Tonal Embroidered, the pallu held open"
     },
     {
       "src": "/ig/lilac-embroidered.jpg",
-      "alt": "Woman in a soft lilac saree covered in tonal floral embroidery, standing in a garden"
+      "alt": "Woman wearing a lilac embroidered saree",
+      "own": true
     }
   ],
   "colours": [
@@ -21,12 +27,14 @@
       "hex": "#b99aa6"
     }
   ],
-  "description": "A soft lilac drape covered in delicate tonal floral embroidery — understated, airy and easy to wear from day to evening.",
+  "description": "Soft lilac, embroidered all over in its own colour.",
   "weave": "",
-  "fabric": "",
+  "fabric": "Handloom",
   "length": "",
   "blousePiece": "",
   "care": "",
+  "border": "Plain",
+  "pallu": "Black and white tassels",
   "collections": [
     "embroidered",
     "everyday-elegance"

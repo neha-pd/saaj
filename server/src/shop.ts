@@ -27,12 +27,13 @@ export const MAX_QTY = 10;
 
 type SareeRow = {
   slug: string; name: string; code: string | null; price: number | null; mrp: number | null; stock: number | null;
-  description: string; fabric: string; weave: string; length: string; blouse_piece: string; care: string;
+  description: string; fabric: string; weave: string; length: string; blouse_piece: string; care: string; border: string; pallu: string;
   badge: string; instagram_url: string; collections: string; colours: string; photos: string;
   rank: number; hidden: number; name_is_placeholder: number; added: string; updated_at: string;
 };
 
-export type Photo = { src: string; alt: string; width: number; height: number };
+/** `own`: SAAJ's own photo of the saree, not a styled one. The website says so on the photo. */
+export type Photo = { src: string; alt: string; width: number; height: number; own?: boolean };
 
 const toSaree = (r: SareeRow) => ({
   slug: r.slug,
@@ -47,6 +48,8 @@ const toSaree = (r: SareeRow) => ({
   length: r.length,
   blousePiece: r.blouse_piece,
   care: r.care,
+  border: r.border,
+  pallu: r.pallu,
   badge: r.badge,
   instagramUrl: r.instagram_url,
   collections: JSON.parse(r.collections) as string[],
@@ -75,12 +78,14 @@ export const sareeFields = {
   length: text(120),
   blousePiece: text(120),
   care: text(500),
+  border: text(120),
+  pallu: text(160),
   badge: text(40),
   instagramUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, hostname: /(^|\.)instagram\.com$/, error: "Use an instagram.com link." })]),
   collections: z.array(z.enum(COLLECTIONS)).max(COLLECTIONS.length),
   /** The shade is optional, so staff can simply say "navy" in chat. */
   colours: z.array(z.object({ name: text(40).min(1), hex: z.string().regex(/^#[0-9a-f]{6}$/i, "Pick a colour.").optional() }).transform((c) => ({ name: c.name, hex: c.hex ?? hexFor(c.name) ?? "#8c8c8e" }))).max(8),
-  photos: z.array(z.object({ src: z.string().regex(/^\/(photos|site|ig|uploads)\/[\w./-]+$/), alt: text(200), width: z.number().int().positive(), height: z.number().int().positive() })).max(MAX_PHOTOS),
+  photos: z.array(z.object({ src: z.string().regex(/^\/(photos|site|ig|uploads)\/[\w./-]+$/), alt: text(200), width: z.number().int().positive(), height: z.number().int().positive(), own: z.boolean().optional() })).max(MAX_PHOTOS),
   rank: z.number().int().min(1).max(999),
   hidden: z.boolean(),
   nameIsPlaceholder: z.boolean(),
@@ -90,7 +95,7 @@ export type SareeChanges = z.infer<typeof sareeChanges>;
 
 const COLUMN: Record<keyof SareeChanges, string> = {
   name: "name", code: "code", price: "price", mrp: "mrp", stock: "stock", description: "description", fabric: "fabric", weave: "weave",
-  length: "length", blousePiece: "blouse_piece", care: "care", badge: "badge", instagramUrl: "instagram_url",
+  length: "length", blousePiece: "blouse_piece", care: "care", border: "border", pallu: "pallu", badge: "badge", instagramUrl: "instagram_url",
   collections: "collections", colours: "colours", photos: "photos", rank: "rank", hidden: "hidden", nameIsPlaceholder: "name_is_placeholder",
 };
 
@@ -110,7 +115,7 @@ export async function listSarees(env: Env, opts: { search?: string; onlyVisible?
   const { results } = await env.DB.prepare(`SELECT * FROM sarees ${opts.onlyVisible ? "WHERE hidden = 0" : ""} ORDER BY added DESC, slug`).all<SareeRow>();
   const words = (opts.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   return results.map(toSaree).filter((s) => {
-    const all = [s.name, s.code, s.slug, s.fabric, s.weave, s.description, ...s.colours.map((c) => c.name), ...s.collections].join(" ").toLowerCase();
+    const all = [s.name, s.code, s.slug, s.fabric, s.weave, s.border, s.pallu, s.description, ...s.colours.map((c) => c.name), ...s.collections].join(" ").toLowerCase();
     return words.every((w) => all.includes(w));
   });
 }
@@ -208,6 +213,8 @@ export async function publicCatalogue(env: Env) {
       length: s.length || null,
       blousePiece: s.blousePiece || null,
       care: s.care || null,
+      border: s.border || null,
+      pallu: s.pallu || null,
       collections: s.collections,
       listedOrder: i + 1,
       rank: s.rank,

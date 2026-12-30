@@ -1,0 +1,48 @@
+{
+  "name": "Lotus Butta Maheshwari",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-09-12",
+  "featuredOrder": 16,
+  "price": 2650,
+  "stock": 3,
+  "images": [
+    {
+      "src": "/site/w-lotus-1.webp",
+      "alt": "Aubergine Maheshwari saree with gold lotus motifs"
+    },
+    {
+      "src": "/site/w-lotus-2.webp",
+      "alt": "Lotus Butta Maheshwari, the pallu held open"
+    },
+    {
+      "src": "/ig/own-lotus.jpg",
+      "alt": "Lotus Butta Maheshwari, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Purple",
+      "hex": "#43203f"
+    },
+    {
+      "name": "Gold",
+      "hex": "#c5a059"
+    }
+  ],
+  "description": "Dual tone aubergine with gold lotuses and bright tassels.",
+  "weave": "Handloom, silk by cotton",
+  "fabric": "Maheshwari",
+  "length": "",
+  "blousePiece": "Running blouse piece included",
+  "care": "",
+  "border": "Gold bands",
+  "pallu": "Gold bands, green and blue tassels",
+  "collections": [
+    "zari-and-buti",
+    "festive-edit"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { COLLECTIONS, parse } from "./shop";
 import { ShopError, now, randomId } from "./util";
+import { SECTIONS, homeWithDefaults, type HomeContent } from "../../src/lib/home-content";
 
 const line = (max: number) => z.string().trim().max(max);
 const picture = z.union([z.literal(""), z.string().regex(/^\/(photos|site|ig)\/[\w./-]+$/, "Choose a photo again.")]);
@@ -22,16 +23,37 @@ const EMPTY_HERO: Hero = { title: "", accent: "", text: "", button: "", buttonLi
 const SLOTS = [...COLLECTIONS, "ordering"] as const;
 const pictures = z.partialRecord(z.enum(SLOTS), picture);
 
+/* The home page: big photo with price tags, order of the sections, and their words. See src/lib/home-content.ts. */
+const slug = z.string().regex(/^[a-z0-9-]{1,140}$/, "Choose a saree again.");
+const percent = z.number().min(0).max(100).transform((n) => Math.round(n * 10) / 10);
+const section = z.enum(SECTIONS);
+const amount = z.number().int("Use whole rupees.").min(1, "Write an amount above zero.").max(10_000_000);
+const home = z
+  .object({
+    photo: picture, title: line(80), text: line(160), button: line(30), buttonLink: link,
+    tags: z.array(z.object({ slug, x: percent, y: percent })).max(12, "At most 12 price tags on one photo."),
+    order: z.array(section).max(SECTIONS.length), off: z.array(section).max(SECTIONS.length),
+    fabricPictures: z.record(z.string().max(120), slug), fabricsOff: z.array(line(120)).max(60),
+    freshTitle: line(50), freshPicks: z.array(slug).max(8),
+    low: amount, high: amount,
+    reelsTitle: line(50), customersTitle: line(50), stallsTitle: line(50),
+    stalls: z.array(z.object({ town: line(40), place: line(100), days: line(60) })).max(12, "At most 12 stalls."),
+    aboutTitle: line(50), aboutText: line(500), aboutPhoto: picture,
+  })
+  .partial();
+
 async function stored(env: Env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'site'").first<{ value: string }>();
-  const site = row ? (JSON.parse(row.value) as { slides?: Partial<Hero>[]; pictures?: Record<string, string> }) : {};
-  return { slides: (site.slides?.length ? site.slides : [{}]).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: site.pictures ?? {} };
+  const site = row ? (JSON.parse(row.value) as { slides?: Partial<Hero>[]; pictures?: Record<string, string>; home?: Partial<HomeContent> }) : {};
+  return { slides: (site.slides?.length ? site.slides : [{}]).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: site.pictures ?? {}, home: homeWithDefaults(site.home) };
 }
 
 export async function saveSite(env: Env, input: unknown) {
-  const change = parse(z.object({ slides: z.array(hero.partial()).min(1, "Keep at least one slide.").max(MAX_SLIDES, `At most ${MAX_SLIDES} slides.`).optional(), pictures: pictures.optional() }), input);
+  const change = parse(z.object({ slides: z.array(hero.partial()).min(1, "Keep at least one slide.").max(MAX_SLIDES, `At most ${MAX_SLIDES} slides.`).optional(), pictures: pictures.optional(), home: home.optional() }), input);
   const site = await stored(env);
-  const next = { slides: (change.slides ?? site.slides).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: Object.fromEntries(Object.entries({ ...site.pictures, ...change.pictures }).filter(([, src]) => src)) };
+  const newHome = homeWithDefaults({ ...site.home, ...change.home });
+  if (newHome.high < newHome.low) throw new ShopError(400, "The last price box must start above the first one.");
+  const next = { slides: (change.slides ?? site.slides).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: Object.fromEntries(Object.entries({ ...site.pictures, ...change.pictures }).filter(([, src]) => src)), home: newHome };
   await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('site', ?1) ON CONFLICT (key) DO UPDATE SET value = ?1").bind(JSON.stringify(next)).run();
   return next;
 }

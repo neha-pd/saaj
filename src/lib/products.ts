@@ -15,6 +15,8 @@ export type ProductImage = {
   alt: string;
   width: number;
   height: number;
+  /** SAAJ's own photo of the saree, not a styled one. The page says so on it. */
+  own?: boolean;
 };
 
 export type Colour = { name: string; hex: string };
@@ -37,6 +39,9 @@ export type Product = {
   length: string | null;
   blousePiece: string | null;
   care: string | null;
+  border?: string | null;
+  /** The decorative end of the saree. */
+  pallu?: string | null;
   collections: CollectionSlug[];
   /** Lower = more recently posted on Instagram. Used for "Newest". */
   listedOrder: number;

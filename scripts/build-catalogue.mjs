@@ -44,7 +44,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
   for (const img of p.images ?? []) {
     try {
       const { width, height } = await sharp(join(root, "public", img.src)).metadata();
-      images.push({ src: img.src, alt: blank(img.alt) ?? p.name, width, height });
+      images.push({ src: img.src, alt: blank(img.alt) ?? p.name, width, height, ...(img.own && { own: true }) });
     } catch {
       problems.push(`${where}: photo not found in public/: ${img.src}`);
     }
@@ -64,6 +64,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
     length: blank(p.length),
     blousePiece: blank(p.blousePiece),
     care: blank(p.care),
+    border: blank(p.border),
+    pallu: blank(p.pallu),
     collections: p.collections ?? [],
     added: String(p.added ?? ""),
     rank: Number(p.featuredOrder) || 99,

@@ -1,18 +1,24 @@
 {
-  "name": "Rani Pink Buti Saree",
-  "nameIsPlaceholder": true,
+  "name": "Rani Pink Buti",
+  "nameIsPlaceholder": false,
   "hidden": false,
   "added": "2026-10-30",
-  "featuredOrder": 2,
-  "price": null,
+  "featuredOrder": 9,
+  "price": 2499,
+  "stock": 2,
   "images": [
     {
-      "src": "/site/p-rani.webp",
-      "alt": "Rani pink saree with gold butis and a gold border, worn in front of a teak door"
+      "src": "/site/w-rani-1.webp",
+      "alt": "Rani pink saree with gold dots and a wide gold border"
+    },
+    {
+      "src": "/site/w-rani-2.webp",
+      "alt": "Rani Pink Buti, the pallu held open"
     },
     {
       "src": "/ig/rani-pink-buti.jpg",
-      "alt": "Woman wearing a rani pink saree with gold butis, gold border and a lustrous pallu"
+      "alt": "Woman wearing a rani pink saree with gold butis and a gold border",
+      "own": true
     }
   ],
   "colours": [
@@ -25,12 +31,14 @@
       "hex": "#c5a059"
     }
   ],
-  "description": "Vivid rani pink with a lustrous finish, dotted with gold-toned butis and edged with a gleaming gold border — shown here styled with traditional gold jewellery.",
+  "description": "Full rani pink with gold dots all over and a wide peach-gold border.",
   "weave": "",
-  "fabric": "",
+  "fabric": "Handloom",
   "length": "",
   "blousePiece": "",
   "care": "",
+  "border": "Wide peach gold",
+  "pallu": "Broad gold band",
   "collections": [
     "festive-edit",
     "zari-and-buti"

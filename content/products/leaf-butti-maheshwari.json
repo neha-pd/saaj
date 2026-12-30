@@ -1,0 +1,48 @@
+{
+  "name": "Leaf Butti Maheshwari",
+  "nameIsPlaceholder": false,
+  "hidden": false,
+  "added": "2026-06-28",
+  "featuredOrder": 11,
+  "price": 2450,
+  "stock": 4,
+  "images": [
+    {
+      "src": "/site/w-leaf-1.webp",
+      "alt": "Mustard Maheshwari saree with a wide maroon border"
+    },
+    {
+      "src": "/site/w-leaf-2.webp",
+      "alt": "Leaf Butti Maheshwari, the pallu held open"
+    },
+    {
+      "src": "/ig/own-leaf.jpg",
+      "alt": "Leaf Butti Maheshwari, the cloth up close",
+      "own": true
+    }
+  ],
+  "colours": [
+    {
+      "name": "Mustard",
+      "hex": "#e0a31c"
+    },
+    {
+      "name": "Maroon",
+      "hex": "#6d1427"
+    }
+  ],
+  "description": "Mustard with little woven leaves and a wide maroon border.",
+  "weave": "Handloom silk",
+  "fabric": "Maheshwari",
+  "length": "",
+  "blousePiece": "",
+  "care": "",
+  "border": "Wide maroon and gold",
+  "pallu": "Maroon with woven leaves",
+  "collections": [
+    "festive-edit",
+    "zari-and-buti"
+  ],
+  "badge": "",
+  "instagramUrl": ""
+}

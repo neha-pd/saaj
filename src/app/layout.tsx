@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import "./globals.css";
 import { RELOAD_IF_FILES_ARE_MISSING } from "@/lib/fresh-start";
 import { site } from "@/lib/site";
@@ -19,8 +19,7 @@ import { QuickView } from "@/components/product/QuickView";
 import { ReelViewerProvider } from "@/components/reels/ReelViewer";
 import { getReels } from "@/lib/reels.server";
 
-const fraunces = Fraunces({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-fraunces", display: "swap" });
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -41,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1d2a4f",
+  themeColor: "#10233f",
 };
 
 const store = {
@@ -73,7 +72,7 @@ const organizationJsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${fraunces.variable} ${figtree.variable}`}>
+    <html lang="en-IN" className={anek.variable}>
       {/* Ask for live prices early, before the page's scripts have loaded. */}
       <head>
         <script dangerouslySetInnerHTML={{ __html: RELOAD_IF_FILES_ARE_MISSING }} />
