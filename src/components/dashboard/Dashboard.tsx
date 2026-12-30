@@ -5,32 +5,39 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
 import { thisIsTheTeam } from "@/lib/visits";
-import { BagIcon, FilterIcon, GlobeIcon, InstagramIcon, ShopIcon, UserIcon } from "@/components/ui/Icons";
 import { Roundel } from "@/components/ui/Logo";
 import { Customers } from "./Customers";
-import { Instagram, loadChats } from "./Instagram";
+import { Desk } from "./desk";
+import { Icon, type IconName } from "./icons";
+import { Instagram, loadChats, type Chat } from "./Instagram";
 import { Orders } from "./Orders";
 import { Posters } from "./Posters";
 import { Sarees } from "./Sarees";
 import { SettingsView } from "./Settings";
 import { SignIn } from "./SignIn";
+import { Today } from "./Today";
 import type { Staff, Summary } from "./types";
-import { button } from "./ui";
+import { PageTitle, button } from "./ui";
 import { Visitors } from "./Visitors";
 import { Website } from "./Website";
 
 const TABS = [
-  { id: "orders", label: "Orders", icon: BagIcon },
-  { id: "sarees", label: "Sarees", icon: ShopIcon },
-  { id: "customers", label: "Customers", icon: UserIcon },
-  { id: "instagram", label: "Instagram", icon: InstagramIcon },
-  { id: "website", label: "Website", icon: GlobeIcon },
-  // On phones Posters and Visitors are reached from Website, so six tabs fit the bar.
-  { id: "posters", label: "Posters", icon: null },
-  { id: "visitors", label: "Visitors", icon: null },
-  { id: "settings", label: "Settings", icon: FilterIcon },
-] as const;
+  { id: "today", label: "Today" },
+  { id: "orders", label: "Orders" },
+  { id: "sarees", label: "Sarees" },
+  { id: "customers", label: "Customers" },
+  { id: "instagram", label: "Instagram" },
+  { id: "website", label: "Website" },
+  { id: "posters", label: "Posters" },
+  { id: "visitors", label: "Visitors" },
+  { id: "settings", label: "Settings" },
+  // Phones only: the pages that don't fit in the bar.
+  { id: "more", label: "More" },
+] as const satisfies { id: IconName; label: string }[];
 type Tab = (typeof TABS)[number]["id"];
+/** The bar on phones. Everything else is under More. */
+const BAR: Tab[] = ["today", "orders", "sarees", "instagram", "more"];
+const MORE_COLOURS = ["var(--sun)", "var(--mint)", "var(--blush)", "var(--blue)", "var(--coral)"];
 
 /** Moves around the dashboard by changing the address, so Back and shared links work. */
 export function go(params: Record<string, string | null>, replace = false) {
@@ -75,15 +82,25 @@ export function Dashboard() {
 
 function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => void }) {
   const params = useSearchParams();
-  const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "orders";
+  // Older links to a list of orders have no tab in them.
+  const tab: Tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? (params.has("queue") || params.has("q") ? "orders" : "today");
   const [summary, setSummary] = useState<Summary | null>(null);
   /** Goes up whenever something changed, so lists reload. */
   const [version, setVersion] = useState(0);
   useEffect(thisIsTheTeam, []);
-  /** Instagram customers waiting for an answer. */
-  const [chats, setChats] = useState(0);
+  /** Instagram customers waiting for an answer. The Instagram page keeps the number right while it is open. */
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [waitingChats, setWaitingChats] = useState(0);
   useEffect(() => {
-    const load = () => document.visibilityState === "visible" && void loadChats().then((r) => setChats(r.waiting), () => {});
+    const load = () =>
+      document.visibilityState === "visible" &&
+      void loadChats().then(
+        (r) => {
+          setChats(r.chats.filter((c) => c.waiting));
+          setWaitingChats(r.waiting);
+        },
+        () => {},
+      );
     load();
     const timer = setInterval(load, 120_000);
     return () => clearInterval(timer);
@@ -112,69 +129,81 @@ function SignedIn({ staff, onSignedOut }: { staff: Staff; onSignedOut: () => voi
     };
   }, [changed]);
 
-  const waiting = summary?.newOrders ?? 0;
+  const fresh = summary?.newOrders ?? 0;
   useEffect(() => {
-    document.title = waiting ? `(${waiting}) SAAJ dashboard` : "SAAJ dashboard";
-  }, [waiting]);
+    document.title = fresh ? `(${fresh}) SAAJ dashboard` : "SAAJ dashboard";
+  }, [fresh]);
 
-  /** A fresh tab, without what was open in the one before. */
+  /** A fresh page, without what was open in the one before. */
   const open = (id: Tab) => {
     for (const k of [...new URLSearchParams(window.location.search).keys()]) if (k !== "tab") go({ [k]: null }, true);
-    go({ tab: id === "orders" ? null : id });
+    go({ tab: id === "today" ? null : id });
     window.scrollTo(0, 0);
   };
-  const news: Partial<Record<Tab, number>> = { orders: waiting, instagram: chats };
+  // Every order that waits for the team, once: a new order is in the server's "to collect" too.
+  const news: Partial<Record<Tab, number>> = { orders: summary ? summary.toCollect + summary.toShip : 0, instagram: waitingChats };
   const badge = (id: Tab) =>
     news[id] ? (
-      <span className="grid min-w-5 place-items-center rounded-full bg-rose-600 px-1.5 text-xs leading-5 text-white">
-        {news[id]}
-        <span className="sr-only"> new</span>
+      <span className="dh-n">
+        {news[id]! > 99 ? "99+" : news[id]}
+        <span className="sr-only"> waiting</span>
       </span>
     ) : null;
+  const isOwner = staff.role === "owner";
+  const link = (id: Tab, label: string, on: boolean) => (
+    <button key={id} type="button" aria-current={on ? "page" : undefined} onClick={() => open(id)}>
+      <Icon name={id} />
+      {label}
+      {badge(id)}
+    </button>
+  );
 
   return (
-    <div className="min-h-dvh bg-ivory-100 pb-8 max-lg:-mb-16 max-lg:pb-24">
-      <header className="sticky top-0 z-30 border-b border-sand-300 bg-white">
-        <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4 sm:px-6">
-          <Roundel className="size-10" />
-          <p className="font-display text-[1.6rem] leading-none text-navy-800">SAAJ</p>
-          <nav aria-label="Dashboard" className="ml-6 hidden gap-1 lg:flex">
-            {TABS.map((t) => (
-              <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 transition-colors ${tab === t.id ? "bg-navy-800 text-white" : "text-navy-800 hover:bg-navy-100"}`}>
-                {t.label}
-                {badge(t.id)}
-              </button>
-            ))}
-          </nav>
-          <p className="ml-auto truncate text-ink-soft max-sm:hidden">{staff.name}</p>
-          <Link href="/" className="flex min-h-11 shrink-0 items-center rounded-full border border-sand-300 px-4 text-[0.95rem] text-navy-800 hover:border-navy-800 max-sm:ml-auto">
-            View shop
+    <Desk tab={tab} version={version} changed={changed}>
+      <div className="dh-app bg-ivory-100 text-ink max-lg:-mb-[calc(4rem+env(safe-area-inset-bottom))]">
+        <nav aria-label="Dashboard" className="dh-rail">
+          <div className="dh-brand">
+            <Roundel />
+            <span>SAAJ</span>
+          </div>
+          {TABS.filter((t) => t.id !== "more").map((t) => link(t.id, t.label, tab === t.id))}
+          <Link href="/" className="dh-shop">
+            <Icon name="shop" />
+            See the shop
           </Link>
+        </nav>
+        <div className="dh-main min-w-0 max-[799px]:!pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+          {tab === "today" && <Today staff={staff} summary={summary} chats={chats} version={version} onOpen={open} />}
+          {tab === "orders" && <Orders summary={summary} version={version} />}
+          {tab === "sarees" && <Sarees version={version} changed={changed} isOwner={isOwner} />}
+          {tab === "customers" && <Customers version={version} />}
+          {tab === "instagram" && <Instagram isOwner={isOwner} onWaiting={setWaitingChats} />}
+          {tab === "posters" && <Posters />}
+          {tab === "visitors" && <Visitors />}
+          {tab === "website" && <Website />}
+          {tab === "settings" && <SettingsView staff={staff} onSignedOut={onSignedOut} />}
+          {tab === "more" && (
+            <>
+              <PageTitle title="More" />
+              <div className="dh-more grid grid-cols-2 gap-2.5">
+                {TABS.filter((t) => !BAR.includes(t.id)).map((t, i) => (
+                  <button key={t.id} type="button" onClick={() => open(t.id)} style={{ "--b": MORE_COLOURS[i] } as React.CSSProperties}>
+                    <Icon name={t.id} />
+                    {t.label}
+                  </button>
+                ))}
+                <Link href="/" className="flex min-h-24 flex-col justify-between rounded-[10px] bg-white p-3.5 pb-2.5 text-[1.1rem] font-bold">
+                  <Icon name="shop" />
+                  See the shop
+                </Link>
+              </div>
+            </>
+          )}
         </div>
-      </header>
-      <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6">
-        {tab === "orders" && <Orders summary={summary} version={version} changed={changed} />}
-        {tab === "sarees" && <Sarees version={version} changed={changed} isOwner={staff.role === "owner"} />}
-        {tab === "customers" && <Customers version={version} />}
-        {tab === "instagram" && <Instagram isOwner={staff.role === "owner"} onWaiting={setChats} />}
-        {tab === "posters" && <Posters />}
-        {tab === "visitors" && <Visitors />}
-        {tab === "website" && <Website />}
-        {tab === "settings" && <SettingsView staff={staff} onSignedOut={onSignedOut} />}
-      </main>
-      <nav aria-label="Dashboard tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-sand-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {TABS.map((t) => {
-          if (!t.icon) return null;
-          const on = tab === t.id || (t.id === "website" && (tab === "posters" || tab === "visitors"));
-          return (
-            <button key={t.id} type="button" aria-current={on ? "page" : undefined} onClick={() => open(t.id)} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.75rem] font-medium ${on ? "text-rose-600" : "text-navy-800"}`}>
-              <t.icon size={23} />
-              {t.label}
-              <span className="absolute top-1.5 left-1/2 ml-1.5">{badge(t.id)}</span>
-            </button>
-          );
-        })}
-      </nav>
-    </div>
+        <nav aria-label="Dashboard, phone" className="dh-tabs">
+          {BAR.map((id) => link(id, TABS.find((t) => t.id === id)!.label, tab === id || (id === "more" && !BAR.includes(tab))))}
+        </nav>
+      </div>
+    </Desk>
   );
 }

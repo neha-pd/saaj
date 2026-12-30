@@ -1,21 +1,5 @@
-import { Edits } from "@/components/home/Edits";
-import { Hero } from "@/components/home/Hero";
-import { HowToOrder } from "@/components/home/HowToOrder";
-import { MeetUs } from "@/components/home/MeetUs";
-import { JoinUs } from "@/components/home/JoinUs";
-import { ShopByColour } from "@/components/home/ShopByColour";
-import { ReelTheatre } from "@/components/reels/ReelTheatre";
+import { HomePage } from "@/components/home/HomePage";
 
-export default function HomePage() {
-  return (
-    <>
-      <Hero />
-      <ShopByColour />
-      <MeetUs />
-      <Edits />
-      <ReelTheatre />
-      <HowToOrder />
-      <JoinUs />
-    </>
-  );
+export default function Page() {
+  return <HomePage />;
 }

@@ -15,7 +15,7 @@ sarees, stock and orders in a D1 database, stores photos in KV, and gives Gemini
 | `src/mcp.ts` | The tools Gemini gets |
 | `src/pages.ts` | Live product pages, sitemap, the "Let Gemini run the shop?" page |
 | `src/photos.ts` | Photo and video storage |
-| `src/site.ts` | First screen slides, collection pictures, exhibitions and popups (dashboard → Website) |
+| `src/site.ts` | The home page (big photo with price tags, sections, words), collection pictures, exhibitions and popups (dashboard → Website). What a new shop starts with is in `../src/lib/home-content.ts` |
 | `src/alerts.ts` | The email the team gets for each website order, through Resend |
 | `src/colour-finder.ts` | Fills in a saree's colours from its first photo, for the shop's colour filter |
 | `src/visits.ts` | Counts visits and looks per day, with no cookies, for the Visitors page |
@@ -31,11 +31,11 @@ Once everything below has been done, `npm run local` in the folder above starts 
 
 ```bash
 npm install                                   # here and in the folder above
-npm run db:local && npm run seed:local        # a local database with the four starter sarees
+npm run db:local && npm run seed:local        # a local database with the starter sarees
 (cd .. && NEXT_PUBLIC_SITE_URL=http://localhost:8787 npm run build:live)
 printf 'SETUP_CODE=local-setup-code\nAPP_KEY=any-long-random-text\n' > .dev.vars
 npm run dev                                   # http://localhost:8787 and /dashboard
-npm test                                      # 38 checks, with their own throwaway database
+npm test                                      # 40 checks, with their own throwaway database
 ```
 
 ## Live since 30 December 2026: https://shopsaaj.com

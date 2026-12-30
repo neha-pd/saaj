@@ -36,24 +36,24 @@ export function ContactForm() {
       }}
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Your name" name="name" error={errors.name} autoComplete="name" required />
+        <Field label="Your name" name="name" error={errors.name} autoComplete="name" />
         <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />
       </div>
       <div>
-        <label htmlFor="topic" className="mb-1.5 block text-base text-navy-800">
+        <label htmlFor="topic" className="field-label">
           I&rsquo;d like to ask about
         </label>
         <select id="topic" name="topic" className="field">
           <option>A saree I saw</option>
           <option>Placing an order</option>
           <option>An existing order</option>
-          <option>Exhibitions &amp; events</option>
+          <option>Exhibitions and events</option>
           <option>Something else</option>
         </select>
       </div>
       <div>
-        <label htmlFor="message" className="mb-1.5 block text-base text-navy-800">
-          Message <span className="text-rose-700">*</span>
+        <label htmlFor="message" className="field-label">
+          Message
         </label>
         <textarea
           id="message"
@@ -64,7 +64,7 @@ export function ContactForm() {
           aria-describedby={errors.message ? "message-error" : undefined}
         />
         {errors.message && (
-          <p id="message-error" className="mt-1.5 text-[0.95rem] text-rose-700" role="alert">
+          <p id="message-error" className="field-error" role="alert">
             {errors.message}
           </p>
         )}
@@ -82,20 +82,18 @@ function Field({
   name,
   error,
   type = "text",
-  required,
   autoComplete,
 }: {
   label: string;
   name: string;
   error?: string;
   type?: string;
-  required?: boolean;
   autoComplete?: string;
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-base text-navy-800">
-        {label} {required && <span className="text-rose-700">*</span>}
+      <label htmlFor={name} className="field-label">
+        {label}
       </label>
       <input
         id={name}
@@ -107,7 +105,7 @@ function Field({
         aria-describedby={error ? `${name}-error` : undefined}
       />
       {error && (
-        <p id={`${name}-error`} className="mt-1.5 text-[0.95rem] text-rose-700" role="alert">
+        <p id={`${name}-error`} className="field-error" role="alert">
           {error}
         </p>
       )}

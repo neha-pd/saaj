@@ -30,7 +30,4 @@ export const reelList: Reel[] = [
   { code: "DezK1YUIDeo", title: "Diwali exhibition, stall 70", poster: "/ig/diwali-exhibition.jpg", tags: ["exhibition"] },
 ];
 
-const month = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-export const reelMonth = (r: Reel) => (r.past && r.postedAt ? month.format(new Date(r.postedAt)) : "");
-
 export const reelPermalink = (code: string) => `https://www.instagram.com/reel/${code}/`;

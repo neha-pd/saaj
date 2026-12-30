@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PhotoPicker } from "@/components/dashboard/PhotoPicker";
 import type { Photo } from "@/components/dashboard/types";
+import { Logo } from "@/components/ui/Logo";
 import { Problem, button, useAction } from "@/components/dashboard/ui";
 import { api, messageOf } from "@/lib/shop-api";
 
@@ -22,13 +23,13 @@ export function UploadPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-5 px-4 py-8">
-      <p className="font-display text-2xl text-navy-800">SAAJ</p>
+      <Logo />
       {problem && <Problem>{problem}</Problem>}
       {!saree && !problem && <p role="status">Opening…</p>}
       {saree && (
         <>
           <div>
-            <h1 className="text-3xl">{saree.name}</h1>
+            <h1 className="text-[2.25rem]">{saree.name}</h1>
             <p className="mt-2 text-ink-soft">Add the main photo first, then the pallu, border and back. Include one real photo of the cloth. Up to {saree.max} photos.</p>
           </div>
           <PhotoPicker photos={saree.photos} name={saree.name} upload={async (form) => setSaree(await api<View>(path, { form }))} />
@@ -42,9 +43,9 @@ export function UploadPage() {
               Put it on the site
             </button>
           ) : (
-            <p className="border border-sand-300 bg-white p-4" role="status">
+            <p className="rounded-lg bg-mint p-4 text-lg" role="status">
               This saree is on the site.{" "}
-              <a className="text-navy-800 underline underline-offset-4" href={`/products/${saree.slug}/`}>
+              <a className="link" href={`/products/${saree.slug}/`}>
                 See its page
               </a>
             </p>

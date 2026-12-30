@@ -10,7 +10,6 @@ import { useCatalogue } from "./live-catalogue";
 import { HOME, homeWithDefaults, type HomeContent } from "./home-content";
 import type { CollectionSlug } from "./products";
 
-export type HeroContent = { title: string; accent: string; text: string; button: string; buttonLink: string; photoPhone: string; photoComputer: string; words: "light" | "dark" };
 export type PictureSlot = CollectionSlug | "ordering";
 export type Notice = {
   id: string; title: string; message: string; place: string; timing: string; startsOn: string; endsOn: string; photo: string;
@@ -18,32 +17,15 @@ export type Notice = {
   /** The photo is a finished poster: show it whole, it already says everything. */
   isPoster: boolean;
 };
-export type SiteContent = { slides: HeroContent[]; pictures: Partial<Record<PictureSlot, string>>; notices: Notice[]; home: HomeContent };
+export type SiteContent = { pictures: Partial<Record<PictureSlot, string>>; notices: Notice[]; home: HomeContent };
 
-export const HERO: HeroContent = {
-  title: "Handloom sarees,", accent: "chosen with love", text: "From Sanquelim, Goa to your door, anywhere in India.", button: "Shop sarees", buttonLink: "/shop",
-  photoPhone: "/site/hero-tall.webp", photoComputer: "/site/hero-wide.webp", words: "light",
-};
-/** Shown until the team makes its own slides. */
-const BUILT_IN: HeroContent[] = [
-  HERO,
-  { title: "Festive sarees,", accent: "ready to glow", text: "Silver zari and Paithani-style pallus for the evenings that matter.", button: "Shop festive", buttonLink: "/shop?collection=festive-edit", photoPhone: "/site/hero-tall-festive.webp", photoComputer: "/site/b-festive.webp", words: "light" },
-  { title: "Everyday sarees,", accent: "easy to love", text: "Light, soft drapes you can wear from morning coffee to dinner.", button: "Shop everyday", buttonLink: "/shop?collection=everyday-elegance", photoPhone: "/site/hero-tall-everyday.webp", photoComputer: "/site/b-everyday.webp", words: "dark" },
-];
 export const PICTURES: Record<PictureSlot, string> = {
-  "new-arrivals": "/site/p-rani.webp", "festive-edit": "/site/b-festive.webp", "zari-and-buti": "/site/k-zari.webp", embroidered: "/site/k-embroidered.webp",
-  "everyday-elegance": "/site/b-everyday.webp", ordering: "/site/s-folded.webp",
+  "new-arrivals": "/site/w-paithani-1.webp", "festive-edit": "/site/w-lotuspallu-1.webp", "zari-and-buti": "/site/w-lotus-1.webp", embroidered: "/site/w-lilac-1.webp",
+  "everyday-elegance": "/site/w-polka-1.webp", ordering: "/site/s-folded.webp",
 };
 
-export const withDefaults = (hero?: Partial<HeroContent>): HeroContent =>
-  Object.fromEntries((Object.keys(HERO) as (keyof HeroContent)[]).map((k) => [k, hero?.[k] || HERO[k]])) as HeroContent;
+const EMPTY: SiteContent = { pictures: {}, notices: [], home: HOME };
 
-export const BLANK_SLIDE: HeroContent = { title: "", accent: "", text: "", button: "", buttonLink: "", photoPhone: "", photoComputer: "", words: "light" };
-const EMPTY: SiteContent = { slides: [BLANK_SLIDE], pictures: {}, notices: [], home: HOME };
-
-const untouched = (h: HeroContent) => Object.entries(h).every(([k, v]) => (k === "words" ? v === "light" : v === ""));
-/** What the first screen shows: the team's slides, or the built-in three while they haven't made any. */
-export const slidesToShow = (slides: HeroContent[]) => (slides.length === 1 && untouched(slides[0]) ? BUILT_IN : slides.map(withDefaults));
 let written: SiteContent | undefined;
 
 /** Reads what the server put in the page. Only the browser has it; the build sees nothing. */

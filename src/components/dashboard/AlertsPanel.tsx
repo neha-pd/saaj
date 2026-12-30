@@ -21,12 +21,12 @@ export function AlertsPanel({ isOwner }: { isOwner: boolean }) {
       {status.connected && !editing && (
         <>
           <p>
-            New orders are emailed to <strong className="font-medium break-words">{status.to.join(", ")}</strong>.
+            New orders are emailed to <strong className="font-bold break-words">{status.to.join(", ")}</strong>.
           </p>
-          {sent && <p className="mt-2 text-[#17603c]" role="status">Test email sent. Check the inbox, and Spam the first time.</p>}
+          {sent && <p className="mt-2 font-semibold text-[#17603c]" role="status">Test email sent. Check the inbox, and Spam the first time.</p>}
           {status.error && <div className="mt-3"><Problem>{status.error}</Problem></div>}
           {isOwner && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button type="button" className={button.quiet} onClick={() => (setEditing(true), setSent(false))}>
                 Change
               </button>
@@ -38,7 +38,7 @@ export function AlertsPanel({ isOwner }: { isOwner: boolean }) {
       {!isOwner && !status.connected && <p className="text-ink-soft">Not set up yet. The owner can do it here.</p>}
       {form && (
         <form
-          className="space-y-3"
+          className="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -51,7 +51,7 @@ export function AlertsPanel({ isOwner }: { isOwner: boolean }) {
           }}
         >
           {!status.connected && (
-            <ol className="list-decimal space-y-1.5 pl-5">
+            <ol className="list-decimal space-y-2 pl-5 leading-snug">
               <li>
                 Open{" "}
                 <a className="text-navy-800 underline underline-offset-4" href="https://resend.com/signup" target="_blank" rel="noopener noreferrer">
@@ -73,7 +73,7 @@ export function AlertsPanel({ isOwner }: { isOwner: boolean }) {
             {(id) => <input id={id} name="from" defaultValue={status.from} placeholder="SAAJ <orders@yourdomain.com>" className={input} />}
           </Field>
           <Problem>{problem}</Problem>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button className={button.primary} disabled={busy}>
               {busy ? "Sending a test…" : "Save and send a test"}
             </button>
@@ -85,7 +85,7 @@ export function AlertsPanel({ isOwner }: { isOwner: boolean }) {
           </div>
         </form>
       )}
-      {!form && <div className="mt-2 empty:hidden"><Problem>{problem}</Problem></div>}
+      {!form && <div className="mt-4 empty:hidden"><Problem>{problem}</Problem></div>}
     </Panel>
   );
 }

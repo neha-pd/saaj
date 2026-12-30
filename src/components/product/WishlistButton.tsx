@@ -3,43 +3,14 @@
 import { useStore } from "@/components/store/StoreProvider";
 import { HeartIcon } from "@/components/ui/Icons";
 
-export function WishlistButton({
-  slug,
-  name,
-  className = "",
-  withLabel = false,
-}: {
-  slug: string;
-  name: string;
-  className?: string;
-  withLabel?: boolean;
-}) {
+/** The heart. On its own it sits on a photo or beside "Add to bag"; `withLabel` makes it a full button. */
+export function WishlistButton({ slug, name, className = "", withLabel = false }: { slug: string; name: string; className?: string; withLabel?: boolean }) {
   const { isWishlisted, toggleWishlist } = useStore();
-  const active = isWishlisted(slug);
-
-  if (withLabel) {
-    return (
-      <button
-        type="button"
-        onClick={() => toggleWishlist(slug)}
-        aria-pressed={active}
-        className={`btn-outline ${className}`}
-      >
-        <HeartIcon size={18} filled={active} className={active ? "text-rose-600" : ""} />
-        {active ? "Saved" : "Save for later"}
-      </button>
-    );
-  }
-
+  const saved = isWishlisted(slug);
   return (
-    <button
-      type="button"
-      onClick={() => toggleWishlist(slug)}
-      aria-pressed={active}
-      aria-label={active ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
-      className={`z-10 grid size-11 place-items-center rounded-full text-navy-800 transition-colors before:absolute before:inset-1 before:-z-10 before:rounded-full before:bg-white hover:text-rose-600 ${className}`}
-    >
-      <HeartIcon size={20} filled={active} className={active ? "text-rose-600" : ""} />
+    <button type="button" onClick={() => toggleWishlist(slug)} aria-pressed={saved} aria-label={withLabel ? undefined : saved ? `Take ${name} out of saved` : `Save ${name}`} className={`${withLabel ? "btn-outline" : "sj-save"} ${className}`}>
+      <HeartIcon size={withLabel ? 20 : 22} filled={saved} />
+      {withLabel && (saved ? "Saved" : "Save for later")}
     </button>
   );
 }

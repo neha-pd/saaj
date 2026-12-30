@@ -2,52 +2,70 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { fabricLink, fabricsOf } from "@/components/home/shown";
+import { Price, ProductLink } from "@/components/product/ProductBits";
+import { CLOTH } from "@/components/shop/ColourPicker";
 import { colourPath, familiesOf } from "@/lib/colours";
+import { priceBands } from "@/lib/home-content";
 import { useCatalogue } from "@/lib/live-catalogue";
-import { collections } from "@/lib/products";
-import { PICTURES, useSiteContent } from "@/lib/site-content";
+import { useHome } from "@/lib/site-content";
 
-/** Opens under "Shop" on computers: colours, collections and two pictures. */
-export function ShopPanel({ onGo }: { onGo: () => void }) {
+/** Opens under "Sarees" on computers: fabrics, colours, prices and the newest saree. */
+export function ShopPanel({ id, onGo }: { id: string; onGo: () => void }) {
   const { products } = useCatalogue();
-  const { pictures } = useSiteContent();
-  const colours = familiesOf(products, "main");
-  const line = "flex min-h-11 items-center gap-3 text-lg text-navy-800 transition-colors hover:text-rose-600";
+  const home = useHome();
+  const fabrics = fabricsOf(products, home).slice(0, 7);
+  const colours = familiesOf(products, "main").slice(0, 9);
+  const newest = [...products].filter((p) => p.left !== 0 && p.images[0]).sort((a, b) => a.listedOrder - b.listedOrder)[0];
+  const picture = newest && (newest.images[1] ?? newest.images[0]);
+  const heading = "!text-ink-soft";
+
   return (
-    <div className="container-saaj grid grid-cols-[1fr_1fr_2.4fr] gap-10 py-9">
-      <div>
-        <p className="mb-2 text-ink-soft">By colour</p>
-        <ul>
-          {colours.slice(0, 7).map(({ name, hex }) => (
-            <li key={name}>
-              <Link href={`/sarees/${colourPath(name)}`} onClick={onGo} className={line}>
-                <span aria-hidden className="size-5 rounded-full ring-1 ring-navy-800/15" style={{ backgroundColor: hex }} />
-                {name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <p className="mb-2 text-ink-soft">By collection</p>
-        <ul>
-          {collections.map((c) => (
-            <li key={c.slug}>
-              <Link href={`/collections/${c.slug}`} onClick={onGo} className={line}>
-                {c.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        {(["festive-edit", "everyday-elegance"] as const).map((slug) => (
-          <Link key={slug} href={`/collections/${slug}`} onClick={onGo} className="group relative block min-h-60 overflow-hidden rounded-2xl bg-ivory-200">
-            <Image src={pictures[slug] ?? PICTURES[slug]} alt="" fill sizes="26vw" className="object-cover object-[78%_40%] transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.03]" />
-            <span className="pill absolute bottom-3 left-3 !px-5">{collections.find((c) => c.slug === slug)?.name}</span>
+    <div id={id} className="sj-mega">
+      <div className="sj-li">
+        <h2 className={`${heading} mb-3 text-base font-semibold [font-stretch:100%] tracking-normal`}>Fabric</h2>
+        {fabrics.map((f) => (
+          <Link key={f.name} href={fabricLink(f.name)} onClick={onGo}>
+            {f.name}
           </Link>
         ))}
+        <Link href="/shop" onClick={onGo}>
+          All sarees
+        </Link>
       </div>
+      <div>
+        <h2 className={`${heading} mb-3 text-base font-semibold [font-stretch:100%] tracking-normal`}>Colour</h2>
+        <div className="sj-sws">
+          {colours.map(({ name }) => (
+            <Link key={name} href={`/sarees/${colourPath(name)}`} onClick={onGo} className="sj-dot">
+              <Swatch src={CLOTH[name]} />
+              {name}
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="sj-li">
+        <h2 className={`${heading} mb-3 text-base font-semibold [font-stretch:100%] tracking-normal`}>Price</h2>
+        {priceBands(home).map((b) => (
+          <Link key={b.id} href={`/shop?price=${b.id}`} onClick={onGo}>
+            {b.label}
+          </Link>
+        ))}
+        <Link href="/collections" onClick={onGo}>
+          Collections
+        </Link>
+      </div>
+      {newest && picture && (
+        <ProductLink slug={newest.slug} onClick={onGo} className="sj-feat">
+          <Image src={picture.src} alt="" fill sizes="30vw" />
+          <span>
+            {newest.name}, <Price product={newest} />
+          </span>
+        </ProductLink>
+      )}
     </div>
   );
 }
+
+/** A round twist of cloth. The smallest saved copy is plenty for it. */
+export const Swatch = ({ src }: { src: string }) => <i aria-hidden style={{ "--t": `url(${src.replace(/\.webp$/, "-480.webp")})` } as React.CSSProperties} />;

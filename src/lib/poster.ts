@@ -1,21 +1,32 @@
 /**
- * Draws SAAJ's posters in the browser: a picture, the words, and a strip with the logo and a QR code.
+ * Draws SAAJ's posters in the browser: big words, a picture, the official logo, and a navy strip with when, where and a QR code.
  * Nothing is sent anywhere. Words shrink until they fit, so long titles never run off the poster.
  */
 import qrcode from "qrcode-generator";
 import { asset } from "./asset";
 import { site } from "./site";
 
-export type Look = "marigold" | "zari" | "stall" | "photo";
+export type Look = "scooter" | "umbrella" | "jump" | "marigold" | "zari" | "stall" | "photo";
+export type Ground = "sun" | "mint" | "blush" | "coral" | "sky";
 export type Shape = "post" | "story" | "square" | "print";
 export type PosterWords = { title: string; line: string; highlight: string; dates: string; timing: string; place: string };
-export type PosterPlan = { look: Look; shape: Shape; photo: string; words: PosterWords; /** The offer itself is the headline. */ big: boolean; qr: { url: string; label: string } | null };
+export type PosterPlan = { look: Look; ground: Ground; shape: Shape; photo: string; words: PosterWords; /** The offer itself is the headline. */ big: boolean; qr: { url: string; label: string } | null; /** For the website: its popup has a close button in the top right corner, so the logo goes to the left. */ popup?: boolean };
 
-export const LOOKS: { id: Look; name: string; src: string }[] = [
+/** `ground` is the colour a cut-out picture starts on. Without one, the picture fills the poster itself. */
+export const LOOKS: { id: Look; name: string; src: string; ground?: Ground }[] = [
+  { id: "scooter", name: "Scooter", src: "/site/d-scooter.webp", ground: "sun" },
+  { id: "umbrella", name: "Umbrella", src: "/site/d-boss.webp", ground: "mint" },
+  { id: "jump", name: "Jump", src: "/site/d-jump.webp", ground: "coral" },
   { id: "marigold", name: "Marigold", src: "/site/poster-navy.webp" },
   { id: "zari", name: "Zari border", src: "/site/poster-rani.webp" },
   { id: "stall", name: "Our stall", src: "/site/poster-stall.webp" },
-  { id: "photo", name: "Your photo", src: "" },
+];
+export const GROUNDS: { id: Ground; name: string; colour: string }[] = [
+  { id: "sun", name: "Gold", colour: "#edc468" },
+  { id: "mint", name: "Mint", colour: "#c9e0d2" },
+  { id: "blush", name: "Blush", colour: "#f4dad8" },
+  { id: "coral", name: "Coral", colour: "#e6a493" },
+  { id: "sky", name: "Sky", colour: "#bccfe0" },
 ];
 export const SHAPES: { id: Shape; name: string; w: number; h: number }[] = [
   { id: "post", name: "Instagram post", w: 1080, h: 1350 },
@@ -23,8 +34,10 @@ export const SHAPES: { id: Shape; name: string; w: number; h: number }[] = [
   { id: "square", name: "Square", w: 1080, h: 1080 },
   { id: "print", name: "A4 to print", w: 2480, h: 3508 },
 ];
+/** Does this look sit on a colour that can be chosen? */
+export const onColour = (look: Look) => look === "photo" || Boolean(LOOKS.find((l) => l.id === look)?.ground);
 
-const NAVY = "#1d2a4f", ROSE = "#a8265d", PINK = "#f7c9da", BLUSH = "#fdf0f5", PAPER = "#fffaf6", SOFT = "#4a5068";
+const NAVY = "#10233f", RANI = "#a01050", GOLD = "#edc468", PALE = "#eedcae";
 
 const pictures = new Map<string, Promise<HTMLImageElement>>();
 function picture(src: string) {
@@ -39,17 +52,20 @@ function picture(src: string) {
   return loading;
 }
 
-/** Next.js gives the site's fonts made-up names, so ask the page what they are called. */
-async function fonts() {
-  const name = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const display = `${name("--font-fraunces")}, Georgia, serif`;
-  const sans = `${name("--font-figtree")}, system-ui, sans-serif`;
-  await Promise.all([`400 40px ${display}`, `italic 400 40px ${display}`, `500 40px ${sans}`, `600 40px ${sans}`].map((f) => document.fonts.load(f, "SAAJ 0123").catch(() => {})));
-  return { display, sans };
+/** Next.js gives the site's font a made-up name, so ask the page what it is called. */
+async function letters() {
+  const family = `${getComputedStyle(document.documentElement).getPropertyValue("--font-anek").trim() || "system-ui"}, system-ui, sans-serif`;
+  const fonts = {
+    big: (size: number) => `800 expanded ${size}px ${family}`,
+    bold: (size: number) => `750 semi-expanded ${size}px ${family}`,
+    plain: (size: number) => `600 ${size}px ${family}`,
+  };
+  await Promise.all(Object.values(fonts).map((f) => document.fonts.load(f(40), "SAAJ 0123").catch(() => {})));
+  return fonts;
 }
 
-type Block = { text: string; font: (size: number) => string; size: number; leading: number; colour: string; before: number; /** At most this many lines; `rather` is tried first, at larger sizes. */ lines: number; rather?: number; pill?: string };
-type Region = { x: number; y: number; w: number; h: number; align: "left" | "center"; middle: boolean };
+type Block = { text: string; font: (size: number) => string; size: number; leading: number; colour: string; before: number; /** At most this many lines; `rather` is tried first, at larger sizes. */ lines: number; rather?: number; pill?: string; /** Small words stop shrinking here, so they can still be read. */ least?: number };
+type Region = { x: number; y: number; w: number; h: number; align?: "left" | "center"; middle?: boolean };
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
   const lines: string[] = [];
@@ -75,19 +91,21 @@ function balance(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return wrap(ctx, text, high);
 }
 
+/** Writes blocks under each other as large as the region allows, and says where they end. */
 function stack(ctx: CanvasRenderingContext2D, blocks: Block[], r: Region, u: number) {
   const lay = (k: number) => {
     let height = 0;
     let fits = true;
     const items = blocks.map((b, i) => {
-      const size = b.size * u * k;
+      const size = b.size * u * Math.max(k, b.least ?? 0);
       ctx.font = b.font(size);
+      const cap = ctx.measureText("H").actualBoundingBoxAscent;
       const room = b.pill ? r.w - size * 1.4 : r.w;
       const lines = balance(ctx, b.text, room);
       if (lines.length > (k > 0.72 ? (b.rather ?? b.lines) : b.lines) || lines.some((l) => ctx.measureText(l).width > room)) fits = false;
       const top = height + (i ? b.before * u * k : 0);
-      height = top + (b.pill ? size * 1.75 : lines.length * size * b.leading);
-      return { b, size, lines, top };
+      height = top + (b.pill ? cap + size * 0.9 : cap + (lines.length - 1) * size * b.leading + size * 0.2);
+      return { b, size, cap, lines, top };
     });
     return { items, height, fits: fits && height <= r.h };
   };
@@ -95,27 +113,27 @@ function stack(ctx: CanvasRenderingContext2D, blocks: Block[], r: Region, u: num
   let plan = lay(k);
   while (!plan.fits && k > 0.3) plan = lay((k -= 0.03));
 
-  let y0 = r.y + (r.middle ? (r.h - plan.height) / 2 : 0);
-  if (y0 < r.y) y0 = r.y;
+  const y0 = r.y + (r.middle ? Math.max(0, (r.h - plan.height) / 2) : 0);
   ctx.textBaseline = "alphabetic";
-  for (const { b, size, lines, top } of plan.items) {
+  for (const { b, size, cap, lines, top } of plan.items) {
     ctx.font = b.font(size);
     if (b.pill) {
       const w = ctx.measureText(b.text).width + size * 1.4;
       const x = r.align === "center" ? r.x + (r.w - w) / 2 : r.x;
       ctx.fillStyle = b.pill;
       ctx.beginPath();
-      ctx.roundRect(x, y0 + top, w, size * 1.75, size);
+      ctx.roundRect(x, y0 + top, w, cap + size * 0.9, size * 0.28);
       ctx.fill();
       ctx.fillStyle = b.colour;
       ctx.textAlign = "left";
-      ctx.fillText(b.text, x + size * 0.7, y0 + top + size * 1.22);
+      ctx.fillText(b.text, x + size * 0.7, y0 + top + size * 0.45 + cap);
       continue;
     }
     ctx.fillStyle = b.colour;
-    ctx.textAlign = r.align;
-    lines.forEach((l, n) => ctx.fillText(l, r.align === "center" ? r.x + r.w / 2 : r.x, y0 + top + size * (b.leading * n + 0.5 + b.leading / 2 - 0.16)));
+    ctx.textAlign = r.align ?? "left";
+    lines.forEach((l, n) => ctx.fillText(l, r.align === "center" ? r.x + r.w / 2 : r.x, y0 + top + cap + size * b.leading * n));
   }
+  return y0 + plan.height;
 }
 
 /** Fills a box with a photo, keeping the top of it: that's where faces are. */
@@ -137,34 +155,61 @@ function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number
 
 export async function drawPoster(canvas: HTMLCanvasElement, plan: PosterPlan, live: () => boolean = () => true) {
   const { w: W, h: H } = SHAPES.find((s) => s.id === plan.shape)!;
-  const look = plan.look === "photo" && !plan.photo ? "marigold" : plan.look;
-  const [img, coin, { display, sans }] = await Promise.all([picture(look === "photo" ? plan.photo : LOOKS.find((l) => l.id === look)!.src), picture("/brand/saaj-logo.jpg"), fonts()]);
+  const look = plan.look === "photo" && !plan.photo ? "scooter" : plan.look;
+  const [img, logo, { big, bold, plain }] = await Promise.all([picture(look === "photo" ? plan.photo : LOOKS.find((l) => l.id === look)!.src), picture("/brand/saaj-logo.webp"), letters()]);
   if (!live()) return;
   const u = W / 1080;
-  const strip = (plan.shape === "square" ? 150 : 172) * u;
+  const { title, line, highlight, dates, timing, place } = plan.words;
+  const event = Boolean(dates || timing || place);
+  const strip = { post: 268, story: 330, square: 236, print: 290 }[plan.shape] * u;
   const area = H - strip;
+  const pad = 60 * u;
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
 
-  let region: Region;
-  if (look === "photo") {
-    ctx.fillStyle = BLUSH;
+  const coloured = onColour(look);
+  const words = (ink: string, second: string, pill: string, pillInk: string, narrow = false) =>
+    ([
+      highlight && plan.big && { text: highlight, font: big, size: 190, leading: 0.9, colour: ink, before: 0, lines: 2 },
+      highlight && !plan.big && { text: highlight, font: bold, size: 40, leading: 1, colour: pillInk, before: 0, lines: 1, pill, least: 0.75 },
+      title && { text: title, font: big, size: plan.big && highlight ? 76 : 122, leading: 0.94, colour: ink, before: plan.big ? 40 : 34, lines: narrow ? 5 : 3, rather: narrow ? 4 : 2 },
+      line && { text: line, font: plain, size: 46, leading: 1.14, colour: second, before: 30, lines: narrow ? 5 : 3, least: 0.72 },
+    ] as (Block | "" | false)[]).filter((b): b is Block => Boolean(b));
+
+  const coin = (plan.shape === "square" ? 138 : 160) * u;
+  const medal = (x: number, y: number) => ctx.drawImage(logo, x, y, coin, coin);
+
+  if (coloured) {
+    ctx.fillStyle = GROUNDS.find((g) => g.id === plan.ground)!.colour;
     ctx.fillRect(0, 0, W, area);
-    if (plan.shape === "story") {
-      const tall = area * 0.6;
-      cover(ctx, img, 0, 0, W, tall);
-      region = { x: 72 * u, y: tall + 40 * u, w: W - 144 * u, h: area - tall - 80 * u, align: "left", middle: true };
+    medal(plan.popup ? pad : W - pad - coin, pad - 8 * u);
+    const under = plan.popup ? coin + 24 * u : 0;
+    const text = (narrow: boolean) => words(NAVY, RANI, RANI, "#fff", narrow);
+    const shape = img.naturalWidth / img.naturalHeight;
+    const beside = plan.shape === "square" || look === "umbrella" || (look === "photo" && plan.shape !== "story");
+    if (beside) {
+      // The person stands beside the words, under the logo.
+      const top = pad + coin + 26 * u;
+      const w = look === "photo" ? W * 0.44 : Math.min((area - top) * shape, W * (look === "scooter" ? 0.54 : 0.46));
+      const h = look === "photo" ? area - top : w / shape;
+      const x = W - pad * 0.8 - w;
+      figure(ctx, img, look === "photo", x, area - h - (look === "jump" ? 24 * u : 0), w, h);
+      stack(ctx, text(true), { x: pad, y: pad + under, w: x - pad - 26 * u, h: area - pad * 2 - under }, u);
     } else {
-      const wide = W * 0.52;
-      cover(ctx, img, W - wide, 0, wide, area);
-      region = { x: 60 * u, y: 60 * u, w: W - wide - 104 * u, h: area - 120 * u, align: "left", middle: true };
+      // The words first, then the picture as large as the rest allows.
+      const bottom = Math.max(stack(ctx, text(false), { x: pad, y: pad + under, w: W - pad * 2 - (plan.popup ? 0 : coin + 24 * u), h: area * (plan.popup ? 0.3 : 0.4) }, u), pad + coin - 60 * u);
+      const h0 = area - bottom - 30 * u;
+      const most = { scooter: 0.9, jump: 0.74, photo: 0.66 }[look as "scooter" | "jump" | "photo"] * W;
+      const w = look === "photo" ? most : Math.min(h0 * shape, most);
+      const h = look === "photo" ? h0 : w / shape;
+      figure(ctx, img, look === "photo", (W - w) / 2, area - h - (look === "jump" ? Math.min(26 * u, h0 - h + 10 * u) : 0), w, h);
     }
   } else {
     // The pictures are 2:3. Wide shapes crop them; on tall ones the empty top is mirrored upwards.
     const tall = W * (img.naturalHeight / img.naturalWidth);
-    const hidden = { marigold: 0.1, zari: 0.025, stall: 0 }[look] * tall;
+    const hidden = { marigold: 0.1, zari: 0.025, stall: 0 }[look as "marigold" | "zari" | "stall"] * tall;
     const top = look === "stall" ? Math.max(0, area - tall) : area - tall + hidden;
     ctx.drawImage(img, 0, top, W, tall);
     if (top > 0) {
@@ -177,69 +222,65 @@ export async function drawPoster(canvas: HTMLCanvasElement, plan: PosterPlan, li
       ctx.drawImage(img, 0, top, W, tall);
       ctx.restore();
     }
+    const y = pad + coin + 30 * u;
+    let region: Region;
     if (look === "stall") {
-      const dark = top + tall * 0.44;
+      const dark = top + tall * 0.5;
       const shade = ctx.createLinearGradient(0, 0, 0, dark);
-      shade.addColorStop(0, "rgb(16 20 38 / .82)");
-      shade.addColorStop(0.7, "rgb(16 20 38 / .72)");
-      shade.addColorStop(1, "rgb(16 20 38 / 0)");
+      shade.addColorStop(0, "rgb(8 20 37 / .86)");
+      shade.addColorStop(0.72, "rgb(8 20 37 / .72)");
+      shade.addColorStop(1, "rgb(8 20 37 / 0)");
       ctx.fillStyle = shade;
       ctx.fillRect(0, 0, W, dark);
-      region = { x: W * 0.07, y: 54 * u, w: W * 0.86, h: top + tall * 0.34 - 54 * u, align: "center", middle: true };
-    } else if (look === "zari") {
-      region = { x: W * 0.19, y: 64 * u, w: W * 0.74, h: top + tall * 0.735 - 64 * u, align: "left", middle: true };
-    } else {
-      region = { x: W * 0.125, y: 48 * u, w: W * 0.75, h: top + tall * 0.69 - 48 * u, align: "center", middle: true };
-    }
+      region = { x: W * 0.07, y, w: W * 0.86, h: top + tall * 0.4 - y, align: "center", middle: true };
+    } else if (look === "zari" && plan.shape === "square") region = { x: W * 0.19, y: pad, w: W * 0.81 - pad - coin - 24 * u, h: top + tall * 0.74 - pad };
+    else if (look === "zari") region = { x: W * 0.19, y, w: W * 0.74, h: top + tall * 0.71 - y, middle: true };
+    else region = { x: W * 0.12, y, w: W * 0.76, h: top + tall * 0.68 - y, align: "center", middle: true };
+    medal(region.align === "center" ? (W - coin) / 2 : plan.popup ? region.x : W - pad - coin, pad - 8 * u);
+    stack(ctx, look === "zari" ? words("#fff", "#fff", "#fff", RANI) : words("#fff", PALE, GOLD, NAVY), region, u);
   }
 
-  const light = look !== "photo";
-  const { title, line, highlight, dates, timing, place } = plan.words;
-  const serif = (size: number) => `400 ${size}px ${display}`;
-  const italic = (size: number) => `italic 400 ${size}px ${display}`;
-  const bold = (size: number) => `600 ${size}px ${sans}`;
-  const plain = (size: number) => `500 ${size}px ${sans}`;
-  const [ink, second] = light ? ["#fff", PINK] : [NAVY, ROSE];
-  const blocks: (Block | false | "")[] = [
-    highlight && plan.big && { text: highlight, font: serif, size: 176, leading: 1, colour: ink, before: 0, lines: 2 },
-    highlight && !plan.big && { text: highlight, font: bold, size: 38, leading: 1, colour: look === "zari" ? ROSE : "#fff", before: 0, lines: 1, pill: look === "zari" ? "#fff" : ROSE },
-    title && { text: title, font: serif, size: plan.big && highlight ? 74 : 118, leading: 1.04, colour: ink, before: 30, lines: look === "photo" && plan.shape !== "story" ? 5 : 3, rather: look === "photo" && plan.shape !== "story" ? 3 : 2 },
-    line && { text: line, font: italic, size: 50, leading: 1.18, colour: second, before: 20, lines: 3 },
-    dates && { text: dates, font: bold, size: 58, leading: 1.15, colour: ink, before: 46, lines: 2 },
-    timing && { text: timing, font: plain, size: 38, leading: 1.25, colour: ink, before: dates ? 8 : 40, lines: 2 },
-    place && { text: place, font: plain, size: 38, leading: 1.25, colour: ink, before: dates || timing ? 8 : 40, lines: 4 },
-  ];
-  stack(ctx, blocks.filter((b): b is Block => Boolean(b)), region, u);
-
-  // The strip: who we are, and where the code leads.
-  ctx.fillStyle = PAPER;
+  // The strip: when and where, how to reach the shop, and the code.
+  ctx.fillStyle = NAVY;
   ctx.fillRect(0, area, W, strip);
-  const mid = area + strip / 2;
-  const c = 104 * u;
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(0, area, W, 6 * u);
+  let right = W - pad;
+  if (plan.qr) {
+    const tile = Math.min(214 * u, strip - 40 * u);
+    const [x, y] = [W - pad * 0.75 - tile, area + 6 * u + (strip - 6 * u - tile) / 2];
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.roundRect(x, y, tile, tile, 14 * u);
+    ctx.fill();
+    ctx.font = bold(26 * u);
+    ctx.fillStyle = NAVY;
+    ctx.textAlign = "center";
+    ctx.fillText(plan.qr.label, x + tile / 2, y + tile - 14 * u, tile - 20 * u);
+    const code = tile - 58 * u;
+    drawQr(ctx, plan.qr.url, x + (tile - code) / 2, y + 14 * u, code);
+    right = x - 30 * u;
+  }
+  const home = site.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  const reach = [`WhatsApp ${site.phoneDisplay.replace("+91 ", "")}`, `@${site.instagram.handle}`];
+  const strong = (text: string, size: number, colour: string, before = 0, lines = 1): Block => ({ text, font: bold, size, leading: 1.08, colour, before, lines });
+  const soft = (text: string, size: number, colour: string, before: number, lines = 1): Block => ({ text, font: plain, size, leading: 1.16, colour, before, lines, least: 0.85 });
+  const where = [timing, place].filter(Boolean).join(", ");
+  const says: (Block | "")[] = event
+    ? [strong(dates || where, dates ? 52 : 40, "#fff", 0, dates ? 2 : 3), dates && where && soft(where, 34, "#fff", 18, 3), soft(`${home}, ${reach[0]}`, 28, GOLD, 22, 2)]
+    : [strong(home, 58, "#fff"), soft(reach[0], 34, GOLD, 24), soft(reach[1], 34, GOLD, 16)];
+  stack(ctx, says.filter((b): b is Block => Boolean(b)), { x: pad, y: area + 28 * u, w: right - pad, h: strip - 50 * u, middle: true }, u);
+}
+
+/** A cut-out as it is, or a photo in an arch, as in the shop. */
+function figure(ctx: CanvasRenderingContext2D, img: HTMLImageElement, arch: boolean, x: number, y: number, w: number, h: number) {
+  if (!arch) return void ctx.drawImage(img, x, y, w, h);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(48 * u + c / 2, mid, c / 2, 0, Math.PI * 2);
+  ctx.roundRect(x, y, w, h + 1, [w / 2, w / 2, 0, 0]);
   ctx.clip();
-  ctx.drawImage(coin, 48 * u, mid - c / 2, c, c);
+  cover(ctx, img, x, y, w, h + 1);
   ctx.restore();
-  const left = 48 * u + c + 22 * u;
-  ctx.textAlign = "left";
-  ctx.fillStyle = NAVY;
-  ctx.font = serif(46 * u);
-  ctx.fillText("SAAJ", left, mid - 18 * u);
-  ctx.font = plain(25 * u);
-  ctx.fillStyle = SOFT;
-  ctx.fillText(`@${site.instagram.handle}`, left, mid + 17 * u);
-  ctx.fillText(`WhatsApp ${site.phoneDisplay.replace("+91 ", "")}`, left, mid + 51 * u);
-  if (plan.qr) {
-    const q = 122 * u;
-    drawQr(ctx, plan.qr.url, W - 48 * u - q, mid - q / 2, q);
-    ctx.textAlign = "right";
-    ctx.fillStyle = NAVY;
-    ctx.font = plain(27 * u);
-    const words = wrap(ctx, plan.qr.label, 210 * u);
-    words.forEach((l, i) => ctx.fillText(l, W - 72 * u - q, mid + (i - (words.length - 1) / 2) * 34 * u + 9 * u));
-  }
 }
 
 export const posterFile = (canvas: HTMLCanvasElement, name: string) =>

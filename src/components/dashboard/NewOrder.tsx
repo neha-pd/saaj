@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/shop-api";
 import { go } from "./Dashboard";
+import { useDesk } from "./desk";
 import { CustomerFields } from "./OrderDetail";
 import type { OrderFull, Saree } from "./types";
-import { Field, Panel, Problem, button, input, inr, useAction } from "./ui";
+import { Field, Pic, Problem, button, input, inr, textButton, useAction } from "./ui";
 
 type Line = { slug: string; qty: number; price: string };
 
 /** For orders that come by Instagram, WhatsApp or at a stall, so every order is in one place. */
-export function NewOrder({ changed }: { changed: () => void }) {
+export function NewOrder() {
+  const { changed, say } = useDesk();
   const [sarees, setSarees] = useState<Saree[] | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const { busy, problem, run } = useAction();
@@ -22,14 +24,13 @@ export function NewOrder({ changed }: { changed: () => void }) {
   const left = (s: Saree) => (s.stock === 0 ? " (sold out)" : s.stock != null ? ` (${s.stock} left)` : "");
 
   return (
-    <div className="space-y-4">
-      <button type="button" className="min-h-11 text-navy-800 underline underline-offset-4" onClick={() => go({ add: null })}>
-        Back to orders
-      </button>
-      <h2 className="text-3xl">Add an order</h2>
-      <p className="text-ink-soft">For orders from Instagram, WhatsApp or a stall. The pieces come out of stock.</p>
+    <div className="space-y-6 p-5 pb-10 sm:p-6 sm:pb-10">
+      <header className="pr-12">
+        <h2 className="text-[2rem]">Add an order</h2>
+        <p className="mt-1.5 leading-snug text-ink-soft">From a stall, WhatsApp or Instagram. The pieces come out of stock.</p>
+      </header>
       <form
-        className="space-y-4"
+        className="space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
           const customer = Object.fromEntries(new FormData(e.currentTarget));
@@ -39,19 +40,20 @@ export function NewOrder({ changed }: { changed: () => void }) {
               body: { ...customer, key: key.current, items: lines.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.price && { price: Math.round(Number(l.price)) }) })) },
             });
             changed();
-            go({ add: null, order: order.number });
+            say(`${order.customer.name}'s order is ${order.number}`);
+            go({ add: null, order: order.number }, true);
           });
         }}
       >
-        <Panel title="Sarees">
-          <div className="space-y-4">
+        <div className="space-y-4">
             {lines.map((l, i) => {
               const saree = sarees?.find((s) => s.slug === l.slug);
               return (
-                <div key={l.slug} className="space-y-2 border-b border-sand-300/70 pb-4">
-                  <div className="flex justify-between gap-3">
+                <div key={l.slug} className="space-y-3 rounded-xl bg-ivory-100 p-3.5">
+                  <div className="grid grid-cols-[3.2rem_minmax(0,1fr)_auto] items-center gap-3 leading-snug font-semibold">
+                    <Pic src={saree?.photos[0]?.src} className="h-[4.1rem] w-[3.2rem] rounded-md object-cover object-top" />
                     <p>{saree?.name}</p>
-                    <button type="button" className="text-sm text-rose-700 underline underline-offset-4" onClick={() => setLines((all) => all.filter((_, n) => n !== i))}>
+                    <button type="button" className={textButton} onClick={() => setLines((all) => all.filter((_, n) => n !== i))}>
                       Remove
                     </button>
                   </div>
@@ -82,14 +84,12 @@ export function NewOrder({ changed }: { changed: () => void }) {
                 </select>
               )}
             </Field>
-          </div>
-        </Panel>
-        <Panel title="Customer">
-          <div className="space-y-3">
+        </div>
+        <section className="space-y-4 border-t border-sand-300 pt-5">
+            <h3 className="text-[1.3rem]">Customer</h3>
             <CustomerFields />
             <Field label="Note (optional)">{(id) => <textarea id={id} name="note" rows={2} maxLength={600} className={input} />}</Field>
-          </div>
-        </Panel>
+        </section>
         <Problem>{problem}</Problem>
         <button className={`${button.primary} w-full`} disabled={busy || !lines.length}>
           Save order

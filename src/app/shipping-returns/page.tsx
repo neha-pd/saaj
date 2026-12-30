@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function ShippingReturnsPage() {
   return (
-    <PolicyPage title="Shipping & Returns">
+    <PolicyPage title="Shipping and returns">
       {site.showPlaceholderNotes && (
         <p>
           <Placeholder>Policy summary drafted from SAAJ&rsquo;s Instagram bio — have it reviewed before launch</Placeholder>
@@ -21,7 +21,7 @@ export default function ShippingReturnsPage() {
       )}
       <h2>Shipping</h2>
       <ul>
-        <li>We ship PAN India — to any deliverable address in India.</li>
+        <li>We send to any address in India.</li>
         <li>
           {SHOP_ON ? "Place your order on this site, on WhatsApp or by Instagram DM. We then message you" : "Orders are confirmed personally on WhatsApp or Instagram DM, where we share"} the final price, shipping
           charges (if any) and payment details.
@@ -38,11 +38,11 @@ export default function ShippingReturnsPage() {
 
       <h2>Payment</h2>
       <ul>
-        <li>All orders are prepaid. We do not offer Cash on Delivery (COD).</li>
+        <li>You pay before we send. There is no cash on delivery.</li>
         {SHOP_ON && <li>You don&rsquo;t pay on this site. After you order, we send the final total and how to pay, and pack your order once the payment is in.</li>}
       </ul>
 
-      <h2>Returns &amp; exchanges</h2>
+      <h2>Returns and exchanges</h2>
       <ul>
         <li>We do not accept returns. All sales are final.</li>
         <li>
@@ -50,7 +50,7 @@ export default function ShippingReturnsPage() {
           the actual saree are part of its character, not defects.
         </li>
         <li>
-          Please ask us for additional photos or a video before ordering — we&rsquo;re happy to help you choose with confidence.
+          Please ask us for more photos or a video before you order. We&rsquo;re happy to help you choose with confidence.
         </li>
         {site.showPlaceholderNotes && (
           <li>
@@ -60,7 +60,7 @@ export default function ShippingReturnsPage() {
       </ul>
 
       <p className="mt-10">
-        Questions? <Link href="/contact" className="text-navy-800 underline underline-offset-4">Contact us</Link>.
+        Questions? <Link href="/contact" className="link">Contact us</Link>.
       </p>
     </PolicyPage>
   );

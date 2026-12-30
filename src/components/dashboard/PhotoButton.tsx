@@ -9,7 +9,7 @@ export function PhotoButton({ label, onPhoto }: { label: string; onPhoto: (src: 
   const { busy, problem, run } = useAction();
   return (
     <div>
-      <label className={`${button.quiet} cursor-pointer focus-within:outline-2 focus-within:outline-rose-600 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+      <label className={`${button.quiet} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-rose-600 ${busy ? "pointer-events-none opacity-60" : ""}`}>
         <span aria-live="polite">{busy ? "Adding…" : label}</span>
         <input
           type="file"

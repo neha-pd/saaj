@@ -481,14 +481,15 @@ export async function listOrders(env: Env, opts: { queue?: Queue; search?: strin
   const { results } = await env.DB.prepare(
     `SELECT o.*, t.items_total, t.paid,
        (SELECT group_concat(i.name || CASE WHEN i.qty > 1 THEN ' × ' || i.qty ELSE '' END, ', ') FROM order_items i WHERE i.order_id = o.id) AS summary,
-       (SELECT i.photo FROM order_items i WHERE i.order_id = o.id ORDER BY i.id LIMIT 1) AS photo
+       (SELECT i.photo FROM order_items i WHERE i.order_id = o.id ORDER BY i.id LIMIT 1) AS photo,
+       (SELECT SUM(i.qty) FROM order_items i WHERE i.order_id = o.id) AS pieces
      FROM orders o JOIN order_totals t ON t.order_id = o.id WHERE ${where.join(" AND ")} ORDER BY o.number DESC LIMIT ?`,
   )
     .bind(...binds, limit + 1)
-    .all<OrderRow & { summary: string; photo: string }>();
+    .all<OrderRow & { summary: string; photo: string; pieces: number }>();
   const page = results.slice(0, limit);
   return {
-    orders: page.map((r) => ({ ...toOrder(r), summary: r.summary, photo: r.photo })),
+    orders: page.map((r) => ({ ...toOrder(r), summary: r.summary, photo: r.photo, pieces: r.pieces })),
     next: results.length > limit ? page[page.length - 1].number : null,
   };
 }
@@ -702,15 +703,20 @@ export async function summary(env: Env) {
   )
     .bind(indiaMonthStart())
     .first<{ new: number; collect: number; ship: number; shipped: number; due: number; refunds: number; month_orders: number }>();
-  const [received, low] = await env.DB.batch([
+  // The last seven days in India, today last. Refunds count as money out.
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + 330 * 60_000 - (6 - i) * 86_400_000).toISOString().slice(0, 10));
+  const [received, low, byDay] = await env.DB.batch([
     env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS n FROM payments WHERE received_at >= ?").bind(indiaMonthStart()),
     env.DB.prepare("SELECT slug, name, stock FROM sarees WHERE hidden = 0 AND stock IS NOT NULL AND stock <= 1 ORDER BY stock, name LIMIT 20"),
+    env.DB.prepare("SELECT date(received_at, '+330 minutes') AS day, SUM(amount) AS n FROM payments WHERE received_at >= ? GROUP BY day").bind(new Date(`${days[0]}T00:00:00+05:30`).toISOString()),
   ]);
+  const got = new Map((byDay.results as { day: string; n: number }[]).map((r) => [r.day, r.n]));
   return {
     newOrders: counts!.new, toCollect: counts!.collect, toShip: counts!.ship, onTheWay: counts!.shipped,
     amountDue: counts!.due, refundsDue: counts!.refunds, ordersThisMonth: counts!.month_orders,
     receivedThisMonth: (received.results[0] as { n: number }).n,
     lowStock: low.results as { slug: string; name: string; stock: number }[],
+    week: days.map((day) => ({ day, amount: got.get(day) ?? 0 })),
   };
 }
 

@@ -283,6 +283,7 @@ test("tracking: staff paste a number, a link or the courier's whole message", as
   assert.deepEqual(read("Dear customer, your DTDC shipment no. D12345678 is booked. Track: http://www.dtdc.in/t?cn=D12345678. Thank you"), ["DTDC", "D12345678", "https://www.dtdc.in/t?cn=D12345678", true]);
   assert.deepEqual(read("AWB 778899001122 via Delhivery, call 9876543210")[1], "778899001122");
   assert.deepEqual(read("bus parcel, driver Raju", "Kadamba bus"), ["Kadamba bus", "BUS PARCEL, DRIVER RAJU", null, null]);
+  assert.deepEqual([read("DTDC D12345678")[1], read("India Post EG123456789IN")[1], read("Delhivery-14912345678901")[1]], ["D12345678", "EG123456789IN", "14912345678901"], "the courier's name isn't part of the number");
   assert.equal(readTracking("javascript:alert(1)").url, "");
   assert.match(trackingLink({ courier: "Blue Dart", tracking: 'x"><b>', url: "" }).url, /trackNo=x%22%3E%3Cb%3E$/);
 });
@@ -553,10 +554,14 @@ test("Gemini: discovery, sign-in with a passcode, tools, and cut-off when staff 
   await use("change_event", { id: ev.added.id, active: false });
   assert.ok(!(await call("GET", "/api/catalogue")).data.site.notices.length);
   await use("remove_event", { id: ev.added.id });
-  await use("set_slide", { slide: 2, title: "Wedding season", fromSaree: "racer" });
-  assert.deepEqual((await call("GET", "/api/catalogue")).data.site.slides.map((h) => [h.title, h.photoPhone]), [["", ""], ["Wedding season", "/ig/navy-zari-buti.jpg"]]);
-  assert.equal((await use("set_slide", { slide: 5, title: "x" })).bad, true);
-  await use("remove_slide", { slide: 2 });
+  await use("change_home_page", { title: "Wedding season", fromSaree: "racer", hide: ["stalls"] });
+  await use("price_tags", { saree: "racer", x: 40, y: 55 });
+  const arranged = (await call("GET", "/api/catalogue")).data.site.home;
+  assert.deepEqual([arranged.title, arranged.photo, arranged.off, arranged.tags], ["Wedding season", "/ig/navy-zari-buti.jpg", ["stalls"], [{ slug: "racer", x: 40, y: 55 }]]);
+  await use("price_tags", { saree: "racer" });
+  assert.equal((await use("price_tags", { saree: "racer" })).bad, true, "no tag left to take off");
+  await use("change_home_page", { title: "", show: ["stalls"] });
+  await call("PATCH", "/api/admin/site", { cookie: owner, body: { home: { photo: "/site/h-veranda.webp", title: "Handloom sarees, picked by hand in Goa", tags: [["midnight-navy-zari-buti-saree", 24, 46], ["peacock-blue-motif-pallu-saree", 65, 57], ["lilac-tonal-embroidered-saree", 84, 36]].map(([slug, x, y]) => ({ slug, x, y })) } } });
   assert.match((await use("make_poster", { kind: "event", title: "Ponda stall", highlight: "Stall 22" })).text, /highlight=Stall\+22/);
   assert.equal((await use("shop_settings", { ordersOpen: false })).bad, true, "staff can't close the shop through Gemini either");
   assert.match((await use("find_customers", {})).text, /"counts"/);
@@ -703,27 +708,64 @@ test("order email: sent once with the exact order, retried when Resend is down, 
   assert.equal(post.mails.length, 3, "orders staff add themselves send no email");
 });
 
-test("website controls: first screen, pictures, exhibitions and popups", async () => {
+test("the home page: price tags, sections and words the team arranges", async () => {
+  const admin = (body, cookie = staffCookie) => call("PATCH", "/api/admin/site", { cookie, body: { home: body } });
+  const home = async () => (await call("GET", "/api/catalogue")).data.site.home;
+  const first = await home();
+  assert.deepEqual([first.order[0], first.tags.length, first.low, first.high], ["hero", 3, 2000, 3000], "looks finished before anyone touches it");
+  assert.equal((await admin({ title: "x" }, "")).status, 401);
+  assert.equal((await admin({ buttonLink: "javascript:alert(1)" })).status, 400);
+  assert.equal((await admin({ photo: "https://evil.example/x.jpg" })).status, 400);
+  assert.equal((await admin({ tags: [{ slug: "racer", x: 140, y: 5 }] })).status, 400, "a tag stays on the photo");
+  assert.equal((await admin({ tags: Array(13).fill({ slug: "racer", x: 1, y: 1 }) })).status, 400);
+  assert.equal((await admin({ order: ["nonsense"] })).status, 400);
+  assert.equal((await admin({ low: 5000, high: 3000 })).status, 400, "the boxes can't cross");
+  assert.equal((await admin({ low: 5000 })).status, 400, "nor when only one of them changes");
+
+  const up = await call("POST", "/api/admin/site-photos", { cookie: staffCookie, form: photoForm() });
+  await admin({ photo: up.data.src, title: "Sankranti </script><b>sarees", tags: [{ slug: "racer", x: 12.345, y: 50 }], order: ["about", "hero"], off: ["stalls"], low: 1500, stalls: [{ town: "Ponda", place: "Rukmini Hall", days: "9 January" }] });
+  const now = await home();
+  assert.deepEqual(now.tags, [{ slug: "racer", x: 12.3, y: 50 }]);
+  assert.deepEqual([now.order.slice(0, 2), now.order.length, now.off, now.low, now.high, now.button], [["about", "hero"], 8, ["stalls"], 1500, 3000, "Shop all sarees"], "sections left out come at the end, the rest keeps its value");
+  await admin({ tags: [], title: "" });
+  assert.deepEqual([(await home()).tags, (await home()).title], [[], first.title], "no tags is allowed, an empty heading isn't");
+
+  await admin({ title: "Sankranti </script><b>sarees" });
+  const page = (await call("GET", "/")).data;
+  if (page.includes("data-hero=\"photo\"")) {
+    assert.ok(page.includes("Sankranti &lt;/script&gt;&lt;b&gt;sarees") && page.includes(`${up.data.src}?w=`), "written into the page itself");
+    assert.ok(!page.includes("</script><b>sarees"), "typed text can't become code");
+  }
+  const { photo, title, tags, order, off, low, stalls } = first;
+  await admin({ photo, title, tags, order, off, low, stalls });
+  assert.deepEqual(await home(), first);
+});
+
+test("a saree's border, pallu and own photo, and the reel that shows it", async () => {
+  const made = (await call("POST", "/api/admin/sarees", { cookie: staffCookie, body: { name: "Muniya test", price: 3950, stock: 2, border: "Gold with parrots", pallu: "Woven gold", photos: [{ src: "/ig/navy-zari-buti.jpg", alt: "", width: 480, height: 600 }, { src: "/ig/rani-pink-buti.jpg", alt: "", width: 480, height: 640, own: true }] } })).data;
+  const shown = (await call("GET", "/api/catalogue")).data.products.find((p) => p.slug === made.slug);
+  assert.deepEqual([shown.border, shown.pallu, shown.images.map((i) => Boolean(i.own))], ["Gold with parrots", "Woven gold", [false, true]]);
+  const reel = (await call("GET", "/api/admin/instagram", { cookie: staffCookie })).data.reels[0];
+  if (reel) {
+    assert.equal((await call("PATCH", `/api/admin/reels/${reel.id}`, { cookie: staffCookie, body: { saree: "no-such-saree" } })).status, 400);
+    await call("PATCH", `/api/admin/reels/${reel.id}`, { cookie: staffCookie, body: { saree: made.slug } });
+    assert.ok((await call("GET", "/api/reels")).data.reels.some((r) => r.saree === made.slug), "the website knows which saree it shows");
+    await call("PATCH", `/api/admin/reels/${reel.id}`, { cookie: staffCookie, body: { saree: "" } });
+  }
+  await call("PATCH", `/api/admin/sarees/${made.slug}`, { cookie: staffCookie, body: { hidden: true } });
+});
+
+test("website controls: collection pictures, exhibitions and popups", async () => {
   const admin = (method, path, body, cookie = staffCookie) => call(method, `/api/admin/${path}`, { cookie, body });
   const site = async () => (await call("GET", "/api/catalogue")).data.site;
-  assert.equal((await call("PATCH", "/api/admin/site", { body: { slides: [{}] } })).status, 401);
-  assert.equal((await admin("PATCH", "site", { slides: [{ buttonLink: "javascript:alert(1)" }] })).status, 400);
-  assert.equal((await admin("PATCH", "site", { slides: [{ photoPhone: "https://evil.example/x.jpg" }] })).status, 400);
+  assert.equal((await call("PATCH", "/api/admin/site", { body: { pictures: {} } })).status, 401);
   assert.equal((await admin("PATCH", "site", { pictures: { nonsense: "/ig/a.jpg" } })).status, 400);
   const up = await call("POST", "/api/admin/site-photos", { cookie: staffCookie, form: photoForm() });
   assert.equal(up.status, 201);
-  assert.equal((await admin("PATCH", "site", { slides: [] })).status, 400);
-  assert.equal((await admin("PATCH", "site", { slides: Array(7).fill({}) })).status, 400);
-  await admin("PATCH", "site", { slides: [{ title: "Sankranti </script><b>sarees", accent: "are here", photoPhone: up.data.src }, { title: "Second slide" }], pictures: { "festive-edit": up.data.src } });
-  const now = await site();
-  assert.deepEqual([now.slides.length, now.slides[1].title], [2, "Second slide"]);
-  assert.deepEqual([now.slides[0].title, now.slides[0].accent, now.slides[0].photoPhone, now.pictures["festive-edit"]], ["Sankranti </script><b>sarees", "are here", up.data.src, up.data.src]);
-  const home = (await call("GET", "/")).data;
-  if (home.includes("data-hero")) {
-    assert.ok(home.includes("Sankranti &lt;/script&gt;&lt;b&gt;sarees") && home.includes(`${up.data.src}?w=`), "written into the page itself");
-    assert.ok(!home.includes("</script><b>sarees"), "typed text can't become code");
-  }
-  await admin("PATCH", "site", { slides: [{}], pictures: { "festive-edit": "" } });
+  assert.equal((await admin("PATCH", "site", { pictures: { "festive-edit": "https://evil.example/x.jpg" } })).status, 400);
+  await admin("PATCH", "site", { pictures: { "festive-edit": up.data.src } });
+  assert.equal((await site()).pictures["festive-edit"], up.data.src);
+  await admin("PATCH", "site", { pictures: { "festive-edit": "" } });
   assert.deepEqual((await site()).pictures, {});
 
   const day = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOString().slice(0, 10);

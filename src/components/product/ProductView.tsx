@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
-import { useCatalogue } from "@/lib/live-catalogue";
-import { collections, getProduct, relatedProducts } from "@/lib/products";
-import { site } from "@/lib/site";
-import { CameraIcon, ChevronDownIcon, InstagramIcon, ShareIcon, TruckIcon } from "@/components/ui/Icons";
+import { useEffect, useState } from "react";
+import { CameraIcon, InstagramIcon, PlusIcon, ShareIcon } from "@/components/ui/Icons";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SeeItOnYou } from "@/components/tryon/SeeItOnYou";
+import { colourPath, familyOf } from "@/lib/colours";
 import { whatsappLink } from "@/lib/format";
-import { SHOP_ON } from "@/lib/shop-api";
+import { useCatalogue } from "@/lib/live-catalogue";
+import { getProduct, type Product } from "@/lib/products";
+import type { Reel } from "@/lib/reels";
+import { SHOP_ON, api } from "@/lib/shop-api";
 import { count } from "@/lib/visits";
-import { Placeholder, SectionHeading } from "@/components/ui/SectionHeading";
 import { Availability, PriceLine, isSoldOut } from "./ProductBits";
 import { ProductCard } from "./ProductCard";
 import { ProductGallery } from "./ProductGallery";
@@ -24,10 +25,33 @@ async function share(name: string) {
   else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, "_blank", "noopener,noreferrer");
 }
 
+/** Asked once and kept while the page is open. */
+let reels: Promise<Reel[]> | undefined;
+function useReelOf(slug: string) {
+  const [found, setFound] = useState<{ slug: string; reel?: Reel }>();
+  useEffect(() => {
+    if (!SHOP_ON) return;
+    reels ??= api<{ reels: Reel[] }>("reels").then((r) => r.reels, () => ((reels = undefined), []));
+    let here = true;
+    void reels.then((all) => here && setFound({ slug, reel: all.find((r) => r.saree === slug) }));
+    return () => void (here = false);
+  }, [slug]);
+  return found?.slug === slug ? found.reel : undefined;
+}
+
+/** Closest first: the same colour, then the same fabric, then a shared collection. Sold out ones last. */
+function alike(product: Product, all: Product[]) {
+  const family = product.colours[0] && familyOf(product.colours[0]);
+  const near = (p: Product) =>
+    (isSoldOut(p) ? -10 : 0) + (family && p.colours[0] && familyOf(p.colours[0]) === family ? 3 : 0) + (product.fabric && p.fabric === product.fabric ? 2 : 0) + p.collections.filter((c) => product.collections.includes(c)).length;
+  return all.filter((p) => p.slug !== product.slug).sort((a, b) => near(b) - near(a) || a.rank - b.rank).slice(0, 4);
+}
+
 /** Everything on a saree's page. Shows the built copy first, then the live details. */
 export function ProductView({ slug }: { slug: string }) {
   const { products, status, offers } = useCatalogue();
   const product = getProduct(slug, products);
+  const reel = useReelOf(slug);
   const onSite = Boolean(product) && status === "live";
   useEffect(() => {
     if (onSite) count("view", slug);
@@ -35,163 +59,149 @@ export function ProductView({ slug }: { slug: string }) {
 
   if (!product) {
     return (
-      <div className="container-saaj grid min-h-[50vh] place-items-center py-20 text-center">
+      <div className="container-saaj min-h-[55vh] pt-14 pb-24 md:pt-24">
         {status === "loading" ? (
           <p className="text-ink-soft" role="status">
             Opening this saree…
           </p>
         ) : (
-          <div>
-            <h1 className="text-4xl">This saree isn&rsquo;t available any more</h1>
-            <p className="mt-4 text-ink-soft">It may have found its home. There are others waiting for you.</p>
+          <>
+            <h1 className="max-w-xl text-[2.25rem] md:text-[3.5rem]">This saree isn&rsquo;t here any more</h1>
+            <p className="mt-4 text-lg text-ink-soft">It may have found its home. There are others waiting for you.</p>
             <Link href="/shop" className="btn-primary mt-8">
               See all sarees
             </Link>
-          </div>
+          </>
         )}
       </div>
     );
   }
 
-  const related = relatedProducts(product, 4, products);
-  const primaryCollection = collections.find((c) => c.slug === product.collections[0]);
-  const specs = [
-    { label: "Fabric", value: product.fabric },
-    { label: "Weave", value: product.weave },
+  const family = product.colours[0] && familyOf(product.colours[0]);
+  const parent = product.fabric ? { name: product.fabric, href: `/shop?fabric=${encodeURIComponent(product.fabric)}` } : family ? { name: family, href: `/sarees/${colourPath(family)}` } : null;
+  const facts = [
+    { label: "Fabric", value: [product.fabric, product.weave].filter(Boolean).join(", ") },
+    { label: "Colour", value: product.colours.map((c) => c.name).join(", ") },
+    { label: "Border", value: product.border },
+    { label: "Pallu", value: product.pallu },
     { label: "Length", value: product.length },
     { label: "Blouse piece", value: product.blousePiece },
   ];
-  // "fabric, weave and length": one line to ask, instead of a row of blanks.
-  const unknown = specs.filter((s) => !s.value).map((s) => s.label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1");
-
-  const details = [
-    {
-      title: "Care",
-      body: <p>{product.care ?? "We share care guidance for this saree with your order."}</p>,
-    },
-    {
-      title: "Delivery and returns",
-      body: (
-        <>
-          <p>We ship across India and share the delivery time when we confirm your order. Orders are prepaid, and all sales are final.</p>
-          <Link href="/shipping-returns" className="link mt-3 inline-block">
-            Shipping and returns
-          </Link>
-        </>
-      ),
-    },
-  ];
+  // "length and blouse piece": one line to ask, instead of a row of blanks.
+  const unknown = facts.filter((f) => !f.value && f.label !== "Colour").map((f) => f.label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1");
+  const more = alike(product, products);
+  const small = "flex min-h-12 items-center justify-center gap-2 rounded-lg bg-ivory-100 px-3 py-2 text-center leading-tight font-semibold text-navy-800 transition-colors hover:bg-ivory-200";
 
   return (
     <>
-      <div className="container-saaj pb-14 md:pb-24 lg:grid lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:pt-8">
-        <ProductGallery key={product.slug} images={product.images} name={product.name} />
+      <nav aria-label="Where you are" className="sj-crumb">
+        <Link href="/">Home</Link>
+        <span aria-hidden>/</span>
+        <Link href="/shop">Sarees</Link>
+        {parent && (
+          <>
+            <span aria-hidden>/</span>
+            <Link href={parent.href}>{parent.name}</Link>
+          </>
+        )}
+        <span aria-hidden className="max-sm:hidden">/</span>
+        <span className="max-sm:hidden">{product.name}</span>
+      </nav>
 
-        <div className="pt-6 lg:sticky lg:top-28 lg:self-start lg:pt-2">
-          <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
-            <Link href="/shop" className="hover:text-navy-800">
-              Sarees
-            </Link>
-            {primaryCollection && (
-              <>
-                <span aria-hidden> / </span>
-                <Link href={`/collections/${primaryCollection.slug}`} className="hover:text-navy-800">
-                  {primaryCollection.name}
-                </Link>
-              </>
-            )}
-          </nav>
-          <h1 className="mt-2 text-[2rem] leading-[1.08] md:text-[2.75rem]">{product.name}</h1>
-          {site.showPlaceholderNotes && product.nameIsPlaceholder && <Placeholder>Working title: replace with SAAJ&rsquo;s product name</Placeholder>}
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <p className="text-[1.75rem] leading-tight text-ink">
-              <PriceLine product={product} large />
-            </p>
-            <Availability product={product} />
-          </div>
+      <div className="sj-item">
+        <ProductGallery key={product.slug} images={product.images} name={product.name} reel={reel} />
+
+        <div className="sj-info">
+          <h1>{product.name}</h1>
+          <p className="sj-cost">
+            <PriceLine product={product} large />
+          </p>
+          <Availability product={product} />
+          {product.description && <p className="sj-lead">{product.description}</p>}
           {product.price != null && !isSoldOut(product) && offers.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2">
+            <ul className="mb-5 flex flex-wrap gap-2">
               {offers.map((o) => (
-                <li key={o.code} className="flex items-center gap-2 rounded-full border border-dashed border-rose-600 py-1.5 pr-1.5 pl-4">
+                <li key={o.code} className="flex items-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-gold-500 py-1 pr-1.5 pl-3 font-semibold">
                   {o.title}
-                  <span className="rounded-full bg-rose-50 px-3 py-1 font-medium text-rose-700 select-all">{o.code}</span>
+                  <span className="rounded-md bg-gold-300 px-2.5 pt-1.5 pb-1 leading-none font-bold text-navy-800 select-all">{o.code}</span>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="mt-6">
-            <ProductPurchase product={product} bar />
-          </div>
-
+          <ProductPurchase product={product} bar />
           {SHOP_ON && (
             <div className="mt-4">
               <SeeItOnYou product={product} />
             </div>
           )}
 
-          <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[0.95rem] leading-snug text-navy-800">
-            <li className="grid justify-items-center gap-1.5 rounded-2xl bg-ivory-100 px-2 py-4">
-              <TruckIcon size={26} /> Ships across India
-            </li>
-            <li>
-              <a href={whatsappLink(`Hello SAAJ! Can you show me the ${product.name} on a video call?`)} target="_blank" rel="noopener noreferrer" className="grid h-full justify-items-center gap-1.5 rounded-2xl bg-ivory-100 px-2 py-4 transition-colors hover:bg-rose-50">
-                <CameraIcon size={26} /> See it on a video call
-              </a>
-            </li>
-            <li>
-              <button type="button" onClick={() => void share(product.name)} className="grid h-full w-full justify-items-center gap-1.5 rounded-2xl bg-ivory-100 px-2 py-4 transition-colors hover:bg-rose-50">
-                <ShareIcon size={26} /> Ask your family
-              </button>
-            </li>
-          </ul>
-
-          {product.description && <p className="mt-8 leading-[1.7] text-ink">{product.description}</p>}
-          <dl className="mt-6 border-t border-sand-300">
-            {[...(product.colours.length ? [{ label: "Colour", value: product.colours.map((c) => c.name).join(", ") }] : []), ...specs.filter((s) => s.value)].map((s) => (
-              <div key={s.label} className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-sand-300 py-3.5">
-                <dt className="text-ink-soft">{s.label}</dt>
-                <dd>{s.value}</dd>
-              </div>
-            ))}
+          <dl>
+            {facts
+              .filter((f) => f.value)
+              .map((f) => (
+                <div key={f.label}>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))}
           </dl>
-          {specs.some((s) => !s.value) && (
-            <div className="border-b border-sand-300 py-3.5">
+          {unknown && (
+            <p className="border-b border-sand-300 py-3">
               <a href={whatsappLink(`Hello SAAJ! Can you tell me the ${unknown} of the ${product.name}?`)} target="_blank" rel="noopener noreferrer" className="link">
                 Ask about {unknown}
               </a>
-            </div>
+            </p>
           )}
-          {details.map((d) => (
-            <details key={d.title} className="group border-b border-sand-300">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-lg text-navy-800 [&::-webkit-details-marker]:hidden">
-                {d.title}
-                <ChevronDownIcon size={20} className="transition-transform duration-200 group-open:rotate-180" />
-              </summary>
-              <div className="pb-5 leading-relaxed text-ink-soft">{d.body}</div>
-            </details>
-          ))}
+          <details>
+            <summary>
+              Care <PlusIcon />
+            </summary>
+            <p>{product.care ?? "We share care guidance for this saree with your order."}</p>
+          </details>
+          <details>
+            <summary>
+              Delivery and payment <PlusIcon />
+            </summary>
+            <p>We send to any address in India and tell you the day when we confirm your order. You pay before we send. There is no cash on delivery.</p>
+          </details>
+          <details>
+            <summary>
+              Returns <PlusIcon />
+            </summary>
+            <p>
+              All sales are final, so please ask for more photos or a video before you order. Small irregularities in the weave are part of handloom, not a fault.{" "}
+              <Link href="/shipping-returns" className="link">
+                Shipping and returns
+              </Link>
+            </p>
+          </details>
+
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <a href={whatsappLink(`Hello SAAJ! Can you show me the ${product.name} on a video call?`)} target="_blank" rel="noopener noreferrer" className={small}>
+              <CameraIcon size={22} className="shrink-0" /> See it on a video call
+            </a>
+            <button type="button" onClick={() => void share(product.name)} className={small}>
+              <ShareIcon size={22} className="shrink-0" /> Ask your family
+            </button>
+          </div>
           {product.instagramUrl && (
-            <a href={product.instagramUrl} target="_blank" rel="noopener noreferrer" className="link mt-6 inline-flex items-center gap-2">
+            <a href={product.instagramUrl} target="_blank" rel="noopener noreferrer" className="link mt-5 inline-flex min-h-11 items-center gap-2">
               <InstagramIcon size={20} /> See it on Instagram
             </a>
           )}
         </div>
       </div>
 
-      {related.length > 0 && (
-        <section className="bg-rose-50 py-14 md:py-24" aria-labelledby="related-heading">
-          <div className="container-saaj">
-            <SectionHeading id="related-heading" accent="sarees" link={{ href: "/shop", label: "See all" }}>
-              More
-            </SectionHeading>
-            <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-10 md:gap-x-5 lg:grid-cols-4">
-              {related.map((p) => (
-                <li key={p.slug}>
-                  <ProductCard product={p} />
-                </li>
-              ))}
-            </ul>
+      {more.length > 0 && (
+        <section className="sj-sec pb-[clamp(70px,9vw,120px)]" aria-labelledby="more-heading">
+          <SectionHeading id="more-heading" link={{ href: "/shop", label: "See all" }}>
+            You may also like
+          </SectionHeading>
+          <div className="sj-grid sj-four mt-6">
+            {more.map((p) => (
+              <ProductCard key={p.slug} product={p} />
+            ))}
           </div>
         </section>
       )}

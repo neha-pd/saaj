@@ -5,9 +5,9 @@ export type Customer = { name: string; phone: string; email: string; address: st
 export type OrderRow = {
   id: string; number: string; source: "website" | "staff"; status: OrderState; customer: Customer; customerNote: string; courier: string; tracking: string; trackingLink: { url: string; exact: boolean } | null;
   createdAt: string; updatedAt: string; itemsTotal: number | null; shipping: number | null; discount: number; total: number | null; paid: number; due: number | null;
-  payment: Payment; summary: string; photo: string;
+  payment: Payment; summary: string; photo: string; pieces: number;
 };
-export type OrderFull = Omit<OrderRow, "summary" | "photo"> & {
+export type OrderFull = Omit<OrderRow, "summary" | "photo" | "pieces"> & {
   items: { id: number; slug: string; name: string; colour: string; photo: string; qty: number; price: number | null }[];
   payments: { id: number; amount: number; method: string; reference: string; receivedAt: string; recordedBy: string }[];
   events: { at: string; who: string; what: string }[];
@@ -24,6 +24,8 @@ export type Saree = {
 export type Summary = {
   newOrders: number; toCollect: number; toShip: number; onTheWay: number; amountDue: number; refundsDue: number; ordersThisMonth: number; receivedThisMonth: number;
   lowStock: { slug: string; name: string; stock: number }[];
+  /** Money received on each of the last seven days in India, today last. */
+  week: { day: string; amount: number }[];
 };
 export type Settings = { paymentNote: string; payDetails: string; ordersOpen: boolean; geminiUrl: string };
 export type Staff = { id: string; name: string; role: "owner" | "staff" };

@@ -21,7 +21,7 @@ export default async function ColourPage({ params }: PageProps<"/sarees/[colour]
   if (!family) notFound();
   return (
     <>
-      <PageHeader crumbs={[{ label: "Sarees", href: "/shop" }, { label: family }]} title={<>{family} <em className="text-rose-600">sarees</em></>} />
+      <PageHeader crumbs={[{ label: "Sarees", href: "/shop" }, { label: family }]} title={`${family} sarees`} />
       <SareeList colour={family} />
     </>
   );

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy Policy">
+    <PolicyPage title="Privacy policy">
       {site.showPlaceholderNotes && (
         <p>
           <Placeholder>Template outline only — must be completed and legally reviewed (incl. India&rsquo;s DPDP Act, 2023) before launch</Placeholder>
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       )}
       <h2>What this site stores</h2>
       <p>
-        Your bag and wishlist are saved only in your own browser (local storage) so they are still there when you return.
+        Your bag and saved sarees are kept only in your own browser (local storage) so they are still there when you return.
         They are not sent to us until you choose to place an order{SHOP_ON ? "" : " on WhatsApp"}.
       </p>
       {SHOP_ON && (
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
           </p>
           <h2>Seeing or removing your details</h2>
           <p>
-            Email <a href={`mailto:${site.email}`} className="text-navy-800 underline underline-offset-4">{site.email}</a> to see, correct or delete what we hold about you.
+            Email <a href={`mailto:${site.email}`} className="link">{site.email}</a> to see, correct or delete what we hold about you.
           </p>
         </>
       )}

@@ -1,4 +1,4 @@
-/** The parts of the website the team changes themselves: first screen, pictures, exhibitions and popups. */
+/** The parts of the website the team changes themselves: the home page, collection pictures, exhibitions and popups. */
 import { z } from "zod";
 import { COLLECTIONS, parse } from "./shop";
 import { ShopError, now, randomId } from "./util";
@@ -8,17 +8,6 @@ const line = (max: number) => z.string().trim().max(max);
 const picture = z.union([z.literal(""), z.string().regex(/^\/(photos|site|ig)\/[\w./-]+$/, "Choose a photo again.")]);
 /** A page on our own site ("/shop") or a full https link. Never javascript: or http:. */
 const link = z.union([z.literal(""), z.string().trim().max(500).regex(/^(\/(?!\/)|https:\/\/)\S*$/, "Use a link that starts with https:// or a page such as /shop.")]);
-
-/** Every hero field may be empty, which means "use the built-in one". */
-const hero = z.object({
-  title: line(60), accent: line(60), text: line(160), button: line(30), buttonLink: link,
-  photoPhone: picture, photoComputer: picture,
-  /** Colour of the words, to suit the photo behind them. */
-  words: z.enum(["light", "dark"]),
-});
-export type Hero = z.infer<typeof hero>;
-const MAX_SLIDES = 6;
-const EMPTY_HERO: Hero = { title: "", accent: "", text: "", button: "", buttonLink: "", photoPhone: "", photoComputer: "", words: "light" };
 
 const SLOTS = [...COLLECTIONS, "ordering"] as const;
 const pictures = z.partialRecord(z.enum(SLOTS), picture);
@@ -44,16 +33,16 @@ const home = z
 
 async function stored(env: Env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'site'").first<{ value: string }>();
-  const site = row ? (JSON.parse(row.value) as { slides?: Partial<Hero>[]; pictures?: Record<string, string>; home?: Partial<HomeContent> }) : {};
-  return { slides: (site.slides?.length ? site.slides : [{}]).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: site.pictures ?? {}, home: homeWithDefaults(site.home) };
+  const site = row ? (JSON.parse(row.value) as { pictures?: Record<string, string>; home?: Partial<HomeContent> }) : {};
+  return { pictures: site.pictures ?? {}, home: homeWithDefaults(site.home) };
 }
 
 export async function saveSite(env: Env, input: unknown) {
-  const change = parse(z.object({ slides: z.array(hero.partial()).min(1, "Keep at least one slide.").max(MAX_SLIDES, `At most ${MAX_SLIDES} slides.`).optional(), pictures: pictures.optional(), home: home.optional() }), input);
+  const change = parse(z.object({ pictures: pictures.optional(), home: home.optional() }), input);
   const site = await stored(env);
   const newHome = homeWithDefaults({ ...site.home, ...change.home });
   if (newHome.high < newHome.low) throw new ShopError(400, "The last price box must start above the first one.");
-  const next = { slides: (change.slides ?? site.slides).map((h) => ({ ...EMPTY_HERO, ...h })), pictures: Object.fromEntries(Object.entries({ ...site.pictures, ...change.pictures }).filter(([, src]) => src)), home: newHome };
+  const next = { pictures: Object.fromEntries(Object.entries({ ...site.pictures, ...change.pictures }).filter(([, src]) => src)), home: newHome };
   await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('site', ?1) ON CONFLICT (key) DO UPDATE SET value = ?1").bind(JSON.stringify(next)).run();
   return next;
 }

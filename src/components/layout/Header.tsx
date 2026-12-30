@@ -2,120 +2,136 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
-import { mainNav, site } from "@/lib/site";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useShownHome } from "@/components/home/shown";
 import { useStore } from "@/components/store/StoreProvider";
+import { BagIcon, ChevronDownIcon, HeartIcon, InstagramIcon, MenuIcon, SearchIcon, UserIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
 import { Overlay } from "@/components/ui/Overlay";
-import { BagIcon, HeartIcon, InstagramIcon, MenuIcon, SearchIcon, UserIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { useAccount } from "@/lib/account";
-import { SHOP_ON } from "@/lib/shop-api";
-import { ShopPanel } from "./ShopPanel";
 import { whatsappLink } from "@/lib/format";
+import { SHOP_ON } from "@/lib/shop-api";
+import { site } from "@/lib/site";
+import { AnnouncementBar } from "./AnnouncementBar";
+import { ShopPanel } from "./ShopPanel";
 
-function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
-}
+const NEW_IN = "/shop?sort=newest";
 
 export function Header() {
   const pathname = usePathname();
   const { cartCount, wishlist, setCartOpen, setSearchOpen } = useStore();
+  const { me } = useAccount();
+  const stalls = !useShownHome().off.includes("stalls");
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState(false);
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const word = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-
-  const iconBtn = "relative grid size-11 place-items-center rounded-full text-navy-800 transition-colors hover:bg-rose-50 hover:text-rose-600";
-
-  const { me } = useAccount();
-  const openPanel = (open: boolean) => {
+  const closePanel = () => {
     clearTimeout(wait.current);
-    // A short pause, so crossing the word with the mouse doesn't open the panel.
-    wait.current = setTimeout(() => setPanel(open), open ? 120 : 180);
+    setPanel(false);
+  };
+  useEffect(() => () => clearTimeout(wait.current), []);
+
+  // Only a mouse opens the panel by passing over it. A finger or the keyboard presses the word.
+  const hover = (open: boolean) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(wait.current);
+    // A short pause, so crossing the word doesn't open it and leaving for a moment doesn't close it.
+    wait.current = setTimeout(() => setPanel(open), open ? 110 : 220);
   };
 
+  const account = me ? me.name.split(" ")[0].slice(0, 10) || "Account" : "Account";
+  const links = [
+    { label: "New in", href: NEW_IN },
+    ...(stalls ? [{ label: "Stalls", href: "/#stalls" }] : []),
+    { label: "About", href: "/our-story" },
+  ];
+  const here = (href: string) => (pathname === href ? ("page" as const) : undefined);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-sand-300 bg-white" onKeyDown={(e) => e.key === "Escape" && setPanel(false)}>
-      <div className="container-saaj grid h-15 grid-cols-[1fr_auto_1fr] items-center lg:h-20">
-        <div className="-ml-2.5 flex lg:hidden">
-          <button type="button" className={iconBtn} onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>
-            <MenuIcon size={24} />
-          </button>
-        </div>
-        <nav aria-label="Main" className="-ml-4 hidden lg:block">
-          <ul className="flex items-center">
-            {mainNav.map((item) => {
-              const active = isActive(pathname, item.href);
-              const shop = item.href === "/shop";
-              return (
-                <li key={item.href} onMouseEnter={shop ? () => openPanel(true) : undefined} onMouseLeave={shop ? () => openPanel(false) : undefined}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setPanel(false)}
-                    className={`relative flex min-h-11 items-center px-3 text-base transition-colors after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:rounded-full after:bg-rose-600 after:transition-transform after:duration-300 xl:px-4 xl:after:inset-x-4 ${active ? "text-rose-600 after:scale-x-100" : "text-navy-800 after:scale-x-0 hover:after:scale-x-100"}`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
+    <header
+      className="sj-head"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !panel) return;
+        closePanel();
+        word.current?.focus();
+      }}
+      // Leaving the menu with the Tab key closes it.
+      onBlur={(e) => panel && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node) && closePanel()}
+    >
+      <AnnouncementBar />
+      <div className="sj-bar2">
         <Logo />
-
-        <div className="-mr-2.5 flex items-center justify-end">
-          <button type="button" className={iconBtn} onClick={() => setSearchOpen(true)} aria-label="Search">
-            <SearchIcon size={23} />
+        <nav aria-label="Main" className="sj-menu">
+          <button ref={word} type="button" aria-expanded={panel} aria-controls="shop-panel" onPointerEnter={hover(true)} onPointerLeave={hover(false)} onClick={() => (panel ? closePanel() : setPanel(true))}>
+            Sarees <ChevronDownIcon strokeWidth={2.4} className="!size-4" />
           </button>
-          <Link href="/wishlist" className={iconBtn} aria-label={`Wishlist (${wishlist.length} items)`}>
-            <HeartIcon size={23} />
-            {wishlist.length > 0 && <Badge count={wishlist.length} />}
+          {links.map((l) => (
+            <Link key={l.label} href={l.href} onClick={closePanel} aria-current={here(l.href)}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <button type="button" onClick={() => setSearchOpen(true)} className="sj-find" aria-label="Search sarees">
+          <SearchIcon size={22} strokeWidth={2} className="shrink-0" />
+          <span>Search a colour, fabric or name</span>
+        </button>
+        <div className="sj-tools">
+          <Link href="/wishlist" className="max-[899px]:!hidden" aria-label={`Saved, ${wishlist.length}`} aria-current={here("/wishlist")}>
+            <HeartIcon size={24} strokeWidth={1.8} />
+            <span className="pt-0.5 max-[1180px]:hidden">Saved</span>
+            <em>{wishlist.length || ""}</em>
           </Link>
           {SHOP_ON && (
-            <Link href="/account" className={`${iconBtn} hidden lg:grid`} aria-label={me ? `Your account, ${me.name}` : "Sign in or join"}>
-              {me ? <span className="grid size-8 place-items-center rounded-full bg-rose-600 font-medium text-white">{(me.name[0] ?? "S").toUpperCase()}</span> : <UserIcon size={23} />}
+            <Link href="/account" aria-label={me ? `Your account, ${me.name}` : "Your account: sign in or join"} aria-current={here("/account")} className="max-[899px]:min-w-11 max-[899px]:justify-center">
+              <UserIcon size={24} strokeWidth={1.8} />
+              <span className="pt-0.5 max-[1180px]:hidden">{account}</span>
             </Link>
           )}
-          <button type="button" className={`${iconBtn} hidden lg:grid`} onClick={() => setCartOpen(true)} aria-label={`Shopping bag (${cartCount} items)`}>
-            <BagIcon size={23} />
-            {cartCount > 0 && <Badge count={cartCount} />}
+          <button type="button" data-bagopen onClick={() => setCartOpen(true)} aria-label={`Bag, ${cartCount}`} className="max-[899px]:min-w-11 max-[899px]:justify-center">
+            <BagIcon size={24} strokeWidth={1.8} />
+            <span className="pt-0.5 max-[899px]:hidden">Bag</span>
+            <em>{cartCount || ""}</em>
+          </button>
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-expanded={menuOpen} className="min-[900px]:!hidden max-[899px]:min-w-11 max-[899px]:justify-center">
+            <MenuIcon size={26} strokeWidth={1.8} />
           </button>
         </div>
       </div>
 
       {panel && (
-        <div className="absolute inset-x-0 top-full hidden animate-fade-in border-b border-sand-300 bg-white [animation-duration:160ms] lg:block" onMouseEnter={() => openPanel(true)} onMouseLeave={() => openPanel(false)}>
-          <ShopPanel onGo={() => setPanel(false)} />
+        <div className="animate-fade-in [animation-duration:160ms] max-[899px]:hidden" onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
+          <ShopPanel id="shop-panel" onGo={closePanel} />
         </div>
       )}
 
       <Overlay open={menuOpen} onClose={closeMenu} label="Menu" variant="left">
-        <div className="flex min-h-full flex-col px-6 pt-5 pb-8">
+        <div className="flex min-h-full flex-col px-5 pt-4 pb-8">
           <Logo />
-          <nav aria-label="Mobile" className="mt-8">
-            <ul>
-              {[...mainNav, ...(SHOP_ON ? [{ label: me ? "Your account" : "Sign in or join", href: "/account" }] : []), { label: "Shipping and returns", href: "/shipping-returns" }].map((item) => (
-                <li key={item.href} className="border-b border-sand-300">
-                  <Link
-                    href={item.href}
-                    onClick={closeMenu}
-                    aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                    className={`flex min-h-14 items-center font-display text-2xl ${isActive(pathname, item.href) ? "text-rose-600" : "text-navy-800"}`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <nav aria-label="Menu" className="mt-6 border-t border-sand-300">
+            {[
+              { label: "All sarees", href: "/shop" },
+              { label: "New in", href: NEW_IN },
+              { label: "Collections", href: "/collections" },
+              ...(stalls ? [{ label: "Stalls", href: "/#stalls" }] : []),
+              { label: "Our story", href: "/our-story" },
+              { label: "About handloom", href: "/handloom-craft" },
+              ...(SHOP_ON ? [{ label: me ? "Your account" : "Sign in or join", href: "/account" }] : []),
+              { label: "Shipping and returns", href: "/shipping-returns" },
+              { label: "Contact", href: "/contact" },
+            ].map((l) => (
+              <Link key={l.label} href={l.href} onClick={closeMenu} aria-current={here(l.href)} className="flex min-h-13 items-center border-b border-sand-300 pt-0.5 text-xl font-semibold text-navy-800 aria-[current=page]:text-rose-600">
+                {l.label}
+              </Link>
+            ))}
           </nav>
-          <div className="mt-auto space-y-3 pt-10">
-            <a href={whatsappLink("Hello SAAJ!")} target="_blank" rel="noopener noreferrer" className="btn-whatsapp w-full">
+          <div className="mt-auto grid gap-3 pt-8">
+            <a href={whatsappLink("Hello SAAJ!")} target="_blank" rel="noopener noreferrer" className="btn-whatsapp">
               <WhatsAppIcon size={20} /> Chat on WhatsApp
             </a>
-            <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" className="btn-outline w-full">
-              <InstagramIcon size={20} /> Follow on Instagram
+            <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" className="btn-outline">
+              <InstagramIcon size={20} strokeWidth={1.8} /> Follow on Instagram
             </a>
           </div>
         </div>
@@ -123,7 +139,3 @@ export function Header() {
     </header>
   );
 }
-
-const Badge = ({ count }: { count: number }) => (
-  <span className="absolute top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-rose-600 px-1 text-[0.7rem] leading-[1.15rem] font-medium text-white">{count}</span>
-);

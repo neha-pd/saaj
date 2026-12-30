@@ -78,10 +78,10 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
     return (
       <div className="space-y-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- a picture that exists only in this page */}
-        <img src={picture.url} alt={`Preview of ${name}`} className="mx-auto max-h-[62dvh] rounded-2xl" />
+        <img src={picture.url} alt={`Preview of ${name}`} className="mx-auto max-h-[62dvh] rounded-lg" />
         <p className="text-center leading-relaxed text-ink-soft">A preview made by AI. The real saree&rsquo;s colour and weave can look a little different.</p>
         <div className="grid gap-3 sm:grid-cols-2">{children(picture)}</div>
-        <button type="button" className="min-h-11 w-full text-ink-soft underline underline-offset-4" onClick={() => setPicture(null)}>
+        <button type="button" className="link min-h-11 w-full" onClick={() => setPicture(null)}>
           Try again
         </button>
       </div>
@@ -93,8 +93,8 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
       <form onSubmit={make} className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <p className="mb-2">{personLabel}</p>
-            <label className="group relative grid aspect-[3/4] cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-navy-800/25 bg-ivory-100 text-center focus-within:border-rose-600 hover:border-navy-800">
+            <p className="field-label">{personLabel}</p>
+            <label className="group relative grid aspect-[3/4] cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed border-navy-800/25 bg-ivory-100 text-center focus-within:border-rose-600 hover:border-navy-800">
               {person ? (
                 // eslint-disable-next-line @next/next/no-img-element -- may be a photo from this phone
                 <img src={person.blob ? person.url : asset(person.url)} alt="Chosen photo" className="absolute inset-0 size-full object-cover object-top" />
@@ -104,7 +104,7 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
                   Add a photo
                 </span>
               )}
-              {person && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white py-1.5 text-[0.95rem] text-navy-800">Change</span>}
+              {person && <span className="absolute inset-x-2 bottom-2 rounded-md bg-white pt-2 pb-1.5 leading-none font-semibold text-navy-800">Change</span>}
               <input
                 type="file"
                 accept="image/*"
@@ -117,8 +117,8 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
             </label>
           </div>
           <div>
-            <p className="mb-2">The saree</p>
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-ivory-200">{saree && <Image src={saree} alt={name} fill sizes="240px" className="object-cover object-top" />}</div>
+            <p className="field-label">The saree</p>
+            <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-ivory-200">{saree && <Image src={saree} alt={name} fill sizes="240px" className="object-cover object-top" />}</div>
           </div>
         </div>
         {(people.length > 1 || sareePhotos.length > 1) && (
@@ -127,7 +127,7 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
               <div key={i} className="flex flex-wrap gap-1.5">
                 {g.list.length > 1 &&
                   g.list.slice(0, 6).map((src, n) => (
-                    <button key={src} type="button" aria-label={`Use photo ${n + 1}`} aria-pressed={g.on === src} onClick={() => g.pick(src)} className={`relative h-16 w-12 overflow-hidden rounded-lg bg-ivory-200 outline-2 outline-offset-1 ${g.on === src ? "outline-rose-600" : "outline-transparent"}`}>
+                    <button key={src} type="button" aria-label={`Use photo ${n + 1}`} aria-pressed={g.on === src} onClick={() => g.pick(src)} className={`relative h-16 w-12 overflow-hidden rounded-md bg-ivory-200 outline-2 outline-offset-1 ${g.on === src ? "outline-rose-600" : "outline-transparent"}`}>
                       <Image src={src} alt="" fill sizes="48px" className="object-cover object-top" />
                     </button>
                   ))}
@@ -143,7 +143,7 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
               <input type="checkbox" required className="mt-0.5 size-5 shrink-0 accent-rose-600" />
               {agree}
             </label>
-            {problem && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{problem}</p>}
+            {problem && <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 font-semibold text-rose-600">{problem}</p>}
             <button className="btn-primary w-full" disabled={busy || !person}>
               {busy ? "Draping the saree…" : "Show me"}
             </button>
@@ -153,11 +153,11 @@ export function TryOnForm({ status, path, name, sareePhotos, people = [], person
       </form>
       {useGemini ? (
         <>
-          {problem && <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{problem}</p>}
+          {problem && <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-4 py-3 font-semibold text-rose-600">{problem}</p>}
           <GeminiWay prompt={status.prompt} saree={saree} name={name} />
         </>
       ) : (
-        <button type="button" className="mt-2 min-h-11 w-full text-ink-soft underline underline-offset-4" onClick={() => setUseGemini(true)}>
+        <button type="button" className="link mt-2 min-h-11 w-full" onClick={() => setUseGemini(true)}>
           Use my own Gemini app instead
         </button>
       )}
@@ -171,8 +171,8 @@ function GeminiWay({ prompt, saree, name }: { prompt: string; saree: string; nam
   const words = prompt.replaceAll("image 0", "the first photo").replaceAll("image 1", "the second photo");
   const step = "flex items-center justify-between gap-4 border-b border-navy-800/10 py-3.5 last:border-0";
   return (
-    <div className="mt-5 rounded-2xl bg-rose-50 p-5">
-      <p className="text-lg text-navy-800">Make it free in your Gemini app</p>
+    <div className="mt-5 rounded-lg bg-ivory-100 p-5">
+      <p className="text-lg font-bold text-navy-800">Make it free in your Gemini app</p>
       <ol className="mt-1">
         <li className={step}>
           <span>1. Save the saree photo</span>

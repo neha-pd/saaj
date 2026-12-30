@@ -9,7 +9,7 @@ import { ChevronDownIcon, WhatsAppIcon } from "@/components/ui/Icons";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Talk to SAAJ on WhatsApp or Instagram — enquiries, orders and exhibition visits.",
+  description: "Talk to SAAJ on WhatsApp or Instagram: questions, orders and where to find our next stall.",
   alternates: { canonical: "/contact" },
 };
 
@@ -22,7 +22,7 @@ const faqs: { q: string; a: React.ReactNode }[] = [
       : "Add sarees to your bag and tap “Place order on WhatsApp”, or message us directly on WhatsApp or Instagram DM. We’ll confirm availability, the final price and payment details personally.",
   },
   { q: "Do you ship across India?", a: "Yes, anywhere in India." },
-  { q: "Do you offer Cash on Delivery?", a: "No. All orders are prepaid; we don’t offer COD." },
+  { q: "Do you offer Cash on Delivery?", a: "No. All orders are paid before we send them." },
   {
     q: "Can I return or exchange a saree?",
     a: "We don’t accept returns. Please ask us for extra photos, videos or details before you order. We’re happy to help you choose.",
@@ -62,11 +62,7 @@ export default function ContactPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }} />
       <PageHeader
-        title={
-          <>
-            Talk <em className="text-rose-600">to us</em>
-          </>
-        }
+        title="Talk to us"
         intro="Ask about a saree, an order, or where to find us next. We reply ourselves."
       />
       <section className="container-saaj grid gap-10 pb-14 md:pb-24 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
@@ -83,7 +79,7 @@ export default function ContactPage() {
             ].map((c) => (
               <div key={c.label} className="border-b border-sand-300 py-4">
                 <dt className="text-ink-soft">{c.label}</dt>
-                <dd className="mt-0.5 text-lg break-words text-navy-800">
+                <dd className="mt-0.5 text-lg font-semibold break-words text-navy-800">
                   {c.href ? (
                     <a href={c.href} className="link" {...(c.href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>
                       {c.value}
@@ -96,22 +92,20 @@ export default function ContactPage() {
             ))}
           </dl>
         </div>
-        <div className="rounded-2xl bg-rose-50 p-5 md:p-9">
-          <h2 className="text-[1.75rem] md:text-[2.1rem]">Send a message</h2>
+        <div className="self-start rounded-lg bg-ivory-100 p-5 md:p-9">
+          <h2 className="text-[1.75rem] md:text-[2.25rem]">Send a message</h2>
           <div className="mt-5">
             <ContactForm />
           </div>
         </div>
       </section>
 
-      <section id="faq" className="container-saaj scroll-mt-24 pb-16 md:pb-24" aria-labelledby="faq-heading">
-        <SectionHeading id="faq-heading" accent="answers">
-          Questions and
-        </SectionHeading>
+      <section id="faq" className="container-saaj scroll-mt-36 pb-[clamp(70px,9vw,120px)]" aria-labelledby="faq-heading">
+        <SectionHeading id="faq-heading">Questions and answers</SectionHeading>
         <div className="mt-4 border-t border-sand-300 md:mt-8">
           {faqs.map((f) => (
             <details key={f.q} className="group border-b border-sand-300">
-              <summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-5 py-3 text-lg leading-snug text-navy-800 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-5 py-3 text-xl leading-snug font-semibold text-navy-800 [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <ChevronDownIcon size={20} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
               </summary>

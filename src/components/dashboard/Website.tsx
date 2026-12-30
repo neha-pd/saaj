@@ -1,169 +1,364 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowRightIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
+import { Overlay } from "@/components/ui/Overlay";
+import { SECTION_NAMES, homeWithDefaults, type HomeContent, type Section, type Stall } from "@/lib/home-content";
 import { api, messageOf } from "@/lib/shop-api";
-import { BLANK_SLIDE, HERO, PICTURES, dateRange, slidesToShow, withDefaults, type HeroContent, type Notice, type PictureSlot, type SiteContent } from "@/lib/site-content";
+import { PICTURES, type PictureSlot } from "@/lib/site-content";
+import { FACE, SareeSelect, Switch, type AdminReel, type AdminSite, type FullSaree, type InstagramStatus } from "./content-bits";
 import { go } from "./Dashboard";
+import { HomePhoto } from "./HomePhoto";
+import { HomePreview, fabricsOf, isCustomers, type Part } from "./HomePreview";
+import { Notices } from "./Notices";
 import { PhotoButton } from "./PhotoButton";
-import { ConfirmButton, Field, Panel, Problem, button, choice, input, useAction } from "./ui";
+import { Field, PageTitle, Problem, button, input, inr, useAction } from "./ui";
 
-type Entry = Notice & { active: boolean; over: boolean };
-type Site = Omit<SiteContent, "notices"> & { notices: Entry[] };
+type Loaded = { site: AdminSite; sarees: FullSaree[]; reels: AdminReel[] };
 
 /** Everything on the public site the team can change without a developer. */
 export function Website() {
-  const [site, setSite] = useState<Site | null>(null);
+  const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => void api<Site>("admin/site").then(setSite, (e) => setProblem(messageOf(e))), []);
+  useEffect(() => {
+    const reels = api<InstagramStatus>("admin/instagram").then((s) => s.reels, () => []);
+    Promise.all([api<AdminSite>("admin/site"), api<FullSaree[]>("admin/sarees"), reels]).then(([site, sarees, r]) => setData({ site, sarees, reels: r }), (e) => setProblem(messageOf(e)));
+  }, []);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-3xl">Website</h1>
-        <p className="mt-1 text-ink-soft">Changes show on the site as soon as you save.</p>
-        <div className="mt-3 flex gap-2 lg:hidden">
-          <button type="button" className={button.quiet} onClick={() => go({ tab: "visitors" })}>Visitors</button>
-          <button type="button" className={button.quiet} onClick={() => go({ tab: "posters" })}>Posters</button>
-        </div>
-      </div>
+    <div>
+      <PageTitle title="Website" line="Change it here and see it on a customer&rsquo;s phone." />
       <Problem>{problem}</Problem>
-      {site ? (
-        <>
-          <Notices list={site.notices} onChange={(notices) => setSite({ ...site, notices })} />
-          <Slides slides={site.slides} onSaved={(s) => setSite({ ...site, ...s })} />
-          <Pictures pictures={site.pictures} onSaved={(s) => setSite({ ...site, ...s })} />
-        </>
-      ) : (
-        !problem && <p className="py-10 text-center text-ink-soft" role="status">Opening…</p>
-      )}
+      {data ? <Editor {...data} /> : !problem && <p className="py-10 text-center text-ink-soft" role="status">Opening…</p>}
     </div>
   );
 }
 
-/* --------------------------------------------------------------- first screen */
+/* ------------------------------------------------- the home page, as a draft */
 
-const MOST = 6;
+/** Changes wait in this browser until "Put it live", so moving to Orders and back never loses them. */
+const DRAFT = "saaj.home.draft.v1";
+const same = (a: HomeContent, b: HomeContent) => JSON.stringify(a) === JSON.stringify(b);
+function waitingDraft(live: HomeContent) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT) ?? "null") as HomeContent | null;
+    return saved ? { ...live, ...saved } : live;
+  } catch {
+    return live;
+  }
+}
+const quietly = (work: () => void) => {
+  try {
+    work();
+  } catch {
+    // A browser that keeps nothing: the draft then lives only on this page.
+  }
+};
 
-/** The slides at the top of the home page: pick one, change it, put them in order. */
-function Slides({ slides, onSaved }: { slides: HeroContent[]; onSaved: (s: Pick<Site, "slides" | "pictures">) => void }) {
-  const [draft, setDraft] = useState(() => slidesToShow(slides));
-  const [at, setAt] = useState(0);
-  const [saved, setSaved] = useState(true);
+function Editor({ site, sarees, reels: startReels }: Loaded) {
+  const [live, setLive] = useState(() => homeWithDefaults(site.home));
+  const [draft, setDraft] = useState(() => waitingDraft(homeWithDefaults(site.home)));
+  const [notices, setNotices] = useState(site.notices);
+  const [pictures, setPictures] = useState(site.pictures);
+  const [reels, setReels] = useState(startReels);
+  const [part, setPart] = useState<Part | "top" | null>("hero");
+  const [looking, setLooking] = useState(false);
+  const [done, setDone] = useState(false);
+  /** The draft that was refused: its message goes away with the next change. */
+  const [refused, setRefused] = useState<HomeContent | null>(null);
   const { busy, problem, run } = useAction();
-  const slide = draft[Math.min(at, draft.length - 1)];
-  const shown = withDefaults(slide);
-  const change = (next: HeroContent[], to = at) => {
-    setDraft(next);
-    setAt(to);
-    setSaved(false);
-  };
-  const set = (part: Partial<HeroContent>) => change(draft.map((s, i) => (i === at ? { ...s, ...part } : s)));
-  const move = (by: number) => {
-    const next = [...draft];
-    next.splice(at + by, 0, ...next.splice(at, 1));
-    change(next, at + by);
-  };
-  const save = (list: HeroContent[]) =>
+  const waiting = !same(draft, live);
+
+  const set = useCallback((change: Partial<HomeContent>) => {
+    setDraft((d) => ({ ...d, ...change }));
+    setDone(false);
+  }, []);
+
+  useEffect(() => {
+    quietly(() => (waiting ? sessionStorage.setItem(DRAFT, JSON.stringify(draft)) : sessionStorage.removeItem(DRAFT)));
+    if (!waiting) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [draft, waiting]);
+
+  const putLive = () =>
     run(async () => {
-      const s = await api<Site>("admin/site", { method: "PATCH", body: { slides: list } });
-      onSaved(s);
-      setDraft(slidesToShow(s.slides));
-      setAt((n) => Math.min(n, slidesToShow(s.slides).length - 1));
-      setSaved(true);
+      setRefused(draft);
+      const { home } = await api<AdminSite>("admin/site", { method: "PATCH", body: { home: draft } });
+      const now = homeWithDefaults(home);
+      setLive(now);
+      setDraft(now);
+      setDone(true);
     });
-  const words = (key: "title" | "accent" | "text" | "button" | "buttonLink", label: string, hint?: string) => (
-    <Field label={label} hint={hint}>
-      {(id) => <input id={id} value={slide[key]} placeholder={HERO[key]} maxLength={key === "text" ? 160 : key === "buttonLink" ? 500 : 60} onChange={(e) => set({ [key]: e.target.value })} className={input} />}
-    </Field>
+
+  const fabrics = useMemo(() => fabricsOf(sarees), [sarees]);
+  const preview = <HomePreview home={homeWithDefaults(draft)} sarees={sarees} reels={reels} notices={notices} part={part === "top" ? null : part} />;
+  const move = (s: Section, by: number) => {
+    const order = [...draft.order];
+    const i = order.indexOf(s);
+    order.splice(i + by, 0, ...order.splice(i, 1));
+    set({ order });
+  };
+  const show = (s: Section, on: boolean) => set({ off: on ? draft.off.filter((x) => x !== s) : [...draft.off, s] });
+  const text = (key: "freshTitle" | "reelsTitle" | "customersTitle" | "stallsTitle" | "aboutTitle", label = "Heading") => (
+    <Field label={label}>{(id) => <input id={id} value={draft[key]} maxLength={50} onChange={(e) => set({ [key]: e.target.value })} className={input} />}</Field>
+  );
+  const toReels = (
+    <button type="button" className={`${button.quiet} justify-self-start`} onClick={() => go({ tab: "instagram", view: "reels" })}>
+      Choose from all reels
+    </button>
+  );
+
+  const note: Record<Section, string> = {
+    hero: `${draft.tags.length} ${draft.tags.length === 1 ? "price tag" : "price tags"}`,
+    fabrics: `${fabrics.filter((f) => !draft.fabricsOff.includes(f.name)).length} shown`,
+    fresh: draft.freshPicks.length ? `${draft.freshPicks.length} chosen by you` : "Newest first, by itself",
+    prices: `${inr(draft.low)} and ${inr(draft.high)}`,
+    reels: `${reels.filter((r) => r.saree && !r.hidden).length} reels`,
+    customers: `${reels.filter(isCustomers).length} clips`,
+    stalls: notices.some((n) => n.active && !n.over && n.inHome) ? "Next one is on top" : "No next stall yet",
+    about: "",
+  };
+  const body: Record<Section, () => React.ReactNode> = {
+    hero: () => <HomePhoto home={draft} live={live} sarees={sarees} set={set} />,
+    fabrics: () => (
+      <>
+        <p>Fabrics come from your sarees by themselves. Here you choose the picture, or hide one.</p>
+        {fabrics.length === 0 && <p className="text-ink-soft">No saree on the website has a fabric yet. Add it on the saree&rsquo;s own page.</p>}
+        {fabrics.map((f) => {
+          const on = !draft.fabricsOff.includes(f.name);
+          const chosen = f.sarees.find((s) => s.slug === draft.fabricPictures[f.name]);
+          return (
+            <div key={f.name} className={`dh-tagrow !grid-cols-[54px_minmax(0,1fr)_auto] !items-end ${on ? "" : "opacity-60"}`}>
+              <span className="relative h-16 w-13.5 overflow-hidden rounded-t-full rounded-b-md bg-ivory-200"><Image src={(chosen ?? f.sarees[0]).photos[0].src} alt="" fill sizes="54px" className={FACE} /></span>
+              <Field label={`${f.name}, ${f.sarees.length} ${f.sarees.length === 1 ? "saree" : "sarees"}`}>
+                {(id) => (
+                  <SareeSelect id={id} value={chosen?.slug ?? ""} none="Chosen for you" sarees={f.sarees} onPick={(slug) => {
+                    const rest = Object.fromEntries(Object.entries(draft.fabricPictures).filter(([name]) => name !== f.name));
+                    set({ fabricPictures: slug ? { ...rest, [f.name]: slug } : rest });
+                  }} />
+                )}
+              </Field>
+              <Switch bare on={on} label={`Show ${f.name}`} onChange={(yes) => set({ fabricsOff: yes ? draft.fabricsOff.filter((x) => x !== f.name) : [...draft.fabricsOff, f.name] })} />
+            </div>
+          );
+        })}
+      </>
+    ),
+    fresh: () => <Fresh draft={draft} sarees={sarees} set={set} heading={text("freshTitle")} />,
+    prices: () => (
+      <>
+        <p>Three boxes that open the shop at a price. The number of sarees in each counts itself, and the shop&rsquo;s price filter uses the same amounts.</p>
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          {([["low", "First box: under (₹)"], ["high", "Last box: above (₹)"]] as const).map(([k, label]) => (
+            <Field key={k} label={label}>
+              {(id) => <input id={id} inputMode="numeric" value={draft[k] || ""} maxLength={8} aria-invalid={!draft[k] || draft.high < draft.low} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, "")) })} className={input} />}
+            </Field>
+          ))}
+        </div>
+        {(!draft.low || !draft.high || draft.high < draft.low) && <p className="field-error !mt-0">Write two amounts, the second one not lower than the first.</p>}
+      </>
+    ),
+    reels: () => (
+      <>
+        {text("reelsTitle")}
+        <p>Each of these reels sells one saree: its price and an Add button go under it. The heading waits for “Put it live”. The saree of a reel changes at once.</p>
+        <ReelSarees reels={reels} sarees={sarees} onChange={setReels} />
+        {toReels}
+      </>
+    ),
+    customers: () => (
+      <>
+        {text("customersTitle")}
+        <p>These are the reels placed under “Reviews” on the Instagram page.</p>
+        {toReels}
+      </>
+    ),
+    stalls: () => (
+      <>
+        {text("stallsTitle")}
+        <div className="rounded-lg bg-ivory-100 p-4">
+          <p><b>Your next stall</b> goes on top of this list by itself when you add it under “Next stall, popups and top line”.</p>
+          <button type="button" className={`${button.quiet} mt-3`} onClick={() => setPart("notices")}>Add the next stall</button>
+        </div>
+        <Stalls list={draft.stalls} onChange={(stalls) => set({ stalls })} />
+      </>
+    ),
+    about: () => (
+      <>
+        <div>
+          <p className="field-label">Photo</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="relative h-28 w-24 overflow-hidden rounded-lg bg-ivory-200"><Image src={draft.aboutPhoto} alt="" fill sizes="96px" className="object-cover" /></span>
+            <PhotoButton label="Change the photo" onPhoto={(src) => set({ aboutPhoto: src })} />
+          </div>
+        </div>
+        {text("aboutTitle")}
+        <Field label="Words">{(id) => <textarea id={id} rows={4} maxLength={500} value={draft.aboutText} onChange={(e) => set({ aboutText: e.target.value })} className={input} />}</Field>
+      </>
+    ),
+  };
+
+  const toggle = (p: Part) => setPart((now) => (now === p ? null : p));
+  const head = (p: Part, name: string, about: string) => (
+    <button type="button" className="dh-openp" aria-expanded={part === p} onClick={() => toggle(p)}>
+      <PlusIcon size={18} />
+      <b>{name}</b>
+      <span>{about}</span>
+    </button>
   );
 
   return (
-    <Panel title="First screen slides">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Slides">
-        {draft.map((s, i) => (
-          <button key={i} type="button" aria-pressed={i === at} aria-label={`Slide ${i + 1}: ${s.title} ${s.accent}`} onClick={() => setAt(i)} className={`relative h-24 w-16 overflow-hidden rounded-xl bg-navy-800 outline-2 outline-offset-2 ${i === at ? "outline-rose-600" : "outline-transparent"}`}>
-            <Image src={withDefaults(s).photoPhone} alt="" fill sizes="64px" className="object-cover object-top" />
-            <span className="absolute bottom-1 left-1 grid size-6 place-items-center rounded-full bg-white text-sm text-navy-800">{i + 1}</span>
-          </button>
-        ))}
-        {draft.length < MOST && (
-          <button type="button" onClick={() => change([...draft, { ...HERO, title: "New sarees,", accent: "just in", text: "Fresh from the loom, one piece of each." }], draft.length)} className="h-24 w-16 rounded-xl border border-dashed border-navy-800/40 text-[0.95rem] text-navy-800 hover:border-navy-800">
-            Add
-          </button>
-        )}
+    <>
+      <div className={`dh-livebar ${waiting ? "sticky top-2 z-20 shadow-[0_8px_22px_rgb(16_35_63/0.18)]" : "dh-same"}`}>
+        <p role="status">{waiting ? "Not on the website yet. Only you see these changes." : done ? "It's live. The website looks exactly like this now." : "The website looks exactly like this."}</p>
+        <div className="dh-row flex items-center gap-2 max-sm:[&>button]:!px-3.5">
+          <button type="button" className={`${button.quiet} min-[1100px]:!hidden`} onClick={() => setLooking(true)}>See it</button>
+          {waiting && (
+            <>
+              <button type="button" className={button.primary} disabled={busy} onClick={() => void putLive()}>{busy ? "Putting it live…" : "Put it live"}</button>
+              <button type="button" className={button.quiet} disabled={busy} onClick={() => setDraft(live)}>Undo all</button>
+            </>
+          )}
+        </div>
+        {problem && refused === draft && <div className="basis-full"><Problem>{problem}</Problem></div>}
       </div>
 
-      <div className="mt-4 grid grid-cols-[2fr_5fr] items-start gap-3 sm:gap-4">
-        {[
-          { src: shown.photoPhone, box: "aspect-[9/15]", at: "object-top", place: "justify-between", size: "text-[10.6cqw]", small: "text-[4.1cqw]", note: "Phone" },
-          { src: shown.photoComputer, box: "aspect-[16/9]", at: "object-[70%_35%]", place: "justify-center gap-[2cqw]", size: "text-[5.4cqw]", small: "text-[1.7cqw]", note: "Computer" },
-        ].map((v) => (
-          <figure key={v.note}>
-            <div className={`relative flex flex-col overflow-hidden rounded-xl bg-navy-800 p-[6%] [container-type:inline-size] ${v.box} ${v.place} ${shown.words === "dark" ? "text-navy-800" : "text-white"}`}>
-              <Image src={v.src} alt="" fill sizes="600px" className={`object-cover ${v.at}`} />
-              <div className="relative">
-                <p className={`font-display leading-[1.05] ${v.size}`}>
-                  {shown.title} <em className={`block ${shown.words === "dark" ? "text-rose-600" : "text-rose-200"}`}>{shown.accent}</em>
-                </p>
-                <p className={`mt-[1.5cqw] max-w-[80%] leading-tight ${v.small}`}>{shown.text}</p>
-              </div>
-              <span className={`relative self-start rounded-full px-[1em] py-[0.45em] font-medium ${v.small} ${shown.words === "dark" ? "bg-rose-600 text-white" : "bg-white text-navy-800"}`}>{shown.button}</span>
-            </div>
-            <figcaption className="mt-1 text-sm text-ink-soft">{v.note}</figcaption>
-          </figure>
-        ))}
+      <div className="dh-half dh-web max-[1099px]:!grid-cols-[minmax(0,1fr)]">
+        <div className="dh-parts">
+          {draft.order.map((s, i) => {
+            const on = !draft.off.includes(s);
+            return (
+              <section key={s} className={`dh-part ${part === s ? "dh-on" : ""} ${on ? "" : "dh-offp"}`}>
+                <div className="dh-ptop">
+                  {head(s, SECTION_NAMES[s], note[s])}
+                  <div className="dh-mv [&>button]:!size-11">
+                    <button type="button" disabled={i === 0} onClick={() => move(s, -1)} aria-label={`Move ${SECTION_NAMES[s]} up`}><ArrowRightIcon size={18} className="-rotate-90" /></button>
+                    <button type="button" disabled={i === draft.order.length - 1} onClick={() => move(s, 1)} aria-label={`Move ${SECTION_NAMES[s]} down`}><ArrowRightIcon size={18} className="rotate-90" /></button>
+                  </div>
+                  <Switch bare on={on} label={`Show ${SECTION_NAMES[s]}`} onChange={(yes) => show(s, yes)} />
+                </div>
+                {part === s && <div className="dh-pbody">{body[s]()}</div>}
+              </section>
+            );
+          })}
+
+          <h2 className="mt-5 text-xl">Saved at once</h2>
+          <section className={`dh-part ${part === "notices" ? "dh-on" : ""}`}>
+            <div className="dh-ptop">{head("notices", "Next stall, popups and top line", `${notices.filter((n) => n.active && !n.over).length} showing`)}</div>
+            {part === "notices" && <div className="dh-pbody"><Notices list={notices} onChange={setNotices} /></div>}
+          </section>
+          <section className={`dh-part ${part === "pictures" ? "dh-on" : ""}`}>
+            <div className="dh-ptop">{head("pictures", "Collection pictures", "")}</div>
+            {part === "pictures" && <div className="dh-pbody"><Pictures pictures={pictures} onSaved={setPictures} /></div>}
+          </section>
+        </div>
+
+        <aside className={`dh-live max-[1099px]:!hidden ${waiting ? "!top-24" : ""}`} aria-label="Preview">
+          <p>On a customer&rsquo;s phone</p>
+          {preview}
+        </aside>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <PhotoButton key={`p${at}`} label="Change phone photo" onPhoto={(src) => set({ photoPhone: src })} />
-        <PhotoButton key={`c${at}`} label="Change computer photo" onPhoto={(src) => set({ photoComputer: src })} />
-      </div>
-      <p className="mt-2 text-sm text-ink-soft">Phone: a tall photo with the top third plain, where the words sit. Computer: a wide photo with the saree on the right and the left half plain.</p>
-
-      <form
-        className="mt-4 space-y-3 border-t border-sand-300/70 pt-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save(draft);
-        }}
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          {words("title", "Headline, first line")}
-          {words("accent", "Headline, second line")}
+      <Overlay open={looking} onClose={() => setLooking(false)} label="Preview" className="!max-w-md">
+        <div className="px-4 pt-5 pb-6">
+          <h2 className="mb-4 text-2xl">On a customer&rsquo;s phone</h2>
+          {preview}
         </div>
-        {words("text", "Small line under it")}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {words("button", "Button")}
-          {words("buttonLink", "Button opens", "A page such as /shop, or a full https link.")}
-        </div>
-        <div role="group" aria-label="Colour of the words" className="grid grid-cols-2 gap-2">
-          {([["light", "White words, dark photo"], ["dark", "Navy words, light photo"]] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={slide.words === value} onClick={() => set({ words: value })} className={choice(slide.words === value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {draft.length > 1 && (
-          <div className="flex flex-wrap gap-2">
-            {at > 0 && <button type="button" className={button.quiet} onClick={() => move(-1)}>Move earlier</button>}
-            {at < draft.length - 1 && <button type="button" className={button.quiet} onClick={() => move(1)}>Move later</button>}
-            <button type="button" className={button.danger} onClick={() => change(draft.filter((_, i) => i !== at), Math.max(0, at - 1))}>Remove this slide</button>
-          </div>
-        )}
-        <Problem>{problem}</Problem>
-        <div className="flex flex-wrap items-start gap-2 border-t border-sand-300/70 pt-4">
-          <button className={button.primary} disabled={busy || saved}>
-            {busy ? "Saving…" : saved ? "Saved" : "Save slides"}
-          </button>
-          <ConfirmButton label="Use the originals" ask="Replace your slides with SAAJ's three original ones?" yes="Replace them" disabled={busy} onYes={() => void save([BLANK_SLIDE])} />
-        </div>
-      </form>
-    </Panel>
+      </Overlay>
+    </>
   );
 }
 
-/* ------------------------------------------------------------------- pictures */
+/* --------------------------------------------------------------------- parts */
+
+const MOST_PICKS = 8;
+
+function Fresh({ draft, sarees, set, heading }: { draft: HomeContent; sarees: FullSaree[]; set: (c: Partial<HomeContent>) => void; heading: React.ReactNode }) {
+  const picks = draft.freshPicks;
+  const shown = sarees.filter((s) => !s.hidden && s.photos.length);
+  const put = (i: number, slug: string) => set({ freshPicks: picks.map((p, n) => (n === i ? slug : p)) });
+  return (
+    <>
+      {heading}
+      <Switch on={!picks.length} label="Show the newest sarees by themselves" disabled={!shown.length} onChange={(auto) => set({ freshPicks: auto ? [] : shown.slice(0, 4).map((s) => s.slug) })} />
+      {picks.length > 0 && (
+        <>
+          <ul className="grid gap-3">
+            {picks.map((slug, i) => {
+              const s = sarees.find((x) => x.slug === slug);
+              return (
+                <li key={i} className="dh-tagrow !items-end">
+                  <span className="relative h-14.5 w-11.5 overflow-hidden rounded-md bg-ivory-200">{s?.photos[0] && <Image src={s.photos[0].src} alt="" fill sizes="46px" className={FACE} />}</span>
+                  <Field label={`Place ${i + 1}`}>{(id) => <SareeSelect id={id} value={slug} sarees={shown} onPick={(x) => put(i, x)} />}</Field>
+                  <button type="button" className="dh-x" aria-label={`Remove place ${i + 1}`} onClick={() => set({ freshPicks: picks.filter((_, n) => n !== i) })}><CloseIcon size={20} /></button>
+                </li>
+              );
+            })}
+          </ul>
+          {picks.length < MOST_PICKS && shown.some((s) => !picks.includes(s.slug)) && (
+            <button type="button" className={`${button.quiet} justify-self-start`} onClick={() => set({ freshPicks: [...picks, shown.find((s) => !picks.includes(s.slug))!.slug] })}>
+              Add a place
+            </button>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function ReelSarees({ reels, sarees, onChange }: { reels: AdminReel[]; sarees: FullSaree[]; onChange: (reels: AdminReel[]) => void }) {
+  const { busy, problem, run } = useAction();
+  const mine = reels.filter((r) => r.saree);
+  if (!mine.length) return <p className="text-ink-soft">No reel shows a saree yet. Choose one from all reels.</p>;
+  return (
+    <>
+      <ul className="grid gap-3">
+        {mine.map((r) => (
+          <li key={r.id} className="dh-tagrow !grid-cols-[46px_minmax(0,1fr)] !items-end">
+            <span className="relative h-18 w-11.5 overflow-hidden rounded-md bg-ivory-200"><Image src={r.poster} alt="" fill sizes="46px" unoptimized loading="lazy" className="object-cover" /></span>
+            <Field label={r.title}>
+              {(id) => (
+                <SareeSelect id={id} value={r.saree!} none="No saree" sarees={sarees} disabled={busy} onPick={(saree) => void run(async () => onChange((await api<InstagramStatus>(`admin/reels/${r.id}`, { method: "PATCH", body: { saree } })).reels))} />
+              )}
+            </Field>
+          </li>
+        ))}
+      </ul>
+      <Problem>{problem}</Problem>
+    </>
+  );
+}
+
+const MOST_STALLS = 12;
+const STALL = { town: { label: "Town", max: 40 }, place: { label: "Place and table", max: 100 }, days: { label: "Days", max: 60 } } as const;
+
+function Stalls({ list, onChange }: { list: Stall[]; onChange: (list: Stall[]) => void }) {
+  const text = (i: number, k: keyof typeof STALL) => (
+    <Field label={STALL[k].label}>{(id) => <input id={id} value={list[i][k]} maxLength={STALL[k].max} autoComplete="off" onChange={(e) => onChange(list.map((x, n) => (n === i ? { ...x, [k]: e.target.value } : x)))} className={input} />}</Field>
+  );
+  return (
+    <div className="grid gap-4">
+      <h3 className="text-lg">Stalls that are over</h3>
+      {list.map((s, i) => (
+        <fieldset key={i} className="grid items-end gap-x-2.5 gap-y-3 border-t border-sand-300 pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <legend className="sr-only">Stall {i + 1}</legend>
+          {text(i, "town")}
+          {text(i, "days")}
+          <div className="col-span-full grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5">
+            {text(i, "place")}
+            <button type="button" className={`${button.danger} !min-h-13`} aria-label={`Remove the stall in ${s.town || "this row"}`} onClick={() => onChange(list.filter((_, n) => n !== i))}>Remove</button>
+          </div>
+        </fieldset>
+      ))}
+      {list.length < MOST_STALLS && (
+        <button type="button" className={`${button.quiet} justify-self-start`} onClick={() => onChange([{ town: "", place: "", days: "" }, ...list])}>Add a stall</button>
+      )}
+    </div>
+  );
+}
 
 const SLOTS: { slot: PictureSlot; name: string }[] = [
   { slot: "festive-edit", name: "Festive (wide)" },
@@ -174,168 +369,29 @@ const SLOTS: { slot: PictureSlot; name: string }[] = [
   { slot: "ordering", name: "How ordering works" },
 ];
 
-function Pictures({ pictures, onSaved }: { pictures: Site["pictures"]; onSaved: (s: Pick<Site, "slides" | "pictures">) => void }) {
+function Pictures({ pictures, onSaved }: { pictures: AdminSite["pictures"]; onSaved: (p: AdminSite["pictures"]) => void }) {
   const { problem, run } = useAction();
-  const save = (slot: PictureSlot, src: string) => run(async () => onSaved(await api<Site>("admin/site", { method: "PATCH", body: { pictures: { [slot]: src } } })));
+  const save = (slot: PictureSlot, src: string) => run(async () => onSaved((await api<AdminSite>("admin/site", { method: "PATCH", body: { pictures: { [slot]: src } } })).pictures));
   return (
-    <Panel title="Collection pictures">
+    <>
+      <p>The pictures of your collections. A new one goes on the website at once.</p>
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {SLOTS.map(({ slot, name }) => (
           <li key={slot}>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-ivory-200">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-ivory-200">
               <Image src={pictures[slot] ?? PICTURES[slot]} alt="" fill sizes="300px" className="object-cover" />
             </div>
-            <p className="mt-2 mb-2">{name}</p>
+            <p className="mt-2 mb-2 font-semibold">{name}</p>
             <PhotoButton label="Change" onPhoto={(src) => save(slot, src)} />
             {pictures[slot] && (
-              <button type="button" className="min-h-10 text-[0.95rem] text-navy-800 underline underline-offset-4" onClick={() => save(slot, "")}>
+              <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => save(slot, "")}>
                 Use the original
               </button>
             )}
           </li>
         ))}
       </ul>
-      <div className="mt-3 empty:hidden"><Problem>{problem}</Problem></div>
-    </Panel>
-  );
-}
-
-/* ----------------------------------------------------- exhibitions and popups */
-
-const PLACES = [
-  { key: "inPopup", label: "Popup", hint: "once per visitor" },
-  { key: "inHome", label: "Home page", hint: "“Meet us in person”" },
-  { key: "inBar", label: "Top bar", hint: "thin line on every page" },
-] as const;
-
-function Notices({ list, onChange }: { list: Entry[]; onChange: (list: Entry[]) => void }) {
-  const [editing, setEditing] = useState<Entry | "new" | null>(null);
-  const { busy, problem, run } = useAction();
-  if (editing) return <NoticeForm entry={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} onSaved={(l) => (onChange(l), setEditing(null))} />;
-  return (
-    <Panel
-      title="Exhibitions and popups"
-      action={
-        <span className="flex gap-2">
-          <button type="button" className={button.quiet} onClick={() => go({ tab: "posters" })}>
-            Make a poster
-          </button>
-          <button type="button" className={button.primary} onClick={() => setEditing("new")}>
-            Add
-          </button>
-        </span>
-      }
-    >
-      {list.length === 0 ? (
-        <p className="text-ink-soft">Nothing yet. Add an exhibition, a new collection or an offer, and choose where it shows.</p>
-      ) : (
-        <ul className="divide-y divide-sand-300/70">
-          {list.map((n) => (
-            <li key={n.id} className="flex gap-3 py-3 first:pt-0">
-              <span className="relative h-18 w-18 shrink-0 overflow-hidden rounded-lg bg-ivory-200">{n.photo && <Image src={n.photo} alt="" fill sizes="72px" className="object-cover" />}</span>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-navy-800">{n.title}</p>
-                <p className="text-ink-soft">{[dateRange(n), n.place].filter(Boolean).join(", ")}</p>
-                <p className={`text-sm ${n.active && !n.over ? "text-[#17603c]" : "text-ink-soft"}`}>
-                  {n.over ? "Over, no longer shown" : !n.active ? "Switched off" : `Showing: ${PLACES.filter((p) => n[p.key]).map((p) => p.label.toLowerCase()).join(", ") || "nowhere yet"}`}
-                </p>
-                <div className="mt-2 flex flex-wrap items-start gap-2">
-                  <button type="button" className={button.quiet} onClick={() => setEditing(n)}>
-                    Change
-                  </button>
-                  {!n.over && (
-                    <button type="button" className={button.quiet} disabled={busy} onClick={() => run(async () => onChange(await api<Entry[]>(`admin/notices/${n.id}`, { method: "PATCH", body: { active: !n.active } })))}>
-                      {n.active ? "Switch off" : "Switch on"}
-                    </button>
-                  )}
-                  <ConfirmButton label="Delete" ask={`Delete “${n.title}”?`} yes="Delete" disabled={busy} onYes={() => void run(async () => onChange(await api<Entry[]>(`admin/notices/${n.id}`, { method: "DELETE" })))} />
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-2 empty:hidden"><Problem>{problem}</Problem></div>
-    </Panel>
-  );
-}
-
-function NoticeForm({ entry, onClose, onSaved }: { entry?: Entry; onClose: () => void; onSaved: (list: Entry[]) => void }) {
-  const [photo, setPhoto] = useState(entry?.photo ?? "");
-  // Swapping a poster for an ordinary photo brings the words back beside it.
-  const isPoster = Boolean(entry?.isPoster && photo === entry.photo);
-  const { busy, problem, run } = useAction();
-  const text = (name: keyof Entry & string, label: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
-    <Field label={label} hint={hint}>
-      {(id) => <input id={id} name={name} defaultValue={(entry?.[name] as string) ?? ""} className={input} {...more} />}
-    </Field>
-  );
-  return (
-    <Panel title={entry ? "Change it" : "Add an exhibition or popup"}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const str = (k: string) => String(f.get(k) ?? "").trim();
-          const body = {
-            title: str("title"), message: str("message"), place: str("place"), timing: str("timing"), startsOn: str("startsOn"), endsOn: str("endsOn"), buttonLabel: str("buttonLabel"), buttonLink: str("buttonLink"),
-            photo, isPoster, inPopup: f.has("inPopup"), inHome: f.has("inHome"), inBar: f.has("inBar"), active: true,
-          };
-          void run(async () => onSaved(await api<Entry[]>(entry ? `admin/notices/${entry.id}` : "admin/notices", { method: entry ? "PATCH" : "POST", body })));
-        }}
-      >
-        {text("title", "Title", { required: true, maxLength: 80, placeholder: "Sankranti exhibition" })}
-        <div className="grid grid-cols-2 gap-3">
-          {text("startsOn", "First day", { type: "date" })}
-          {text("endsOn", "Last day", { type: "date" })}
-        </div>
-        <p className="!mt-1 text-sm text-ink-soft">It leaves the site by itself after the last day. No dates means it stays until you switch it off.</p>
-        {text("place", "Place (optional)", { maxLength: 160, placeholder: "Krantivira Maidan, Ponda, stall 70" })}
-        {text("timing", "Timing (optional)", { maxLength: 80, placeholder: "11 am to 8 pm" })}
-        <Field label="Message (optional)">{(id) => <textarea id={id} name="message" rows={3} maxLength={400} defaultValue={entry?.message} className={input} />}</Field>
-        {isPoster && <p className="rounded-xl bg-ivory-100 px-3 py-2 text-ink-soft">This one shows your poster. If you change the dates or place here, make a new poster too.</p>}
-        <div className="flex items-center gap-3">
-          {photo && (
-            <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-ivory-200">
-              <Image src={photo} alt="" fill sizes="96px" className="object-cover" />
-            </span>
-          )}
-          <PhotoButton label={photo ? "Change photo" : "Add a photo"} onPhoto={setPhoto} />
-          {photo && (
-            <button type="button" className={button.danger} onClick={() => setPhoto("")}>
-              Remove
-            </button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {text("buttonLabel", "Button (optional)", { maxLength: 30, placeholder: "Get directions" })}
-          {text("buttonLink", "Button opens", { maxLength: 500, placeholder: "https://maps.app.goo.gl/…" }, "A page such as /shop, or a full https link.")}
-        </div>
-        <fieldset>
-          <legend className="mb-1 text-sm text-navy-800">Where it shows</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {PLACES.map((p) => (
-              <label key={p.key} className="flex min-h-14 cursor-pointer items-center rounded-xl gap-3 border border-sand-300 px-3 py-2 has-checked:border-navy-800 has-checked:bg-navy-100">
-                <input type="checkbox" name={p.key} defaultChecked={entry ? entry[p.key] : true} className="size-5 accent-navy-800" />
-                <span>
-                  {p.label}
-                  <span className="block text-sm text-ink-soft">{p.hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <Problem>{problem}</Problem>
-        <div className="flex gap-2">
-          <button className={`${button.primary} flex-1`} disabled={busy}>
-            {entry ? "Save" : "Save and show it"}
-          </button>
-          <button type="button" className={button.quiet} onClick={onClose}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </Panel>
+      <Problem>{problem}</Problem>
+    </>
   );
 }

@@ -2,13 +2,17 @@
 
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, messageOf } from "@/lib/shop-api";
 import { dateRange } from "@/lib/site-content";
 import { go } from "./Dashboard";
 import { PhotoButton } from "./PhotoButton";
-import type { Group, MessageRow, OfferRow, Person } from "./types";
-import { ConfirmButton, CopyButton, Field, Panel, Problem, button, choice, downloadCsv, input, inr, useAction, wa, when } from "./ui";
+import type { Group, MessageRow, OfferRow, OrderRow, Person } from "./types";
+import { Overlay } from "@/components/ui/Overlay";
+import { useDesk } from "./desk";
+import { Icon } from "./icons";
+import { readOrders } from "./Orders";
+import { ConfirmButton, CopyButton, Field, PageTitle, Panel, Pic, Problem, Standing, ago, button, choice, downloadCsv, input, inr, textButton, useAction, wa, when } from "./ui";
 
 type Audience = "everyone" | Group;
 const GROUPS: { id: Audience; label: string; one: string }[] = [
@@ -29,19 +33,20 @@ export function Customers({ version }: { version: number }) {
   const wanted = useSearchParams().get("view");
   const view = VIEWS.find((v) => v.id === wanted)?.id ?? "people";
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-3xl">Customers</h1>
-      <div role="group" aria-label="Customers" className="grid grid-cols-3 gap-2 sm:flex">
-        {VIEWS.map((v) => (
-          <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go({ view: v.id === "people" ? null : v.id }, true)} className={`${choice(view === v.id)} sm:min-w-32`}>
-            {v.label}
-          </button>
-        ))}
-      </div>
+    <>
+      <PageTitle title="Customers" line={{ people: "Everyone who ordered or joined. The list fills up by itself.", offers: "Codes your customers can use.", messages: "Only people who said yes to offers get these." }[view]}>
+        <div role="group" aria-label="Customers" className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
+          {VIEWS.map((v) => (
+            <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go({ view: v.id === "people" ? null : v.id }, true)} className={choice(view === v.id)}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </PageTitle>
       {view === "people" && <PeopleView version={version} />}
       {view === "offers" && <Offers />}
       {view === "messages" && <Messages />}
-    </div>
+    </>
   );
 }
 
@@ -67,23 +72,27 @@ function PeopleView({ version }: { version: number }) {
     return () => stop.abort();
   }, [group, search, version]);
 
+  const close = useCallback(() => setOpen(null), []);
+  const person = data?.customers.find((c) => c.id === open);
+
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        <div className="flex w-max gap-2" role="group" aria-label="Show">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="dh-find max-sm:!w-full">
+          <Icon name="search" />
+          <input type="search" aria-label="Search customers" placeholder="Name, phone or email" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${input} !pl-12`} />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
           {GROUPS.map((g) => (
-            <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`min-h-11 rounded-full border px-4 text-[0.95rem] whitespace-nowrap ${group === g.id ? "border-navy-800 bg-navy-800 text-ivory-50" : "border-sand-300 bg-white text-navy-800 hover:border-navy-800"}`}>
+            <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={choice(group === g.id)}>
               {g.label}
-              {data && <span className={`ml-1.5 font-medium ${group === g.id ? "text-rose-200" : "text-rose-700"}`}>{data.counts[g.id]}</span>}
+              {data && <span className="ml-2 font-normal">{data.counts[g.id]}</span>}
             </button>
           ))}
         </div>
-      </div>
-      <div className="flex gap-2">
-        <input type="search" aria-label="Search customers" placeholder="Name, phone or email" value={typed} onChange={(e) => setTyped(e.target.value)} className={input} />
         <button
           type="button"
-          className={button.quiet}
+          className={`${textButton} gap-2 px-2 min-[1181px]:ml-auto`}
           disabled={!data?.customers.length}
           onClick={() =>
             downloadCsv(`saaj-customers-${new Date().toISOString().slice(0, 10)}.csv`, [
@@ -92,62 +101,76 @@ function PeopleView({ version }: { version: number }) {
             ])
           }
         >
+          <Icon name="download" size={20} />
           Download
         </button>
       </div>
       <Problem>{problem}</Problem>
-      {!data ? (
-        !problem && <p className="py-10 text-center text-ink-soft" role="status">Loading customers…</p>
-      ) : data.customers.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-sand-300 px-4 py-14 text-center text-ink-soft">{search ? `Nobody matches “${search}”.` : "Nobody here yet. Everyone who orders or joins appears by themselves."}</p>
-      ) : (
-        <>
-          <ul className="divide-y divide-sand-300/70 overflow-hidden rounded-2xl border border-sand-300 bg-white">
-            {data.customers.map((c) => (
-              <li key={c.id}>
-                <button type="button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)} className={`flex w-full items-start justify-between gap-3 p-4 text-left ${open === c.id ? "bg-ivory-100" : "hover:bg-ivory-50"}`}>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium text-navy-800">{c.name || "No name yet"}</span>
-                    <span className="block truncate text-ink-soft">{c.phone || c.email}</span>
-                    {c.note && <span className="mt-0.5 block truncate text-sm text-ink-soft">{c.note}</span>}
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-medium">{c.spent ? inr(c.spent) : ""}</span>
-                    <span className="block text-ink-soft">{c.orders ? `${c.orders} ${c.orders === 1 ? "order" : "orders"}` : "Not ordered yet"}</span>
-                    {c.wantsOffers && <span className="block text-sm text-[#17603c]">Yes to offers</span>}
-                  </span>
-                </button>
-                {open === c.id && <PersonDetail person={c} onNote={(note) => setData((d) => d && { ...d, customers: d.customers.map((x) => (x.id === c.id ? { ...x, note } : x)) })} />}
-              </li>
-            ))}
-          </ul>
-          {data.customers.length === 300 && <p className="text-center text-ink-soft">These are the 300 most recent. Search to find others.</p>}
-        </>
-      )}
+      <div className="dh-tablewrap !mt-0">
+        {data?.customers.map((c, i) => (
+          <button key={c.id} type="button" className="dh-cu text-left" onClick={() => setOpen(c.id)}>
+            <Avatar name={c.name} n={i} />
+            <span className="min-w-0">
+              <b className="block truncate">{c.name || "No name yet"}</b>
+              <span className="block truncate text-[0.95rem] text-ink-soft">{c.note || c.phone || c.email}</span>
+            </span>
+            <span className="min-w-0">
+              {c.orders ? `${c.orders} ${c.orders === 1 ? "order" : "orders"}` : "Not ordered yet"}
+              {c.wantsOffers && <span className="block text-[0.95rem] text-ink-soft">Yes to offers</span>}
+            </span>
+            <span className="text-ink-soft">{c.lastOrder && c.orders ? `Last order ${ago(c.lastOrder)}` : `Joined ${ago(c.joinedAt)}`}</span>
+            <b>{c.spent ? inr(c.spent) : ""}</b>
+          </button>
+        ))}
+        {!data?.customers.length && <p className="px-5 py-12 text-center text-ink-soft">{!data ? (problem ? "" : "Loading…") : search ? `Nobody matches “${search}”.` : "Nobody here yet. Everyone who orders or joins appears by themselves."}</p>}
+      </div>
+      {data?.customers.length === 300 && <p className="mt-3 text-center text-ink-soft">These are the 300 most recent. Search to find others.</p>}
+      <Overlay open={Boolean(person)} onClose={close} label="Customer" variant="right" className="!max-w-[36rem]">
+        {person && <PersonDetail key={person.id} person={person} onNote={(note) => setData((d) => d && { ...d, customers: d.customers.map((x) => (x.id === person.id ? { ...x, note } : x)) })} />}
+      </Overlay>
     </>
   );
 }
 
+const AVATARS = ["var(--sun)", "var(--mint)", "var(--blush)", "var(--blue)", "var(--coral)"];
+const Avatar = ({ name, n }: { name: string; n: number }) => (
+  <span aria-hidden className="dh-av" style={{ "--b": AVATARS[n % AVATARS.length] } as React.CSSProperties}>
+    {name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?"}
+  </span>
+);
+
 function PersonDetail({ person: c, onNote }: { person: Person; onNote: (note: string) => void }) {
+  const desk = useDesk();
   const { busy, problem, run } = useAction();
   const [saved, setSaved] = useState(false);
   const [pin, setPin] = useState<string | null>(null);
+  const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const first = c.name.split(" ")[0];
+  useEffect(() => {
+    if (!c.phone || !c.orders) return;
+    const stop = new AbortController();
+    readOrders("all", c.phone, 1, stop.signal).then((p) => setOrders(p.orders), () => {});
+    return () => stop.abort();
+  }, [c.phone, c.orders]);
   return (
-    <div className="space-y-4 border-t border-sand-300/70 bg-ivory-100 px-4 pt-3 pb-4">
-      <p className="text-ink-soft">
-        {[c.phone && c.email, `With us since ${when(c.joinedAt).split(",")[0]}`, c.lastOrder && `last order ${when(c.lastOrder).split(",")[0]}`, c.hasAccount ? "has an account" : "ordered without an account"].filter(Boolean).join(" · ")}
-      </p>
+    <div className="grid gap-6 p-5 pb-10 sm:p-6 sm:pb-10">
+      <header className="pr-12">
+        <h2 className="text-[2rem] break-words">{c.name || "No name yet"}</h2>
+        <p className="mt-1.5 leading-snug break-words text-ink-soft">{[c.phone, c.email].filter(Boolean).join(", ")}</p>
+        <p className="mt-1 leading-snug text-ink-soft">
+          {c.spent > 0 && `${inr(c.spent)} paid so far. `}With us since {when(c.joinedAt).split(",")[0]}, {c.hasAccount ? "has an account" : "ordered without an account"}.{c.wantsOffers && " Said yes to offers."}
+        </p>
+      </header>
       <div className="flex flex-wrap items-start gap-2">
         {c.phone && (
           <a className={button.whatsapp} href={wa(c.phone, `Namaste ${first}, this is SAAJ. `)} target="_blank" rel="noopener noreferrer">
             WhatsApp
           </a>
         )}
-        {c.orders > 0 && (
-          <button type="button" className={button.quiet} onClick={() => go({ tab: null, view: null, queue: null, q: c.phone || c.name })}>
-            See their orders
-          </button>
+        {c.phone && (
+          <a className={button.quiet} href={`tel:+91${c.phone}`}>
+            Call
+          </a>
         )}
         {c.phone && (
           <ConfirmButton
@@ -160,9 +183,9 @@ function PersonDetail({ person: c, onNote }: { person: Person; onNote: (note: st
         )}
       </div>
       {pin && (
-        <div className="space-y-2 rounded-2xl border border-dashed border-gold-500 bg-white p-4">
-          <p>
-            New PIN: <strong className="text-xl tracking-widest text-navy-800 select-all">{pin}</strong>
+        <div className="space-y-3 rounded-xl bg-sun p-4">
+          <p className="text-[1.1rem]">
+            New PIN: <strong className="text-[1.6rem] tracking-widest select-all">{pin}</strong>
           </p>
           <a className={button.whatsapp} href={wa(c.phone, `Namaste ${first}, your new SAAJ PIN is ${pin}. You can sign in with your mobile number and this PIN at ${window.location.origin}/account/ and change it there.`)} target="_blank" rel="noopener noreferrer">
             Send it on WhatsApp
@@ -170,7 +193,7 @@ function PersonDetail({ person: c, onNote }: { person: Person; onNote: (note: st
         </div>
       )}
       <form
-        className="space-y-2"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           const note = String(new FormData(e.currentTarget).get("note")).trim();
@@ -181,12 +204,38 @@ function PersonDetail({ person: c, onNote }: { person: Person; onNote: (note: st
           });
         }}
       >
-        <Field label="Note for the team" hint="Only the team sees this.">
-          {(id) => <textarea id={id} name="note" rows={2} maxLength={600} defaultValue={c.note} onChange={() => setSaved(false)} placeholder="Likes soft cotton, buys for Diwali" className={input} />}
+        <Field label="Note for the team" hint="For example: likes soft cotton, buys for Diwali. Customers never see it.">
+          {(id) => <textarea id={id} name="note" rows={2} maxLength={600} defaultValue={c.note} onChange={() => setSaved(false)} className={input} />}
         </Field>
         <button className={button.quiet} disabled={busy}>{saved ? "Saved" : "Save note"}</button>
       </form>
       <Problem>{problem}</Problem>
+      {c.orders > 0 && (
+        <section className="border-t border-sand-300 pt-5">
+          <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+            <h3 className="text-[1.3rem]">Orders</h3>
+            <button type="button" className={textButton} onClick={() => go({ tab: "orders", view: null, queue: "all", q: c.phone || c.name })}>
+              See them on the board
+            </button>
+          </div>
+          <ul className="grid gap-3">
+            {orders?.map((o) => (
+              <li key={o.id}>
+                <button type="button" className="dh-it w-full text-left hover:text-rose-600" onClick={() => desk.see(o.number)}>
+                  <Pic src={o.photo} className="h-24 w-[4.6rem] rounded-[7px]" />
+                  <span className="min-w-0">
+                    {o.summary}
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem] font-normal text-ink-soft">
+                      <Standing order={o} /> {ago(o.createdAt)}
+                    </span>
+                  </span>
+                  <b>{o.total == null ? "" : inr(o.total)}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -211,7 +260,7 @@ function Offers() {
 
   if (editing) {
     return (
-      <Panel title={entry ? `Change ${entry.code}` : "New offer"}>
+      <div className="max-w-3xl"><Panel title={entry ? `Change ${entry.code}` : "New offer"}>
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -225,9 +274,9 @@ function Offers() {
             });
           }}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field label="Code" hint="What the customer types. Letters and numbers.">
-              {(id) => <input id={id} name="code" required minLength={3} maxLength={20} pattern="[A-Za-z0-9]+" disabled={Boolean(entry)} defaultValue={entry?.code} placeholder="WELCOME10" autoCapitalize="characters" className={`${input} uppercase disabled:bg-ivory-200`} />}
+              {(id) => <input id={id} name="code" required minLength={3} maxLength={20} pattern="[A-Za-z0-9]+" disabled={Boolean(entry)} defaultValue={entry?.code} placeholder="WELCOME10" autoCapitalize="characters" className={`${input} uppercase placeholder:normal-case`} />}
             </Field>
             <Field label="What the customer reads">{(id) => <input id={id} name="title" required minLength={3} maxLength={80} defaultValue={entry?.title} placeholder="10% off your first saree" className={input} />}</Field>
             <Field label="How much off">{(id) => <input id={id} name="value" type="number" inputMode="numeric" min={1} step={1} required defaultValue={entry?.percent ?? entry?.amount ?? ""} className={input} />}</Field>
@@ -243,7 +292,7 @@ function Offers() {
             <Field label="Last day (optional)">{(id) => <input id={id} name="endsOn" type="date" defaultValue={entry?.endsOn} className={input} />}</Field>
           </div>
           <div role="group" aria-label="Who can use it">
-            <p className="mb-1 text-sm text-navy-800">Who can use it</p>
+            <p className="field-label">Who can use it</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {WHO.map((w) => (
                 <button key={w.id} type="button" aria-pressed={who === w.id} onClick={() => setWho(w.id)} className={choice(who === w.id)}>
@@ -251,7 +300,7 @@ function Offers() {
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-sm text-ink-soft">{WHO.find((w) => w.id === who)!.hint}</p>
+            <p className="mt-1.5 text-[0.95rem] text-ink-soft">{WHO.find((w) => w.id === who)!.hint}</p>
           </div>
           <Problem>{problem}</Problem>
           <div className="flex gap-2">
@@ -259,7 +308,7 @@ function Offers() {
             <button type="button" className={button.quiet} onClick={() => setEditing(null)}>Cancel</button>
           </div>
         </form>
-      </Panel>
+      </Panel></div>
     );
   }
   const start = (o: OfferRow | "new") => {
@@ -267,23 +316,22 @@ function Offers() {
     setEditing(o);
   };
   return (
-    <Panel title="Offers" action={<button type="button" className={button.primary} onClick={() => start("new")}>New offer</button>}>
-      {list.length === 0 ? (
-        <p className="text-ink-soft">No offers yet. A small welcome offer for a first order is a good way to start.</p>
-      ) : (
-        <ul className="divide-y divide-sand-300/70">
+    <>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map((o) => (
-            <li key={o.code} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0">
+            <article key={o.code} className={`flex flex-col gap-3 rounded-xl p-5 ${o.active && !o.over ? OFFER_COLOUR[o.audience] : "bg-ivory-200"}`}>
               <div>
-                <p className="font-medium text-navy-800">
-                  {o.code} <span className="font-normal text-ink-soft">{o.percent != null ? `${o.percent}% off` : `${inr(o.amount!)} off`}</span>
+                <p className="font-semibold">{WHO.find((w) => w.id === o.audience)!.label}</p>
+                <h2 className="mt-1 text-[2.2rem]">{o.percent != null ? `${o.percent}% off` : `${inr(o.amount!)} off`}</h2>
+                <p className="mt-2">{o.title}</p>
+                <p className="mt-1">
+                  Code <b className="select-all">{o.code}</b>
                 </p>
-                <p>{o.title}</p>
-                <p className={`text-sm ${o.active && !o.over ? "text-[#17603c]" : "text-ink-soft"}`}>
-                  {[o.over ? "Ended" : o.active ? "On" : "Switched off", WHO.find((w) => w.id === o.audience)!.label.toLowerCase(), o.minTotal > 0 && `from ${inr(o.minTotal)}`, o.endsOn && !o.over && `until ${dateRange({ startsOn: o.endsOn, endsOn: o.endsOn })}`, `used ${o.used} ${o.used === 1 ? "time" : "times"}`].filter(Boolean).join(" · ")}
+                <p className="mt-1 leading-snug">
+                  {[o.over ? "Ended" : o.active ? "On" : "Switched off", o.minTotal > 0 && `from ${inr(o.minTotal)}`, o.endsOn && !o.over && `until ${dateRange({ startsOn: o.endsOn, endsOn: o.endsOn })}`, `used ${o.used} ${o.used === 1 ? "time" : "times"}`].filter(Boolean).join(", ")}
                 </p>
               </div>
-              <div className="flex flex-wrap items-start gap-2">
+              <div className="mt-auto flex flex-wrap items-center gap-2 [&_.btn-outline]:!px-4">
                 <button type="button" className={button.quiet} onClick={() => start(o)}>Change</button>
                 {!o.over && (
                   <button type="button" className={button.quiet} disabled={busy} onClick={() => run(async () => setList(await api<OfferRow[]>("admin/offers", { body: { ...o, active: !o.active } })))}>
@@ -292,14 +340,20 @@ function Offers() {
                 )}
                 <ConfirmButton label="Delete" ask={`Delete ${o.code}? Orders that used it keep their discount.`} yes="Delete" disabled={busy} onYes={() => void run(async () => setList(await api<OfferRow[]>(`admin/offers/${o.code}`, { method: "DELETE" })))} />
               </div>
-            </li>
+            </article>
           ))}
-        </ul>
-      )}
-      <div className="mt-2 empty:hidden"><Problem>{problem}</Problem></div>
-    </Panel>
+        <button type="button" className="dh-addcard !min-h-52" onClick={() => start("new")}>
+          <Icon name="plus" size={40} />
+          New offer
+        </button>
+      </div>
+      {list.length === 0 && <p className="mt-4 max-w-[60ch] text-ink-soft">No offers yet. A small welcome offer for a first order is a good way to start.</p>}
+      <div className="mt-4 empty:hidden"><Problem>{problem}</Problem></div>
+    </>
   );
 }
+
+const OFFER_COLOUR: Record<OfferRow["audience"], string> = { everyone: "bg-sky", first: "bg-mint", second: "bg-sun", regular: "bg-blush" };
 
 /* ------------------------------------------------------------------ messages */
 
@@ -324,7 +378,7 @@ function Messages() {
   const named = (c: Person) => body.replaceAll("{name}", c.name.split(" ")[0] || "there");
 
   return (
-    <>
+    <div className="max-w-3xl space-y-4">
       <Panel title="Write to customers">
         <div className="space-y-4">
           <div role="group" aria-label="Send by" className="grid grid-cols-2 gap-2">
@@ -338,10 +392,10 @@ function Messages() {
               </select>
             )}
           </Field>
-          <p className="!mt-2 text-sm text-ink-soft" aria-live="polite">{said ? `${to.length} of them said yes to offers and gave ${way === "email" ? "an email" : "a mobile number"}. Nobody else gets it.` : "Counting…"}</p>
+          <p className="!mt-2 text-[0.95rem] text-ink-soft" aria-live="polite">{said ? `${to.length} of them said yes to offers and gave ${way === "email" ? "an email" : "a mobile number"}. Nobody else gets it.` : "Counting…"}</p>
           {way === "email" ? (
             sent && !sent.canEmail ? (
-              <p className="rounded-xl bg-ivory-100 px-4 py-3">Email to customers needs Resend and your own domain. Set both up in Settings, under “Email for every new order”. Until then, WhatsApp works.</p>
+              <p className="dh-hint">Email to customers needs Resend and your own domain. Set both up in Settings, under “Email for every new order”. Until then, WhatsApp works.</p>
             ) : (
               <EmailForm audience={audience} count={to.length} onSent={setSent} />
             )
@@ -352,12 +406,12 @@ function Messages() {
               </Field>
               {body.trim().length > 4 && to.length > 0 && (
                 <>
-                  <ul className="divide-y divide-sand-300/70 rounded-2xl border border-sand-300">
+                  <ul className="divide-y divide-sand-300 rounded-xl border-[1.5px] border-sand-300">
                     {to.map((c) => (
                       <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                         <span className="min-w-0">
                           <span className="block truncate text-navy-800">{c.name}</span>
-                          <span className="block text-sm text-ink-soft">{c.phone}</span>
+                          <span className="block text-[0.95rem] text-ink-soft">{c.phone}</span>
                         </span>
                         <a href={wa(c.phone, named(c))} target="_blank" rel="noopener noreferrer" onClick={() => setDone((d) => [...d, c.id])} className={done.includes(c.id) ? button.quiet : button.whatsapp}>
                           {done.includes(c.id) ? "Opened" : "Send"}
@@ -365,7 +419,7 @@ function Messages() {
                       </li>
                     ))}
                   </ul>
-                  <p className="text-sm text-ink-soft">WhatsApp opens with the message written. You press send there. This is free; bulk sending through WhatsApp is charged per message.</p>
+                  <p className="text-[0.95rem] text-ink-soft">WhatsApp opens with the message written. You press send there. This is free; bulk sending through WhatsApp is charged per message.</p>
                 </>
               )}
               {to.length === 0 && said && <CopyButton text={`${window.location.origin}/account/`} label="Copy the join link to share" />}
@@ -378,14 +432,14 @@ function Messages() {
           <ul className="divide-y divide-sand-300/70">
             {sent.messages.map((m) => (
               <li key={m.id} className="py-3 first:pt-0">
-                <p className="font-medium text-navy-800">{m.subject}</p>
-                <p className="text-sm text-ink-soft">{[label(m.audience), when(m.createdAt), m.createdBy, `${m.sent} sent`, m.waiting > 0 && `${m.waiting} going out soon`, m.failed > 0 && `${m.failed} failed`].filter(Boolean).join(" · ")}</p>
+                <p className="font-bold text-navy-800">{m.subject}</p>
+                <p className="text-[0.95rem] text-ink-soft">{[label(m.audience), when(m.createdAt), m.createdBy, `${m.sent} sent`, m.waiting > 0 && `${m.waiting} going out soon`, m.failed > 0 && `${m.failed} failed`].filter(Boolean).join(", ")}</p>
               </li>
             ))}
           </ul>
         </Panel>
       )}
-    </>
+    </div>
   );
 }
 
@@ -395,7 +449,7 @@ function EmailForm({ audience, count, onSent }: { audience: Audience; count: num
   const { busy, problem, run } = useAction();
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onChange={() => setDone(false)}
       onSubmit={(e) => {
         e.preventDefault();

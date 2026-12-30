@@ -49,7 +49,7 @@ export function Checkout() {
 
   if (!ready || status === "loading" || account === "loading" || state === "placed") {
     return (
-      <p className="container-saaj min-h-[40vh] pb-24 text-center text-ink-soft" role="status">
+      <p className="container-saaj min-h-[50vh] pb-24 text-lg text-ink-soft" role="status">
         {state === "placed" ? "Order placed. Opening your order…" : "Opening your bag…"}
       </p>
     );
@@ -57,8 +57,8 @@ export function Checkout() {
 
   if (!cartLines.length) {
     return (
-      <div className="container-saaj min-h-[40vh] pb-24 text-center">
-        <p className="text-ink-soft">Your bag is empty.</p>
+      <div className="container-saaj min-h-[50vh] pb-24">
+        <p className="text-lg text-ink-soft">Your bag is empty. Add a saree first, then come back to order.</p>
         <Link href="/shop" className="btn-primary mt-8">
           See all sarees
         </Link>
@@ -130,18 +130,26 @@ export function Checkout() {
 
   const field = (name: Fields, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, optional = false) => (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-base text-navy-800">
-        {label} {optional && <span className="text-ink-soft">(optional)</span>}
+      <label htmlFor={name} className="field-label">
+        {label} {optional && <Optional />}
       </label>
-      <input id={name} name={name} className="field min-h-12 text-base" aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} {...props} />
+      <input id={name} name={name} className="field" aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} {...props} />
       {errors[name] && <FieldError id={`${name}-error`}>{errors[name]}</FieldError>}
     </div>
   );
 
   return (
-    <div className="container-saaj grid gap-8 pb-16 md:pb-24 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
-      <form ref={form} onSubmit={submit} noValidate className="order-2 space-y-5 lg:order-1">
-        <h2 className="text-2xl">Where should we send it?</h2>
+    <div className="container-saaj grid gap-8 pb-[clamp(70px,9vw,120px)] lg:grid-cols-[1.35fr_1fr] lg:gap-[clamp(40px,6vw,96px)]">
+      <form
+        ref={form}
+        onSubmit={submit}
+        // A field that is being corrected stops complaining.
+        onChange={(e) => {
+          const name = (e.target as unknown as HTMLInputElement).name as Fields;
+          if (errors[name]) setErrors({ ...errors, [name]: undefined });
+        }}
+        noValidate className="order-2 space-y-5 lg:order-1">
+        <h2 className="text-[1.75rem]">Where should we send it?</h2>
         {!me && (
           <p className="text-ink-soft">
             Have an account?{" "}
@@ -157,20 +165,20 @@ export function Checkout() {
           {field("email", "Email", { type: "email", autoComplete: "email", defaultValue: me?.email }, true)}
         </div>
         <div>
-          <label htmlFor="address" className="mb-1.5 block text-base text-navy-800">
+          <label htmlFor="address" className="field-label">
             House, street and area
           </label>
-          <textarea id="address" name="address" rows={3} defaultValue={me?.address?.address} autoComplete="street-address" className="field resize-y text-base" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "address-error" : undefined} />
+          <textarea id="address" name="address" rows={3} defaultValue={me?.address?.address} autoComplete="street-address" className="field resize-y" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "address-error" : undefined} />
           {errors.address && <FieldError id="address-error">{errors.address}</FieldError>}
         </div>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-[1fr_1.3fr_1.5fr]">
           {field("pincode", "PIN code", { inputMode: "numeric", autoComplete: "postal-code", maxLength: 6, defaultValue: me?.address?.pincode })}
           {field("city", "City or town", { autoComplete: "address-level2", defaultValue: me?.address?.city })}
           <div>
-            <label htmlFor="state" className="mb-1.5 block text-base text-navy-800">
+            <label htmlFor="state" className="field-label">
               State
             </label>
-            <select id="state" name="state" defaultValue={me?.address?.state ?? ""} autoComplete="address-level1" className="field min-h-12 text-base" aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "state-error" : undefined}>
+            <select id="state" name="state" defaultValue={me?.address?.state ?? ""} autoComplete="address-level1" className="field" aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "state-error" : undefined}>
               <option value="" disabled>
                 Choose
               </option>
@@ -182,10 +190,10 @@ export function Checkout() {
           </div>
         </div>
         <div>
-          <label htmlFor="note" className="mb-1.5 block text-base text-navy-800">
-            Anything we should know? <span className="text-ink-soft">(optional)</span>
+          <label htmlFor="note" className="field-label">
+            Anything we should know? <Optional />
           </label>
-          <textarea id="note" name="note" rows={2} maxLength={600} className="field resize-y text-base" />
+          <textarea id="note" name="note" rows={2} maxLength={600} className="field resize-y" />
         </div>
 
         {!me?.wantsOffers && (
@@ -196,29 +204,30 @@ export function Checkout() {
         )}
 
         {problem && (
-          <p ref={problemBox} tabIndex={-1} role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">
+          <p ref={problemBox} tabIndex={-1} role="alert" className="rounded-lg bg-rose-50 px-4 py-3 font-semibold text-rose-600">
             {problem}
           </p>
         )}
 
         {ordersOpen ? (
           <>
-            <button type="submit" className="btn-primary w-full" disabled={state === "sending" || short}>
-              {state === "sending" ? "Placing your order…" : short ? "Check your bag first" : "Place order"}
+            <button type="submit" className="btn-primary min-h-14 w-full" disabled={state === "sending" || short}>
+              {state === "sending" ? "Placing your order…" : short ? "Check your bag first" : "Place order, pay later"}
             </button>
             <p className="leading-relaxed text-ink-soft">
               You don&rsquo;t pay on this page. We message you on WhatsApp with the final total and how to pay. All sales are final, and orders are packed after payment.{" "}
               <Link href="/shipping-returns" className="link">
-                Shipping &amp; returns
-              </Link>{" "}
-              ·{" "}
+                Shipping and returns
+              </Link>
+              .{" "}
               <Link href="/privacy-policy" className="link">
                 How we use your details
               </Link>
+              .
             </p>
           </>
         ) : (
-          <div className="rounded-2xl bg-rose-50 p-5 text-ink">
+          <div className="rounded-lg bg-rose-50 p-5">
             <p>We&rsquo;ve paused website orders for now. Message us and we&rsquo;ll help you directly.</p>
             <a href={whatsappLink(`Hello ${site.name}! I'd like to order: ${cartLines.map((l) => l.product.name).join(", ")}`)} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-4">
               Message us on WhatsApp
@@ -227,9 +236,9 @@ export function Checkout() {
         )}
       </form>
 
-      <aside className="order-1 self-start rounded-2xl bg-rose-50 p-5 md:p-7 lg:sticky lg:top-24 lg:order-2" aria-labelledby="summary-heading">
+      <aside className="order-1 self-start rounded-lg bg-ivory-100 p-5 md:p-7 lg:sticky lg:top-36 lg:order-2" aria-labelledby="summary-heading">
         <div className="flex items-baseline justify-between">
-          <h2 id="summary-heading" className="text-2xl">
+          <h2 id="summary-heading" className="text-[1.75rem]">
             Your order
           </h2>
           <Link href="/cart" className="link">
@@ -239,15 +248,15 @@ export function Checkout() {
         <ul className="mt-4 divide-y divide-navy-800/10">
           {cartLines.map(({ item, product }) => (
             <li key={`${item.slug}-${item.colour ?? ""}`} className="flex gap-4 py-4">
-              <div className="relative h-21 w-14 shrink-0 overflow-hidden rounded-lg bg-ivory-200">
-                {product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="60px" className="object-cover object-top" />}
+              <div className="relative h-23 w-16 shrink-0 overflow-hidden rounded-md bg-ivory-200">
+                {product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="64px" className="object-cover object-top" />}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-navy-800">{product.name}</p>
+                <p className="text-lg leading-tight font-semibold text-navy-800">{product.name}</p>
                 <p className="mt-1 text-ink-soft">Quantity {item.qty}</p>
-                {product.left != null && item.qty > product.left && <p className="mt-1 text-rose-700">{product.left === 0 ? "Sold out. Please remove it." : `Only ${product.left} left.`}</p>}
+                {product.left != null && item.qty > product.left && <p className="mt-1 font-semibold text-rose-600">{product.left === 0 ? "Sold out. Please remove it." : `Only ${product.left} left.`}</p>}
               </div>
-              <p>{product.price == null ? "On request" : formatPrice(product.price * item.qty)}</p>
+              <p className="font-bold">{product.price == null ? "On request" : formatPrice(product.price * item.qty)}</p>
             </li>
           ))}
         </ul>
@@ -256,7 +265,7 @@ export function Checkout() {
             {offer ? (
               <p className="flex items-center justify-between gap-3">
                 <span>
-                  <strong className="font-medium text-rose-700">{offer.code}</strong> {offer.title}
+                  <strong className="font-bold text-rose-600">{offer.code}</strong> {offer.title}
                 </span>
                 <button type="button" className="link min-h-10" onClick={() => (setOffer(null), setCode(""))}>
                   Remove
@@ -264,12 +273,12 @@ export function Checkout() {
               </p>
             ) : (
               <>
-                <label htmlFor="offer-code" className="mb-1.5 block">
+                <label htmlFor="offer-code" className="field-label">
                   Have a code?
                 </label>
                 <div className="flex gap-2">
                   <input id="offer-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), code && void applyCode(code))} autoCapitalize="characters" autoComplete="off" className="field min-w-0 flex-1" />
-                  <button type="button" className="btn-outline !px-5" disabled={!code} onClick={() => void applyCode(code)}>
+                  <button type="button" className="btn-outline min-h-13 !px-5" disabled={!code} onClick={() => void applyCode(code)}>
                     Use
                   </button>
                 </div>
@@ -277,7 +286,7 @@ export function Checkout() {
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {offers.map((o) => (
                       <li key={o.code}>
-                        <button type="button" onClick={() => void applyCode(o.code)} className="min-h-10 rounded-full border border-dashed border-rose-600 bg-white px-4 text-left text-rose-700">
+                        <button type="button" onClick={() => void applyCode(o.code)} className="min-h-11 rounded-lg border-[1.5px] border-dashed border-gold-500 bg-white px-4 pt-0.5 text-left font-semibold transition-colors hover:border-navy-800">
                           {o.title}
                         </button>
                       </li>
@@ -286,23 +295,23 @@ export function Checkout() {
                 )}
               </>
             )}
-            {offerProblem && <p role="alert" className="mt-2 text-rose-700">{offerProblem}</p>}
+            {offerProblem && <p role="alert" className="field-error">{offerProblem}</p>}
           </div>
         )}
         <dl className="space-y-2 border-t border-navy-800/15 pt-4">
           {offer && (
-            <div className="flex justify-between text-rose-700">
+            <div className="flex justify-between font-semibold text-rose-600">
               <dt>Offer</dt>
               <dd>− {formatPrice(offer.discount)}</dd>
             </div>
           )}
           <div className="flex justify-between">
-            <dt className="text-ink-soft">Shipping</dt>
+            <dt className="text-ink-soft">Delivery</dt>
             <dd>We&rsquo;ll confirm with you</dd>
           </div>
-          <div className="flex items-baseline justify-between text-lg">
-            <dt className="text-navy-800">{offer ? "Total" : "Sarees total"}</dt>
-            <dd className="font-medium">{total == null ? "We’ll confirm with you" : formatPrice(total)}</dd>
+          <div className="flex items-baseline justify-between text-2xl font-bold text-navy-800">
+            <dt>Total</dt>
+            <dd>{total == null ? "We’ll confirm with you" : formatPrice(total)}</dd>
           </div>
         </dl>
       </aside>
@@ -311,7 +320,8 @@ export function Checkout() {
 }
 
 const FieldError = ({ id, children }: { id: string; children: React.ReactNode }) => (
-  <p id={id} className="mt-1.5 text-[0.95rem] text-rose-700" role="alert">
+  <p id={id} className="field-error" role="alert">
     {children}
   </p>
 );
+const Optional = () => <span className="font-medium text-ink-soft">(optional)</span>;

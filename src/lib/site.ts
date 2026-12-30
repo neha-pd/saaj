@@ -51,14 +51,5 @@ export const site = {
 
 /** Standing lines in the top bar. Exhibitions and offers are added in the dashboard (Website tab). */
 export const announcements: { text: string; href?: string }[] = [
-  { text: "Shipping across India" },
-  SHOP_ON ? { text: "Order here, on WhatsApp or by Instagram DM", href: "/shop" } : { text: "Order on WhatsApp or Instagram DM", href: "/contact" },
+  { text: "Handloom sarees from Goa, sent all over India" },
 ];
-
-export const mainNav = [
-  { label: "Shop", href: "/shop" },
-  { label: "Collections", href: "/collections" },
-  { label: "Our story", href: "/our-story" },
-  { label: "Handloom", href: "/handloom-craft" },
-  { label: "Contact", href: "/contact" },
-] as const;

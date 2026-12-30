@@ -34,7 +34,7 @@ export async function visitReport(env: Env, days: 7 | 30) {
   const before = indiaDay(days * 2 - 1);
   // Order times are kept in UTC, so the first day starts at India's midnight.
   const start = (day: string) => new Date(`${day}T00:00:00+05:30`).toISOString();
-  const [totals, sources, sarees, orders] = await env.DB.batch([
+  const [totals, sources, sarees, orders, daily] = await env.DB.batch([
     env.DB.prepare("SELECT kind, SUM(CASE WHEN day >= ?1 THEN count ELSE 0 END) AS n, SUM(CASE WHEN day < ?1 THEN count ELSE 0 END) AS earlier FROM visits WHERE day >= ?2 GROUP BY kind").bind(from, before),
     env.DB.prepare("SELECT key, SUM(count) AS n FROM visits WHERE kind = 'visit' AND day >= ? GROUP BY key ORDER BY n DESC").bind(from),
     env.DB.prepare(
@@ -44,7 +44,9 @@ export async function visitReport(env: Env, days: 7 | 30) {
        ORDER BY views DESC, bags DESC LIMIT 12`,
     ).bind(from, start(from)),
     env.DB.prepare("SELECT SUM(created_at >= ?1) AS n, SUM(created_at < ?1) AS earlier FROM orders WHERE status <> 'cancelled' AND source = 'website' AND created_at >= ?2").bind(start(from), start(before)),
+    env.DB.prepare("SELECT day, SUM(count) AS n FROM visits WHERE kind = 'visit' AND day >= ? GROUP BY day").bind(from),
   ]);
+  const perDay = new Map((daily.results as { day: string; n: number }[]).map((r) => [r.day, r.n]));
   const total = (kind: string) => {
     const r = (totals.results as { kind: string; n: number; earlier: number }[]).find((t) => t.kind === kind);
     return { now: r?.n ?? 0, before: r?.earlier ?? 0 };
@@ -52,6 +54,7 @@ export async function visitReport(env: Env, days: 7 | 30) {
   const o = orders.results[0] as { n: number | null; earlier: number | null };
   return {
     days,
+    daily: Array.from({ length: days }, (_, i) => indiaDay(days - 1 - i)).map((day) => ({ day, visits: perDay.get(day) ?? 0 })),
     visits: total("visit"), views: total("view"), bags: total("bag"), orders: { now: o.n ?? 0, before: o.earlier ?? 0 },
     sources: (sources.results as { key: (typeof SOURCES)[number]; n: number }[]).map((s) => ({ from: LABELS[s.key], visits: s.n })),
     sarees: sarees.results as { slug: string; name: string; photo: string | null; views: number; bags: number; ordered: number }[],

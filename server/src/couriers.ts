@@ -33,11 +33,13 @@ export function readTracking(pasted: string, chosen = ""): { courier: string; tr
   const host = url?.hostname.replace(/^www\./, "") ?? "";
   const rest = found ? text.replace(found, " ") : text;
 
-  const joined = rest.replace(/[\s-]+/g, "");
+  // "DTDC D12345678": the courier's name isn't part of the number.
+  const nameless = COURIERS.reduce((t, c) => t.replace(new RegExp(`\\b${c.name.replace(" ", "\\s*")}\\b`, "gi"), " "), rest).trim();
+  const joined = nameless.replace(/[\s-]+/g, "");
   const inLink = url && [...[...url.searchParams].filter(([k]) => /track|awb|waybill|cn|consign|num|^id$/i.test(k)).map(([, v]) => v), ...url.pathname.split("/").reverse()].find((v) => /^[A-Za-z0-9]{6,30}$/.test(v) && hasDigits(v));
   const inText =
     /^[A-Za-z0-9]{5,30}$/.test(joined) && hasDigits(joined) ? joined
-    : (/(?:awb|tracking|consignment|docket|article|shipment|parcel)[^A-Za-z0-9]*(?:no|number|id)?[^A-Za-z0-9]*([A-Za-z]{0,4}\d{5,20}[A-Za-z]{0,2})\b/i.exec(rest)?.[1] ?? /\b[A-Za-z]{0,4}\d{6,20}[A-Za-z]{0,2}\b/.exec(rest)?.[0] ?? "");
+    : (/(?:awb|tracking|consignment|docket|article|shipment|parcel)[^A-Za-z0-9]*(?:no|number|id)?[^A-Za-z0-9]*([A-Za-z]{0,4}\d{5,20}[A-Za-z]{0,2})\b/i.exec(nameless)?.[1] ?? /\b[A-Za-z]{0,4}\d{6,20}[A-Za-z]{0,2}\b/.exec(nameless)?.[0] ?? "");
   const tracking = (inText || inLink || (url ? "" : text.replace(/\s+/g, " "))).toUpperCase().slice(0, 80);
 
   const sure = COURIERS.find((c) => c.hosts.some((h) => host === h || host.endsWith(`.${h}`)))?.name ?? (/^[A-Z]{2}\d{9}IN$/.test(tracking) ? "India Post" : undefined);

@@ -10,7 +10,7 @@ import { asset } from "@/lib/asset";
 /** The current price. Until the live price arrives it shows a quiet bar, never an old price. */
 export function Price({ product }: { product: Product }) {
   const { status } = useCatalogue();
-  if (status === "loading") return <span aria-hidden className="inline-block h-[0.8em] w-20 bg-ivory-200" />;
+  if (status === "loading") return <span aria-hidden className="inline-block h-[0.8em] w-20 rounded bg-ivory-200" />;
   return formatPrice(product.price);
 }
 
@@ -24,11 +24,11 @@ export function PriceLine({ product, large = false }: { product: Product; large?
       <Price product={product} />
       {mrp && saving > 0 && (
         <>
-          <span className={`text-ink-soft line-through ${large ? "text-lg" : "text-[0.95rem]"}`}>
+          <span className={`font-medium text-ink-soft line-through ${large ? "text-xl" : "text-base"}`}>
             <span className="sr-only">Usual price </span>
             {formatPrice(mrp)}
           </span>
-          <span className={`text-rose-700 ${large ? "text-lg" : "text-[0.95rem]"}`}>{saving}% off</span>
+          <span className={`font-semibold text-rose-600 ${large ? "text-xl" : "text-base"}`}>{saving}% off</span>
         </>
       )}
     </span>
@@ -37,14 +37,14 @@ export function PriceLine({ product, large = false }: { product: Product; large?
 
 export const isSoldOut = (product: Product) => product.left === 0;
 
+/** "Only 2 left", for the last three pieces. Empty when there are more, or when they aren't counted. */
+export const piecesLeft = ({ left }: Product) => (left == null || left === 0 || left > 3 ? "" : left === 1 ? "Only one left" : `Only ${left} left`);
+
 export function Availability({ product, className = "" }: { product: Product; className?: string }) {
   const { status } = useCatalogue();
-  if (status !== "live" || product.left == null || product.left > 3) return null;
-  return (
-    <p className={`text-[0.95rem] ${product.left === 0 ? "text-ink-soft" : "text-rose-700"} ${className}`}>
-      {product.left === 0 ? "Sold out" : product.left === 1 ? "Only one piece" : `Only ${product.left} left`}
-    </p>
-  );
+  const words = product.left === 0 ? "Sold out" : piecesLeft(product);
+  if (status !== "live" || !words) return null;
+  return <p className={`font-semibold ${product.left === 0 ? "text-ink-soft" : "text-rose-600"} ${className}`}>{words}</p>;
 }
 
 /** Links to a saree's page, whether it was built with the site or added later. */

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Roundel } from "@/components/ui/Logo";
 import { api } from "@/lib/shop-api";
 import { go } from "./Dashboard";
 import type { Staff } from "./types";
-import { CopyButton, Field, Problem, button, input, useAction } from "./ui";
+import { CopyButton, Field, Problem, button, input, textButton, useAction } from "./ui";
 
 type Mode = "password" | "passcode" | "forgot";
 
@@ -22,7 +23,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
     void run(() => work(f));
   };
   const swap = (to: Mode, label: string) => (
-    <button type="button" className="min-h-11 text-navy-800 underline underline-offset-4" onClick={() => (setMode(to), setTold(false))}>
+    <button type="button" className={textButton} onClick={() => (setMode(to), setTold(false))}>
       {label}
     </button>
   );
@@ -44,7 +45,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
     return (
       <Shell title="Choose a new password">
         <form
-          className="space-y-4"
+          className="space-y-5"
           onSubmit={submit(async ({ password }) => {
             const { staff } = await api<{ staff: Staff }>("admin/reset", { body: { token: reset, password } });
             go({ reset: null }, true); // the used link leaves the address bar
@@ -54,7 +55,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
           {newPassword}
           <Problem>{problem}</Problem>
           <button className={`${button.primary} w-full`} disabled={busy}>Save and sign in</button>
-          <button type="button" className="min-h-11 text-navy-800 underline underline-offset-4" onClick={() => go({ reset: null }, true)}>Back to sign in</button>
+          <button type="button" className={textButton} onClick={() => go({ reset: null }, true)}>Back to sign in</button>
         </form>
       </Shell>
     );
@@ -62,7 +63,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
   if (needsSetup) {
     return (
       <Shell title="Set up SAAJ">
-        <form className="space-y-4" onSubmit={submit(async (f) => setMade(await api("admin/setup", { body: f })))}>
+        <form className="space-y-5" onSubmit={submit(async (f) => setMade(await api("admin/setup", { body: f })))}>
           <Field label="Your name">{(id) => <input id={id} name="name" required autoComplete="name" className={input} />}</Field>
           {email("email")}
           {newPassword}
@@ -79,7 +80,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
         {told ? (
           <p role="status" className="leading-relaxed">If this email has an account, we&rsquo;ve sent it a link to choose a new password. The link works once, for 30 minutes. Check Spam too.</p>
         ) : (
-          <form className="space-y-4" onSubmit={submit(async (f) => (await api("admin/forgot", { body: f }), setTold(true)))}>
+          <form className="space-y-5" onSubmit={submit(async (f) => (await api("admin/forgot", { body: f }), setTold(true)))}>
             {email()}
             <Problem>{problem}</Problem>
             <button className={`${button.primary} w-full`} disabled={busy}>Email me a link</button>
@@ -91,7 +92,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
   }
   return (
     <Shell title="Sign in">
-      <form key={mode} className="space-y-4" onSubmit={submit(async (f) => onDone((await api<{ staff: Staff }>("admin/session", { body: f })).staff))}>
+      <form key={mode} className="space-y-5" onSubmit={submit(async (f) => onDone((await api<{ staff: Staff }>("admin/session", { body: f })).staff))}>
         {mode === "password" ? (
           <>
             {email()}
@@ -112,20 +113,28 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: (s
 }
 
 const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="grid min-h-dvh place-items-center bg-rose-50 px-4 py-10">
-    <div className="w-full max-w-sm">
-      <Roundel className="mx-auto size-16" />
-      <div className="mt-6 space-y-5 rounded-3xl bg-white p-6 sm:p-8">
-        <h1 className="text-[1.9rem] leading-tight">{title}</h1>
+  <div className="grid min-h-dvh place-items-center bg-navy-800 px-4 py-10">
+    <div className="w-full max-w-[26rem]">
+      <p className="mb-7 flex items-center justify-center gap-4 text-[2.6rem] leading-none font-extrabold tracking-tight text-white [font-stretch:125%]">
+        <Roundel className="size-[4.5rem] ring-2 ring-sun" />
+        <span className="pt-1.5">SAAJ</span>
+      </p>
+      <main className="space-y-5 rounded-xl bg-white p-6 sm:p-8">
+        <h1 className="text-[2rem]">{title}</h1>
         {children}
-      </div>
+      </main>
+      <p className="mt-5 text-center">
+        <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4">
+          See the shop
+        </Link>
+      </p>
     </div>
   </div>
 );
 
 export const Passcode = ({ value }: { value: string }) => (
-  <div className="space-y-2">
-    <p className="rounded-xl border border-dashed border-gold-500 bg-ivory-100 px-3 py-4 text-center text-lg font-medium tracking-wide break-all text-navy-800 select-all">{value}</p>
+  <div className="space-y-3">
+    <p className="rounded-lg border-2 border-dashed border-navy-800/40 bg-white px-3 pt-5 pb-4 text-center text-xl font-bold tracking-wide text-balance break-words text-navy-800 select-all">{value}</p>
     <CopyButton text={value} label="Copy passcode" />
   </div>
 );

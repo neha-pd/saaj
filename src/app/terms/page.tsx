@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <PolicyPage title="Terms & Conditions">
+    <PolicyPage title="Terms and conditions">
       {site.showPlaceholderNotes && (
         <p>
           <Placeholder>Template outline only — complete with the legal business name and have it reviewed before launch</Placeholder>
@@ -24,15 +24,15 @@ export default function TermsPage() {
       <ul>
         <li>Orders are confirmed personally via WhatsApp or Instagram DM.</li>
         <li>An order is accepted only once we confirm availability and receive full payment.</li>
-        <li>All orders are prepaid; Cash on Delivery is not available.</li>
+        <li>You pay before we send. There is no cash on delivery.</li>
       </ul>
-      <h2>Product images &amp; colour</h2>
+      <h2>Photos and colour</h2>
       <p>
-        We photograph our sarees as faithfully as we can. Screens vary, and handloom naturally carries slight variations
-        in weave and shade.
+        Colours look a little different on every screen, and handloom naturally varies in weave and shade. Each saree&rsquo;s page has a
+        photo marked &ldquo;Our own photo&rdquo;. Ask us for more photos or a video before you order.
       </p>
       <h2>Returns</h2>
-      <p>All sales are final — we do not accept returns. See Shipping &amp; Returns for details.</p>
+      <p>All sales are final and we don&rsquo;t take returns. The details are on the shipping and returns page.</p>
       {site.showPlaceholderNotes && (
         <>
           <h2>Governing law</h2>

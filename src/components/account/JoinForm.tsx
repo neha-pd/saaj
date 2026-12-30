@@ -31,15 +31,15 @@ export function JoinForm({ start = "join", onDone, onDark = false }: { start?: M
     }
   }
 
-  const label = `mb-1.5 block ${onDark ? "text-white" : "text-navy-800"}`;
-  const quiet = `font-medium underline decoration-1 underline-offset-4 ${onDark ? "text-white" : "text-navy-800"}`;
+  const label = `field-label ${onDark ? "!text-white" : ""}`;
+  const quiet = `link min-h-11 ${onDark ? "!text-white" : ""}`;
   const field = (name: string, title: string, more: React.InputHTMLAttributes<HTMLInputElement>, hint?: string) => (
     <div>
       <label htmlFor={`${mode}-${name}`} className={label}>
         {title}
       </label>
-      <input id={`${mode}-${name}`} name={name} className="field min-h-12" {...more} />
-      {hint && <p className={`mt-1 text-[0.95rem] ${onDark ? "text-white/80" : "text-ink-soft"}`}>{hint}</p>}
+      <input id={`${mode}-${name}`} name={name} className="field" {...more} />
+      {hint && <p className={`mt-1.5 ${onDark ? "text-white/80" : "text-ink-soft"}`}>{hint}</p>}
     </div>
   );
   const pin = (title: string, auto: string, hint?: string) => field("pin", title, { type: "password", inputMode: "numeric", pattern: "[0-9]{6}", maxLength: 6, autoComplete: auto, required: true }, hint);
@@ -68,7 +68,7 @@ export function JoinForm({ start = "join", onDone, onDark = false }: { start?: M
         ) : (
           field("phone", "Your mobile number", { type: "tel", inputMode: "tel", autoComplete: "tel", required: true })
         )}
-        {problem && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{problem}</p>}
+        {problem && <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 font-semibold text-rose-600">{problem}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {!told && <button className="btn-primary" disabled={busy}>Email me a link</button>}
           <a href={whatsappLink("Hello SAAJ! I forgot my PIN. Please send me a new one.")} target="_blank" rel="noopener noreferrer" className="btn-outline">
@@ -87,7 +87,7 @@ export function JoinForm({ start = "join", onDone, onDark = false }: { start?: M
       {googleClientId && (
         <>
           <GoogleButton clientId={googleClientId} onCredential={(credential) => void run(() => api<Me>("me/google", { body: { credential } }))} />
-          <p className={`flex items-center gap-3 text-[0.95rem] before:h-px before:flex-1 before:bg-current/25 after:h-px after:flex-1 after:bg-current/25 ${onDark ? "text-white/80" : "text-ink-soft"}`}>or with your number</p>
+          <p className={`flex items-center gap-3 before:h-px before:flex-1 before:bg-current/25 after:h-px after:flex-1 after:bg-current/25 ${onDark ? "text-white/80" : "text-ink-soft"}`}>or with your number</p>
         </>
       )}
       <form
@@ -110,7 +110,7 @@ export function JoinForm({ start = "join", onDone, onDark = false }: { start?: M
             Tell me about new sarees, offers and exhibitions on WhatsApp or email. I can stop any time.
           </label>
         )}
-        {problem && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{problem}</p>}
+        {problem && <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 font-semibold text-rose-600">{problem}</p>}
         <button className="btn-primary w-full" disabled={busy}>
           {busy ? "One moment…" : mode === "join" ? "Create my account" : "Sign in"}
         </button>
@@ -138,7 +138,7 @@ function GoogleButton({ clientId, onCredential }: { clientId: string; onCredenti
     const google = (window as unknown as { google?: Google }).google;
     if (!loaded || !google || !box.current) return;
     google.accounts.id.initialize({ client_id: clientId, callback: (r: { credential: string }) => answer.current(r.credential) });
-    google.accounts.id.renderButton(box.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width: Math.min(400, box.current.offsetWidth) });
+    google.accounts.id.renderButton(box.current, { theme: "outline", size: "large", shape: "rectangular", text: "continue_with", width: Math.min(400, box.current.offsetWidth) });
   }, [loaded, clientId]);
   return (
     <>

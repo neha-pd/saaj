@@ -3,6 +3,7 @@ import { AuthorizationError, CimdFetchError, type OAuthHelpers } from "@cloudfla
 import * as auth from "./auth";
 import { COLLECTIONS, getSaree, listSarees } from "./shop";
 import { FAMILIES, colourFromPath, colourPath, familyOf } from "../../src/lib/colours";
+import { SECTIONS, type HomeContent } from "../../src/lib/home-content";
 import { publicSite } from "./site";
 import { ShopError, escapeHtml, scriptJson } from "./util";
 
@@ -89,6 +90,12 @@ export async function listPage(request: Request, env: Env, url: URL) {
     .transform(page);
 }
 
+/** The page is built in the usual order. This shows the team's own order at once, before the page's scripts run. */
+const arranged = ({ order, off }: HomeContent) =>
+  off.length === 0 && order.every((s, i) => s === SECTIONS[i])
+    ? ""
+    : `<style>.sj-home{display:flex;flex-direction:column}${order.map((s, i) => `[data-section=${s}]{order:${i}${off.includes(s) ? ";display:none" : ""}}`).join("")}</style>`;
+
 /**
  * The home page with the team's own first screen written in, so visitors never see the
  * built-in photo flash up first. The page's script reads the same values from #saaj-site.
@@ -106,7 +113,7 @@ export async function homePage(request: Request, env: Env) {
     .on("[data-hero=photo]", { element: (e) => { e.setAttribute("srcset", srcset(home.photo)); e.setAttribute("src", home.photo.startsWith("/site/") ? home.photo : `${home.photo}?w=1200`); } })
     // The browser asks for the first photo before the page's scripts run.
     .on('link[rel="preload"][as="image"]', { element: (e) => void e.setAttribute("imagesrcset", srcset(home.photo)) })
-    .on("head", { element: (e) => void e.append(`<script id="saaj-site" type="application/json">${scriptJson({ home, pictures })}</script>`, { html: true }) })
+    .on("head", { element: (e) => void e.append(`${arranged(home)}<script id="saaj-site" type="application/json">${scriptJson({ home, pictures })}</script>`, { html: true }) })
     .transform(page);
   const headers = new Headers(html.headers);
   headers.delete("etag"); // the file's own tag would hide a changed first screen

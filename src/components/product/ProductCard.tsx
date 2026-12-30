@@ -2,62 +2,45 @@
 
 import Image from "next/image";
 import type { Product } from "@/lib/products";
+import { useCatalogue } from "@/lib/live-catalogue";
 import { useStore } from "@/components/store/StoreProvider";
-import { BagIcon } from "@/components/ui/Icons";
-import { Availability, PriceLine, ProductLink, isSoldOut } from "./ProductBits";
+import { PlusIcon } from "@/components/ui/Icons";
+import { PriceLine, ProductLink, isSoldOut, piecesLeft } from "./ProductBits";
 import { WishlistButton } from "./WishlistButton";
 
+const SIZES = "(min-width: 1181px) 25vw, (min-width: 900px) 32vw, 50vw";
+
+/** One saree in a grid. Pointing at it shows the next photo, usually the pallu held open. */
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
-  const { addToCart, setQuickView } = useStore();
+  const { addToCart } = useStore();
+  const { status } = useCatalogue();
   const [image, second] = product.images;
   const soldOut = isSoldOut(product);
+  const tag = soldOut ? "Sold out" : ((status === "live" && piecesLeft(product)) || product.badge);
 
   return (
-    <article className="group relative">
-      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-ivory-200">
-        <ProductLink slug={product.slug} tabIndex={-1} aria-hidden className="absolute inset-0">
-          <Image
-            src={image.src}
-            alt={image.alt}
-            fill
-            priority={priority}
-            sizes="(min-width: 1024px) 24vw, (min-width: 640px) 33vw, 46vw"
-            className={`object-cover object-top transition duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.02] ${soldOut ? "opacity-60" : ""}`}
-          />
-          {/* On a computer, pointing at the card shows the next photo. */}
-          {second && (
-            <Image src={second.src} alt="" fill sizes="(min-width: 1024px) 24vw, 1px" className="hidden object-cover opacity-0 transition-opacity duration-300 lg:block lg:group-hover:opacity-100" />
-          )}
+    <article className="sj-card" data-card={product.slug}>
+      <div className="sj-phwrap">
+        <ProductLink slug={product.slug} className="sj-ph" aria-label={product.name}>
+          {image && <Image src={image.src} alt={image.alt} fill priority={priority} sizes={SIZES} className={soldOut ? "opacity-55" : undefined} />}
+          {second && <Image src={second.src} alt="" fill sizes={SIZES} />}
         </ProductLink>
-        {(soldOut || product.badge) && <span className="absolute top-2.5 left-2.5 rounded-full bg-white px-3 py-1 text-sm font-medium text-navy-800">{soldOut ? "Sold out" : product.badge}</span>}
-        <WishlistButton slug={product.slug} name={product.name} className="absolute top-1.5 right-1.5" />
+        {tag && <span className="sj-tag">{tag}</span>}
+        <WishlistButton slug={product.slug} name={product.name} />
         {!soldOut && (
-          <button
-            type="button"
-            onClick={() => addToCart(product.slug)}
-            aria-label={`Add ${product.name} to your bag`}
-            className="absolute right-2.5 bottom-2.5 grid size-11 place-items-center rounded-full bg-white text-navy-800 transition-colors hover:bg-rose-600 hover:text-white active:scale-95"
-          >
-            <BagIcon size={21} />
+          <button type="button" onClick={(e) => addToCart(product.slug, undefined, 1, { from: e.currentTarget })} aria-label={`Add ${product.name} to your bag`} className="btn-white sj-add max-[899px]:!min-h-0 max-[899px]:!rounded-full max-[899px]:!p-0">
+            <PlusIcon size={22} />
+            <span>Add to bag</span>
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setQuickView(product.slug)}
-          className="absolute bottom-2.5 left-2.5 hidden min-h-11 rounded-full bg-white px-5 text-[0.95rem] font-medium text-navy-800 opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-rose-50 focus-visible:opacity-100 lg:block"
-        >
-          Quick look
-        </button>
       </div>
-      <h3 className="mt-3 !font-sans text-base leading-snug !font-medium !tracking-normal md:text-[1.05rem]">
-        <ProductLink slug={product.slug} className="transition-colors hover:text-rose-600">
-          {product.name}
-        </ProductLink>
-      </h3>
-      <p className="mt-1 text-base text-ink">
-        <PriceLine product={product} />
-      </p>
-      {!soldOut && <Availability product={product} className="mt-0.5" />}
+      <ProductLink slug={product.slug} tabIndex={-1} className="block">
+        <h3>{product.name}</h3>
+        {product.fabric && <p className="sj-fab">{product.fabric}</p>}
+        <p className="sj-cost">
+          <PriceLine product={product} />
+        </p>
+      </ProductLink>
     </article>
   );
 }
