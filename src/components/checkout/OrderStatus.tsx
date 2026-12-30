@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { JoinForm } from "@/components/account/JoinForm";
+import { ProductLink } from "@/components/product/ProductBits";
+import { ProductCard } from "@/components/product/ProductCard";
 import { WhatsAppIcon } from "@/components/ui/Icons";
 import { TrackParcel, type TrackingLink } from "@/components/ui/TrackParcel";
 import { setMe, useAccount, type Me } from "@/lib/account";
 import { formatPrice, whatsappLink } from "@/lib/format";
+import { useCatalogue } from "@/lib/live-catalogue";
 import { api, messageOf } from "@/lib/shop-api";
 
 type CustomerOrder = {
@@ -37,6 +40,7 @@ export function OrderStatus() {
   const id = useSearchParams().get("id") ?? "";
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const { products } = useCatalogue();
 
   useEffect(() => {
     const stop = new AbortController();
@@ -80,6 +84,8 @@ export function OrderStatus() {
     cancelled: "This order was cancelled",
   }[order.status];
   const waiting = !cancelled && order.payment !== "paid";
+  const still = (slug: string) => products.some((p) => p.slug === slug && p.left !== 0);
+  const more = [...products].filter((p) => p.left !== 0 && !order.items.some((i) => i.slug === p.slug)).sort((a, b) => a.listedOrder - b.listedOrder).slice(0, 4);
 
   return (
     <div className="container-saaj grid gap-x-[clamp(40px,6vw,96px)] pt-8 pb-[clamp(70px,9vw,120px)] md:pt-12 lg:grid-cols-[1.35fr_1fr]">
@@ -117,6 +123,24 @@ export function OrderStatus() {
           </div>
         )}
 
+        {cancelled && (
+          <div className="mt-6">
+            <p className="max-w-xl text-xl leading-relaxed">
+              {order.paid > 0 ? `You had paid ${formatPrice(order.paid)}. Message us and we'll settle it with you.` : "There is nothing to pay. If you still want the saree, or didn't expect this, just ask us."}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <a href={whatsappLink(`Hello SAAJ! I have a question about my cancelled order ${order.number}.`)} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                <WhatsAppIcon size={18} /> Ask about this order
+              </a>
+              {order.items.length === 1 && still(order.items[0].slug) && (
+                <ProductLink slug={order.items[0].slug} className="link min-h-11 content-center text-lg">
+                  See this saree again
+                </ProductLink>
+              )}
+            </div>
+          </div>
+        )}
+
         {!cancelled && (
           <ol className="mt-10 grid grid-cols-4 gap-2" aria-label="Order progress">
             {steps.map((s) => (
@@ -128,7 +152,7 @@ export function OrderStatus() {
           </ol>
         )}
 
-        <KeepOrder id={id} />
+        {!cancelled && <KeepOrder id={id} />}
       </div>
 
       <aside aria-label="What you ordered" className="mt-10 self-start rounded-lg bg-ivory-100 p-5 md:p-7 lg:sticky lg:top-36 lg:mt-0">
@@ -157,6 +181,19 @@ export function OrderStatus() {
           See all sarees
         </Link>
       </aside>
+
+      {(cancelled || order.status === "delivered") && more.length > 0 && (
+        <section aria-labelledby="more-heading" className="mt-[clamp(48px,6vw,84px)] lg:col-span-2">
+          <h2 id="more-heading" className="text-[1.75rem] md:text-[2.25rem]">
+            {cancelled ? "Other sarees you can have" : "You may also like"}
+          </h2>
+          <div className="sj-grid sj-four mt-6">
+            {more.map((p) => (
+              <ProductCard key={p.slug} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

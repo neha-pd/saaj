@@ -158,13 +158,27 @@
 .sj-home{padding-bottom:clamp(48px,6vw,96px)}
 .sj-home:has(>[data-section=about]:last-child){padding-bottom:0}
 .sj-foot{background:var(--green);color:#fff;margin-top:0}
-.sj-foot .sj-pic{height:clamp(240px,38vw,560px);overflow:hidden}
-.sj-foot .sj-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
-.sj-foot .sj-cols{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr;gap:34px clamp(20px,4vw,70px);padding:clamp(40px,5vw,72px) var(--pad) 40px}
-.sj-foot .sj-say b{display:block;font-size:clamp(76px,11vw,176px);font-weight:800;font-stretch:125%;line-height:.76;letter-spacing:-.04em;color:var(--sun);margin-left:-.04em}
-.sj-foot .sj-say p{font-size:19px;margin:20px 0 20px;max-width:30ch}
-.sj-foot h2{font-size:16px;font-stretch:100%;letter-spacing:0;color:#ffffffb3;font-weight:600;margin-bottom:8px}
-.sj-foot nav a{display:flex;align-items:center;min-height:44px;font-weight:600;font-size:18px;width:max-content;max-width:100%}
+.sj-foot .sj-pic{height:clamp(200px,24vw,400px);overflow:hidden}
+.sj-foot .sj-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 38%}
+.sj-foot .sj-cols{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:28px clamp(20px,4vw,70px);padding:clamp(30px,3.4vw,52px) var(--pad) clamp(22px,2.4vw,36px)}
+.sj-name{display:inline-flex;align-items:center;gap:14px}
+.sj-name b{font-size:44px;font-weight:800;font-stretch:125%;line-height:1;letter-spacing:-.03em;color:var(--sun);transform:translateY(3px)}
+.sj-foot .sj-say p{font-size:18px;margin:14px 0 18px}
+.sj-foot .sj-talk{display:flex;flex-wrap:wrap;gap:10px}
+.sj-foot .sj-reach{display:flex;flex-wrap:wrap;column-gap:26px;margin-top:8px}
+.sj-foot .sj-reach a{display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere;text-underline-offset:4px}
+.sj-foot .sj-reach a:hover{text-decoration:underline}
+.sj-foot h2{font-size:16px;font-stretch:100%;letter-spacing:0;color:#ffffffb3;font-weight:600;margin-bottom:4px}
+.sj-foot nav a{display:flex;align-items:center;min-height:38px;font-weight:600;font-size:17px;width:max-content;max-width:100%}
+/* One slim line for the bag, orders and the account: the page itself is what matters there. */
+.sj-foot.sj-slim{display:flex;flex-wrap:wrap;align-items:center;gap:8px clamp(20px,3vw,44px);padding:18px var(--pad)}
+.sj-slim .sj-name b{font-size:30px;transform:translateY(2px)}
+.sj-slim nav{display:flex;flex-wrap:wrap;column-gap:clamp(16px,2vw,30px);margin-right:auto}
+.sj-slim nav a{min-height:44px;font-size:16px}
+@media(min-width:900px){
+/* Computers already have the round WhatsApp button in this corner. */
+.sj-foot.sj-slim{padding-right:112px;min-height:104px}
+.sj-slim nav{margin:0 0 0 auto}}
 .sj-foot nav a:hover{color:var(--sun)}
 .sj-shop{padding:30px var(--pad) clamp(70px,9vw,120px)}
 .sj-shop .sj-top{margin-bottom:20px;align-items:center}
@@ -355,9 +369,18 @@ main:has(.sj-sticky)~.sj-foot .sj-fine{padding-bottom:92px}
 .sj-sneha .sj-pic{min-height:0;aspect-ratio:1/1.05;order:-1;margin:0;border-radius:0}
 /* Here a stall section ends in gold, not in its clip. */
 .sj-home:has(>[data-section=stalls]:last-child){padding-bottom:0}
-.sj-foot .sj-cols{grid-template-columns:1fr 1fr}
+.sj-foot .sj-cols{grid-template-columns:1fr 1fr;gap:20px 20px}
 .sj-foot .sj-say{grid-column:1/-1}
-.sj-foot .sj-say b{font-size:29vw}
+.sj-foot .sj-talk>*{flex:1}
+.sj-foot nav a{min-height:42px}
+/* The buttons above already reach SAAJ, and the number and address are on the Contact page. */
+.sj-foot .sj-reach{display:none}
+.sj-foot .sj-say p{margin:10px 0 14px}
+/* The last group runs in one row under the two columns. */
+.sj-foot .sj-cols>nav:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap;column-gap:22px}
+.sj-foot .sj-cols>nav:last-child h2{width:100%;margin-bottom:0}
+.sj-slim .sj-name{margin-right:auto}
+.sj-slim nav{order:3;width:100%;column-gap:20px;border-top:1px solid #ffffff26;padding-top:6px}
 .sj-shop{padding-top:20px}
 .sj-two{display:block}
 .sj-two>.sj-filters{display:none}
