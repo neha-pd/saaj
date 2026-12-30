@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/product/ProductCard";
 import { FilterIcon } from "@/components/ui/Icons";
-import { colourPath, familiesOf, familyOf, type Family } from "@/lib/colours";
+import { ColourPicker } from "./ColourPicker";
+import { familiesOf, familyOf, type Family } from "@/lib/colours";
 import { useCatalogue } from "@/lib/live-catalogue";
 import { collections, type CollectionSlug } from "@/lib/products";
 
@@ -16,29 +17,32 @@ export function SareeList({ colour, collection }: { colour?: Family; collection?
   const ranked = [...products].sort((a, b) => a.rank - b.rank);
   const mine = ranked.filter((p) => (colour ? p.colours[0] && familyOf(p.colours[0]) === colour : p.collections.includes(collection!)));
   const none = mine.length === 0;
-  const others = colour
-    ? familiesOf(products, "main").map((f) => ({ href: `/sarees/${colourPath(f.name)}`, label: f.name, hex: f.hex as string, on: f.name === colour }))
-    : collections.map((c) => ({ href: `/collections/${c.slug}`, label: c.name, hex: "", on: c.slug === collection }));
 
   return (
     <div className="container-saaj pb-16 md:pb-24">
-      <nav aria-label={colour ? "Other colours" : "Other collections"} className="rail pb-1">
-        {others.map((o) => (
-          <Link key={o.href} href={o.href} aria-current={o.on ? "page" : undefined} className={chip(o.on)}>
-            {o.hex && <span aria-hidden className="size-4.5 rounded-full ring-1 ring-navy-800/15" style={{ backgroundColor: o.hex }} />}
-            {o.label}
-          </Link>
-        ))}
+      {colour ? (
+        <ColourPicker colours={familiesOf(products, "main")} chosen={colour} />
+      ) : (
+        <nav aria-label="Other collections" className="rail pb-1">
+          {collections.map((c) => (
+            <Link key={c.slug} href={`/collections/${c.slug}`} aria-current={c.slug === collection ? "page" : undefined} className={chip(c.slug === collection)}>
+              {c.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <div className="mt-5 flex items-center justify-between gap-3 md:mt-7">
+        <p className="text-ink-soft">{none ? "" : `${mine.length} ${mine.length === 1 ? "saree" : "sarees"}`}</p>
         <Link href={colour ? `/shop?colour=${colour}` : `/shop?collection=${collection}`} className={chip(false)}>
           <FilterIcon size={18} /> Filter and sort
         </Link>
-      </nav>
+      </div>
       {none && status !== "loading" && (
         <p className="mt-8 max-w-xl text-lg text-ink-soft">
           {colour ? `No ${colour.toLowerCase()} sarees right now.` : "Nothing in this collection right now."} New ones come often. Here is everything we have today.
         </p>
       )}
-      <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-8 md:grid-cols-3 md:gap-x-5 md:gap-y-12 lg:grid-cols-4">
+      <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-6 md:grid-cols-3 md:gap-x-5 md:gap-y-12 lg:grid-cols-4">
         {(none ? ranked : mine).map((p, i) => (
           <li key={p.slug}>
             <ProductCard product={p} priority={i < 2} />

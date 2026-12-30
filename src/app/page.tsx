@@ -1,5 +1,4 @@
 import { Edits } from "@/components/home/Edits";
-import { Featured } from "@/components/home/Featured";
 import { Hero } from "@/components/home/Hero";
 import { HowToOrder } from "@/components/home/HowToOrder";
 import { MeetUs } from "@/components/home/MeetUs";
@@ -12,7 +11,6 @@ export default function HomePage() {
     <>
       <Hero />
       <ShopByColour />
-      <Featured />
       <MeetUs />
       <Edits />
       <ReelTheatre />
